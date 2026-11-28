@@ -16,6 +16,7 @@ class SystemSetting extends Model
         'login_hero_title',
         'login_hero_subtitle',
         'app_logo',
+        'login_logo',
         'app_logo_text',
         'app_favicon',
         'copyright_text',

@@ -63,6 +63,7 @@ class SystemSettingController extends Controller
             'login_bg_image_url' => 'nullable|string|max:500',
             'login_bg_video_url' => 'nullable|string|max:500',
             'app_logo' => 'nullable|image|max:2048',
+            'login_logo' => 'nullable|image|max:2048',
             'foundation_logo' => 'nullable|image|max:2048',
             'app_favicon' => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,ico,webp|max:2048',
             'login_bg_image' => 'nullable|image|max:10240',
@@ -77,6 +78,13 @@ class SystemSettingController extends Controller
             $validated['app_logo'] = Storage::url($path);
         } else {
             unset($validated['app_logo']);
+        }
+
+        if ($request->hasFile('login_logo')) {
+            $path = $request->file('login_logo')->store('branding', 'public');
+            $validated['login_logo'] = Storage::url($path);
+        } else {
+            unset($validated['login_logo']);
         }
 
         if ($request->hasFile('foundation_logo')) {

@@ -36,6 +36,7 @@ interface SystemSettingsData {
     login_hero_title?: string | null;
     login_hero_subtitle?: string | null;
     app_logo?: string | null;
+    login_logo?: string | null;
     app_logo_text: string;
     app_favicon?: string | null;
     copyright_text: string;
@@ -92,6 +93,7 @@ const form = useForm({
     login_bg_image_url: props.settings.login_bg_image?.startsWith('http') ? props.settings.login_bg_image : '',
     login_bg_video_url: props.settings.login_bg_video?.startsWith('http') ? props.settings.login_bg_video : '',
     app_logo: null as File | null,
+    login_logo: null as File | null,
     foundation_logo: null as File | null,
     app_favicon: null as File | null,
     login_bg_image: null as File | null,
@@ -99,6 +101,7 @@ const form = useForm({
 });
 
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
+const loginLogoPreview = ref<string | null>(props.settings.login_logo || null);
 const appFaviconPreview = ref<string | null>(props.settings.app_favicon || null);
 const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
 const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
@@ -182,6 +185,14 @@ const onAppLogoChange = (e: Event) => {
     if (file) {
         form.app_logo = file;
         appLogoPreview.value = URL.createObjectURL(file);
+    }
+};
+
+const onLoginLogoChange = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+        form.login_logo = file;
+        loginLogoPreview.value = URL.createObjectURL(file);
     }
 };
 
@@ -601,7 +612,7 @@ const submitSettings = () => {
 
                                 <!-- Top Branding (Logo Bersih Alami Tanpa Badge) -->
                                 <div class="relative z-10 flex items-center gap-2.5">
-                                    <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="h-7 w-auto max-w-[90px] object-contain drop-shadow-md shrink-0 select-none" />
+                                    <img v-if="loginLogoPreview || appLogoPreview" :src="loginLogoPreview || appLogoPreview!" alt="Logo" class="h-7 w-auto max-w-[90px] object-contain drop-shadow-md shrink-0 select-none" />
                                     <span v-else class="text-emerald-400 font-black text-xs shrink-0">{{ form.app_logo_text || 'SAANS' }}</span>
                                     <div class="border-l border-white/25 pl-2 min-w-0">
                                         <span class="text-xs font-bold tracking-tight text-white drop-shadow-sm truncate block leading-tight">
@@ -740,7 +751,7 @@ const submitSettings = () => {
                                     <!-- Top Row Brand (Logo Bersih Tanpa Kotak Badge) -->
                                     <div class="relative z-10 flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-2 min-w-0">
-                                            <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="h-6 w-auto max-w-[70px] object-contain drop-shadow-sm shrink-0" />
+                                            <img v-if="loginLogoPreview || appLogoPreview" :src="loginLogoPreview || appLogoPreview!" alt="Logo" class="h-6 w-auto max-w-[70px] object-contain drop-shadow-sm shrink-0" />
                                             <span v-else class="text-emerald-400 font-black text-[10px] shrink-0">{{ form.app_logo_text || 'SAANS' }}</span>
                                             <span class="text-[10px] font-extrabold text-white truncate border-l border-white/20 pl-1.5 leading-tight">{{ form.app_name || 'SAANS Parent' }}</span>
                                         </div>
@@ -808,65 +819,98 @@ const submitSettings = () => {
                     </p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <div class="space-y-1.5">
                         <label class="text-xs font-bold text-foreground">Nama Lengkap Aplikasi</label>
                         <input
                             type="text"
                             v-model="form.app_name"
-                            placeholder="Contoh: SANS Parent Portal"
+                            placeholder="Contoh: SAANS Parent Portal"
                             class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             required
                         />
+                        <p class="text-[10.5px] text-muted-foreground">Nama resmi yang tampil di header & judul tab browser.</p>
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="text-xs font-bold text-foreground">Singkatan / Inisial Logo</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input
-                                type="text"
-                                v-model="form.app_short_name"
-                                placeholder="Contoh: SANS"
-                                class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                            />
-                            <input
-                                type="text"
-                                v-model="form.app_logo_text"
-                                placeholder="Inisial: AS"
-                                class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                            />
-                        </div>
+                        <label class="text-xs font-bold text-foreground">Singkatan Nama Portal</label>
+                        <input
+                            type="text"
+                            v-model="form.app_short_name"
+                            placeholder="Contoh: SAANS"
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                        <p class="text-[10.5px] text-muted-foreground">Singkatan ringkas untuk mobile view & breadcrumb.</p>
                     </div>
 
-                    <div class="sm:col-span-2 space-y-1.5">
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-foreground">Inisial Huruf Logo (Fallback)</label>
+                        <input
+                            type="text"
+                            v-model="form.app_logo_text"
+                            placeholder="Contoh: AS"
+                            maxlength="6"
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                        <p class="text-[10.5px] text-muted-foreground">Avatar huruf otomatis jika file gambar logo belum diunggah.</p>
+                    </div>
+
+                    <div class="sm:col-span-3 space-y-1.5">
                         <label class="text-xs font-bold text-foreground">Tagline / Slogan Aplikasi</label>
                         <input
                             type="text"
                             v-model="form.app_tagline"
-                            placeholder="Contoh: Portal Resmi Wali Murid Sekolah Anak Saleh"
+                            placeholder="Contoh: Portal Resmi Wali Murid Sekolah Alam Anak Saleh"
                             class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
 
-                    <!-- Upload Logo Aplikasi -->
-                    <div class="sm:col-span-2 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
-                        <div class="w-14 h-14 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
-                            <img v-if="appLogoPreview" :src="appLogoPreview" alt="App Logo" class="w-full h-full object-contain p-1" />
+                    <!-- 1. Upload Logo Halaman Login -->
+                    <div class="sm:col-span-3 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="w-16 h-14 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs relative">
+                            <img v-if="loginLogoPreview || appLogoPreview" :src="loginLogoPreview || appLogoPreview!" alt="Login Logo" class="w-full h-full object-contain p-1" />
                             <span v-else class="text-base font-black text-primary">{{ form.app_logo_text || 'AS' }}</span>
                         </div>
                         <div class="flex-1 text-center sm:text-left space-y-1">
-                            <div class="text-xs font-bold text-foreground">Logo Resmi Aplikasi (PNG transparan disarankan)</div>
-                            <div class="text-[11px] text-muted-foreground">Maksimal 2 MB. Dapat berupa logo landscape atau emblem logo sekolah.</div>
+                            <div class="text-xs font-bold text-foreground flex items-center justify-center sm:justify-start gap-1.5">
+                                <span>Logo Khusus Halaman Login (Layar Depan)</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-purple-500/10 text-purple-600 font-semibold">Layar Depan / Hero</span>
+                            </div>
+                            <div class="text-[11px] text-muted-foreground">
+                                Ditampilkan di halaman depan saat wali murid masuk. Disarankan versi landscape/kontras yang serasi dengan latar belakang hero. (Jika dikosongkan, otomatis memakai logo portal).
+                            </div>
                         </div>
                         <label class="h-9 px-3.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-bold flex items-center gap-2 cursor-pointer shadow-2xs">
                             <Upload class="size-3.5" />
-                            <span>Pilih File</span>
+                            <span>Pilih Logo Login</span>
+                            <input type="file" accept="image/*" @change="onLoginLogoChange" class="sr-only" />
+                        </label>
+                    </div>
+
+                    <!-- 2. Upload Logo Portal & Sidebar -->
+                    <div class="sm:col-span-3 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="w-16 h-14 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                            <img v-if="appLogoPreview" :src="appLogoPreview" alt="Portal Logo" class="w-full h-full object-contain p-1" />
+                            <span v-else class="text-base font-black text-primary">{{ form.app_logo_text || 'AS' }}</span>
+                        </div>
+                        <div class="flex-1 text-center sm:text-left space-y-1">
+                            <div class="text-xs font-bold text-foreground flex items-center justify-center sm:justify-start gap-1.5">
+                                <span>Logo Portal & Sidebar (Halaman Dalam)</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-semibold">Sidebar Portal</span>
+                            </div>
+                            <div class="text-[11px] text-muted-foreground">
+                                Ditampilkan di bilah navigasi samping (sidebar) dan header setelah login. Mendukung logo landscape banner atau lambang emblem sekolah.
+                            </div>
+                        </div>
+                        <label class="h-9 px-3.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-bold flex items-center gap-2 cursor-pointer shadow-2xs">
+                            <Upload class="size-3.5" />
+                            <span>Pilih Logo Portal</span>
                             <input type="file" accept="image/*" @change="onAppLogoChange" class="sr-only" />
                         </label>
                     </div>
 
-                    <!-- Upload Favicon Aplikasi (Icon Tab Browser & Icon Mini) -->
-                    <div class="sm:col-span-2 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
+                    <!-- 3. Upload Favicon Aplikasi -->
+                    <div class="sm:col-span-3 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
                         <div class="size-14 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs relative">
                             <img v-if="appFaviconPreview" :src="appFaviconPreview" alt="Favicon Preview" class="size-8 object-contain" />
                             <div v-else class="flex flex-col items-center justify-center text-muted-foreground">
@@ -877,7 +921,7 @@ const submitSettings = () => {
                         <div class="flex-1 text-center sm:text-left space-y-1">
                             <div class="text-xs font-bold text-foreground flex items-center justify-center sm:justify-start gap-1.5">
                                 <span>Favicon Tab Browser & Icon Mini</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-semibold">Rasio 1:1</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-semibold">Rasio 1:1</span>
                             </div>
                             <div class="text-[11px] text-muted-foreground">
                                 Ikon kecil yang muncul di tab browser web dan saat sidebar diminimalkan. Format .ico, .png, atau .svg (Rekomendasi: 32x32, 64x64, atau 128x128 px, maks 2 MB).
@@ -890,7 +934,7 @@ const submitSettings = () => {
                         </label>
                     </div>
 
-                    <div class="sm:col-span-2 space-y-1.5">
+                    <div class="sm:col-span-3 space-y-1.5">
                         <label class="text-xs font-bold text-foreground">Teks Copyright & Hak Cipta</label>
                         <input
                             type="text"

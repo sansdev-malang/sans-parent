@@ -143,10 +143,10 @@ const fillDemoPhone = () => {
             <!-- Top Brand (Logo Bersih Alami Tanpa Kotak Badge) -->
             <div class="relative z-10 flex items-center gap-4">
                 <img
-                    v-if="settings.app_logo"
-                    :src="settings.app_logo"
+                    v-if="settings.login_logo || settings.app_logo"
+                    :src="settings.login_logo || settings.app_logo"
                     :alt="settings.app_name"
-                    class="h-12 lg:h-14 w-auto max-w-[170px] object-contain drop-shadow-md select-none shrink-0"
+                    class="h-12 lg:h-14 w-auto max-w-[190px] object-contain drop-shadow-md select-none shrink-0"
                 />
                 <div v-else class="text-2xl font-black tracking-wider text-emerald-400 drop-shadow-sm shrink-0">
                     {{ settings.app_logo_text || 'SAANS' }}
@@ -238,10 +238,10 @@ const fillDemoPhone = () => {
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             <img
-                                v-if="settings.app_logo"
-                                :src="settings.app_logo"
+                                v-if="settings.login_logo || settings.app_logo"
+                                :src="settings.login_logo || settings.app_logo"
                                 :alt="settings.app_name"
-                                class="h-9 w-auto max-w-[120px] object-contain drop-shadow-md shrink-0 select-none"
+                                class="h-9 w-auto max-w-[130px] object-contain drop-shadow-md shrink-0 select-none"
                             />
                             <span v-else class="text-emerald-400 font-black text-lg shrink-0">
                                 {{ settings.app_logo_text || 'SAANS' }}
