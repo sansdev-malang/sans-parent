@@ -2,12 +2,11 @@
 import { watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
-import AiAssistantModal from '@/components/AiAssistantModal.vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
-import FloatingAiChatButton from '@/components/FloatingAiChatButton.vue';
+import LiveChatHelpdesk from '@/components/LiveChatHelpdesk.vue';
 import MobileBottomNav from '@/components/MobileBottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
@@ -51,8 +50,7 @@ watch(
             <slot />
         </AppContent>
         <MobileBottomNav />
-        <FloatingAiChatButton />
-        <AiAssistantModal />
+        <LiveChatHelpdesk />
         <Toaster rich-colors position="top-right" :close-button="true" />
     </AppShell>
 </template>

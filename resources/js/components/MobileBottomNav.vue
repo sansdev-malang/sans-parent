@@ -17,7 +17,7 @@ import {
     User,
     X,
     ChevronRight,
-    Bot,
+    Headphones,
     Sparkles,
 } from '@lucide/vue';
 import { useAiAssistant } from '@/composables/useAiAssistant';
@@ -214,25 +214,25 @@ const closeMenu = () => {
                 </button>
             </div>
 
-            <!-- Featured SANS AI Assistant in Mobile Sheet -->
+            <!-- Featured Helpdesk Layanan in Mobile Sheet -->
             <button
                 type="button"
                 @click="handleOpenAi"
-                class="w-full flex items-center justify-between p-3 rounded-2xl border border-indigo-500/30 bg-linear-to-r from-indigo-500/15 via-purple-500/10 to-emerald-500/10 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer text-left shadow-xs"
+                class="w-full flex items-center justify-between p-3 rounded-2xl border border-emerald-500/30 bg-linear-to-r from-emerald-500/15 via-teal-500/10 to-emerald-500/5 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer text-left shadow-xs"
             >
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-linear-to-br from-indigo-600 via-purple-600 to-emerald-600 text-white shadow-xs">
-                        <Bot class="w-5 h-5" />
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-600 text-white shadow-xs">
+                        <Headphones class="w-5 h-5" />
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-xs font-bold text-foreground">SANS AI Assistant</span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">24/7</span>
+                            <span class="text-xs font-bold text-foreground">Helpdesk Layanan Sekolah</span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">Online</span>
                         </div>
-                        <div class="text-[11px] text-muted-foreground truncate">Tanya presensi, SPP, saldo kantin & parenting</div>
+                        <div class="text-[11px] text-muted-foreground truncate">Bantuan presensi, SPP, saldo kantin & kendala portal</div>
                     </div>
                 </div>
-                <Sparkles class="w-4 h-4 text-amber-500 shrink-0" />
+                <Sparkles class="w-4 h-4 text-emerald-500 shrink-0" />
             </button>
 
             <!-- Menu Grid / List -->
