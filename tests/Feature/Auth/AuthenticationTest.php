@@ -103,3 +103,26 @@ test('users are rate limited', function () {
 
     $response->assertTooManyRequests();
 });
+
+test('validation error messages are localized in indonesian', function () {
+    $response = $this->post(route('login.store'), [
+        'email' => '',
+        'password' => '',
+    ]);
+
+    $response->assertSessionHasErrors([
+        'email' => 'Kolom Email atau Nomor WhatsApp wajib diisi.',
+        'password' => 'Kolom Kata Sandi wajib diisi.',
+    ]);
+});
+
+test('invalid credentials error message is in indonesian', function () {
+    $response = $this->post(route('login.store'), [
+        'email' => 'unknown@example.com',
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertSessionHasErrors([
+        'email' => 'Kombinasi email / nomor WhatsApp atau kata sandi yang Anda masukkan tidak sesuai.',
+    ]);
+});
