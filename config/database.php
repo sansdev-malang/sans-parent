@@ -64,6 +64,58 @@ return [
             ]) : [],
         ],
 
+        'paud' => [
+            'driver' => 'mysql',
+            'host' => env('DB_PAUD_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_PAUD_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_PAUD_DATABASE', 'sans-paud'),
+            'username' => env('DB_PAUD_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_PAUD_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
+        'sd' => [
+            'driver' => 'mysql',
+            'host' => env('DB_SD_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_SD_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_SD_DATABASE', 'sans-sd'),
+            'username' => env('DB_SD_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_SD_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
+        'smp' => [
+            'driver' => 'mysql',
+            'host' => env('DB_SMP_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_SMP_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_SMP_DATABASE', 'sans-smp'),
+            'username' => env('DB_SMP_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_SMP_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
+        'sans_rapor' => [
+            'driver' => 'mysql',
+            'host' => env('DB_RAPOR_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_RAPOR_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_RAPOR_DATABASE', 'sans-rapor'),
+            'username' => env('DB_RAPOR_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_RAPOR_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

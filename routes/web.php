@@ -1,11 +1,66 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
+use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
+use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
+use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CanteenController;
+use App\Http\Controllers\CbtResultController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DdtkController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\JournalController;
+use App\Http\Controllers\PermitController;
+use App\Http\Controllers\PickupController;
+use App\Http\Controllers\ReportCardController;
+use App\Http\Controllers\StudentSwitchController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', function () {
+    if (auth()->check()) {
+        if (auth()->user()->isAdmin()) {
+            return redirect()->route('admin.settings');
+        }
+        return redirect()->route('dashboard');
+    }
+    return inertia('Welcome');
+})->name('home');
+
+// ==========================================
+// Rute Khusus Panel Admin (Super Admin & Admin Unit)
+// ==========================================
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('settings', [AdminPortalSettingController::class, 'index'])->name('settings');
+    Route::put('settings/{unit}', [AdminPortalSettingController::class, 'update'])->name('settings.update');
+
+    Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('announcements');
+    Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
+    Route::delete('announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
+    Route::get('students', [AdminStudentMonitoringController::class, 'index'])->name('students');
+    Route::post('students/{unit}/{nis}/preview', [AdminStudentMonitoringController::class, 'previewAsStudent'])->name('students.preview');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('attendance', AttendanceController::class)->name('attendance');
+    Route::get('permits', [PermitController::class, 'index'])->name('permits');
+    Route::post('permits', [PermitController::class, 'store'])->name('permits.store');
+    Route::get('academics/journal', JournalController::class)->name('journal');
+    Route::get('academics/cbt', CbtResultController::class)->name('cbt');
+    Route::get('growth/ddtk', DdtkController::class)->name('growth.ddtk');
+    Route::get('reports', [ReportCardController::class, 'index'])->name('reports');
+    Route::get('reports/download', [ReportCardController::class, 'download'])->name('reports.download');
+    Route::get('finance', [FinanceController::class, 'index'])->name('finance');
+    Route::get('finance/receipt/{billId}', [FinanceController::class, 'downloadReceipt'])->name('finance.receipt');
+    Route::get('pickup', [PickupController::class, 'index'])->name('pickup');
+    Route::post('pickup/delegate', [PickupController::class, 'storeDelegate'])->name('pickup.delegate');
+    Route::get('canteen', [CanteenController::class, 'index'])->name('canteen');
+    Route::post('canteen/limit', [CanteenController::class, 'updateLimit'])->name('canteen.limit');
+    Route::post('canteen/topup', [CanteenController::class, 'topUp'])->name('canteen.topup');
+    Route::get('announcements', AnnouncementController::class)->name('announcements');
+    Route::post('switch-student/{student}', StudentSwitchController::class)->name('student.switch');
 });
 
 require __DIR__.'/settings.php';

@@ -30,9 +30,29 @@ const showAvatar = computed(
     </Avatar>
 
     <div class="grid flex-1 text-left text-sm leading-tight">
-        <span class="truncate font-medium">{{ user.name }}</span>
-        <span v-if="showEmail" class="truncate text-xs text-muted-foreground">{{
-            user.email
-        }}</span>
+        <div class="flex items-center gap-1.5 min-w-0">
+            <span class="truncate font-semibold text-xs text-foreground">{{ user.name }}</span>
+        </div>
+        <div class="flex items-center gap-1 mt-0.5">
+            <span
+                v-if="user.role === 'super_admin'"
+                class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300"
+            >
+                Super Admin
+            </span>
+            <span
+                v-else-if="user.role === 'admin'"
+                class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300"
+            >
+                Admin {{ (user.unit || '').toUpperCase() }}
+            </span>
+            <span
+                v-else
+                class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+            >
+                Wali Murid
+            </span>
+            <span v-if="showEmail" class="truncate text-[10px] text-muted-foreground">{{ user.email }}</span>
+        </div>
     </div>
 </template>

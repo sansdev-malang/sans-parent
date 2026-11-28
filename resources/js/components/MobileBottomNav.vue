@@ -1,0 +1,261 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import {
+    Home,
+    CalendarCheck,
+    QrCode,
+    CreditCard,
+    LayoutGrid,
+    BookOpen,
+    FileSpreadsheet,
+    GraduationCap,
+    HeartPulse,
+    Bell,
+    UtensilsCrossed,
+    FileText,
+    User,
+    X,
+    ChevronRight,
+    Bot,
+    Sparkles,
+} from '@lucide/vue';
+import { useAiAssistant } from '@/composables/useAiAssistant';
+
+const page = usePage();
+const { openAiChat } = useAiAssistant();
+const isMenuSheetOpen = ref(false);
+
+const handleOpenAi = () => {
+    closeMenu();
+    openAiChat();
+};
+
+const currentPath = computed(() => page.url);
+
+const isTabActive = (path: string) => {
+    if (path === '/dashboard') {
+        return currentPath.value === '/dashboard' || currentPath.value === '/';
+    }
+    return currentPath.value.startsWith(path);
+};
+
+const extraMenuItems = [
+    {
+        title: 'Kantin Sehat & Saku',
+        description: 'Saldo saku digital & pantauan alergi',
+        href: '/canteen',
+        icon: UtensilsCrossed,
+        color: 'text-pink-600 bg-pink-500/15',
+    },
+    {
+        title: 'Surat Izin Digital',
+        description: 'Pengajuan izin sakit & keperluan',
+        href: '/permits',
+        icon: FileText,
+        color: 'text-amber-600 bg-amber-500/15',
+    },
+    {
+        title: 'Jurnal Belajar Kelas',
+        description: 'Aktivitas harian, pembiasaan & catatan guru',
+        href: '/academics/journal',
+        icon: BookOpen,
+        color: 'text-blue-600 bg-blue-500/15',
+    },
+    {
+        title: 'Evaluasi & Nilai CBT',
+        description: 'Nilai STS, SAS & grafik rata-rata kelas',
+        href: '/academics/cbt',
+        icon: FileSpreadsheet,
+        color: 'text-indigo-600 bg-indigo-500/15',
+    },
+    {
+        title: 'Tumbuh Kembang (DDTK)',
+        description: 'Antropometri TB/BB & kurva WHO',
+        href: '/growth/ddtk',
+        icon: HeartPulse,
+        color: 'text-rose-600 bg-rose-500/15',
+    },
+    {
+        title: 'Rapor Digital Resmi',
+        description: 'Capaian Kurikulum Merdeka & unduh PDF',
+        href: '/reports',
+        icon: GraduationCap,
+        color: 'text-purple-600 bg-purple-500/15',
+    },
+    {
+        title: 'Agenda & Pengumuman',
+        description: 'Surat edaran resmi & jadwal kegiatan',
+        href: '/announcements',
+        icon: Bell,
+        color: 'text-amber-600 bg-amber-500/15',
+    },
+    {
+        title: 'Profil & Pengaturan Akun',
+        description: 'Data diri wali, keamanan & ganti kata sandi',
+        href: '/settings/profile',
+        icon: User,
+        color: 'text-slate-600 bg-slate-500/15',
+    },
+];
+
+const closeMenu = () => {
+    isMenuSheetOpen.value = false;
+};
+</script>
+
+<template>
+    <!-- Native App Bottom Navigation Bar -->
+    <nav
+        aria-label="Navigasi Bawah Layar Mobile"
+        class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 px-2 flex items-center justify-between shadow-2xl transition-all h-16 pb-[calc(env(safe-area-inset-bottom,0px)+0.25rem)]"
+    >
+        <!-- 1. Beranda -->
+        <Link
+            href="/dashboard"
+            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+            :class="[isTabActive('/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+            @click="closeMenu"
+        >
+            <div class="relative flex items-center justify-center mb-0.5">
+                <Home class="w-5 h-5 transition-transform" :class="[isTabActive('/dashboard') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                <span v-if="isTabActive('/dashboard')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+            </div>
+            <span>Beranda</span>
+        </Link>
+
+        <!-- 2. Presensi -->
+        <Link
+            href="/attendance"
+            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+            :class="[isTabActive('/attendance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+            @click="closeMenu"
+        >
+            <div class="relative flex items-center justify-center mb-0.5">
+                <CalendarCheck class="w-5 h-5 transition-transform" :class="[isTabActive('/attendance') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                <span v-if="isTabActive('/attendance')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+            </div>
+            <span>Presensi</span>
+        </Link>
+
+        <!-- 3. Smart Pass (Vibrant Center Action Button) -->
+        <Link
+            href="/pickup"
+            class="flex flex-col items-center justify-center flex-1 py-0.5 px-1 transition-all group -mt-5"
+            @click="closeMenu"
+        >
+            <div
+                class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-90 border-2 border-background ring-4"
+                :class="[
+                    isTabActive('/pickup')
+                        ? 'bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white shadow-emerald-500/40 ring-emerald-500/30'
+                        : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105'
+                ]"
+            >
+                <QrCode class="w-6 h-6 stroke-[2.2]" />
+            </div>
+            <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Pass Gerbang</span>
+        </Link>
+
+        <!-- 4. Keuangan & SPP -->
+        <Link
+            href="/finance"
+            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+            :class="[isTabActive('/finance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+            @click="closeMenu"
+        >
+            <div class="relative flex items-center justify-center mb-0.5">
+                <CreditCard class="w-5 h-5 transition-transform" :class="[isTabActive('/finance') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                <span v-if="isTabActive('/finance')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+            </div>
+            <span>SPP</span>
+        </Link>
+
+        <!-- 5. Menu Lainnya (Buka Bottom Sheet) -->
+        <button
+            type="button"
+            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
+            :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+            @click="isMenuSheetOpen = !isMenuSheetOpen"
+        >
+            <div class="relative flex items-center justify-center mb-0.5">
+                <LayoutGrid class="w-5 h-5 transition-transform" :class="[isMenuSheetOpen ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                <span v-if="isMenuSheetOpen" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+            </div>
+            <span>Menu</span>
+        </button>
+    </nav>
+
+    <!-- Mobile All-Modules Bottom Sheet Drawer -->
+    <div
+        v-if="isMenuSheetOpen"
+        class="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+        @click.self="closeMenu"
+    >
+        <div class="bg-card border-t border-border rounded-t-3xl shadow-2xl p-4 sm:p-5 max-h-[85vh] overflow-y-auto space-y-4 animate-in slide-in-from-bottom duration-250 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]">
+            <!-- Sheet Drag Handle -->
+            <div class="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
+
+            <!-- Sheet Header -->
+            <div class="flex items-center justify-between pt-1 pb-2 border-b border-border/60">
+                <div>
+                    <h3 class="text-sm font-bold text-foreground">
+                        Menu Terpadu SANS Parent
+                    </h3>
+                    <p class="text-xs text-muted-foreground">
+                        Akses seluruh modul pendidikan Sekolah Anak Saleh
+                    </p>
+                </div>
+                <button
+                    class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                    @click="closeMenu"
+                >
+                    <X class="w-5 h-5" />
+                </button>
+            </div>
+
+            <!-- Featured SANS AI Assistant in Mobile Sheet -->
+            <button
+                type="button"
+                @click="handleOpenAi"
+                class="w-full flex items-center justify-between p-3 rounded-2xl border border-indigo-500/30 bg-linear-to-r from-indigo-500/15 via-purple-500/10 to-emerald-500/10 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer text-left shadow-xs"
+            >
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-linear-to-br from-indigo-600 via-purple-600 to-emerald-600 text-white shadow-xs">
+                        <Bot class="w-5 h-5" />
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-foreground">SANS AI Assistant</span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">24/7</span>
+                        </div>
+                        <div class="text-[11px] text-muted-foreground truncate">Tanya presensi, SPP, saldo kantin & parenting</div>
+                    </div>
+                </div>
+                <Sparkles class="w-4 h-4 text-amber-500 shrink-0" />
+            </button>
+
+            <!-- Menu Grid / List -->
+            <div class="grid grid-cols-1 gap-2 pt-1">
+                <Link
+                    v-for="item in extraMenuItems"
+                    :key="item.href"
+                    :href="item.href"
+                    class="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer"
+                    @click="closeMenu"
+                >
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" :class="item.color">
+                            <component :is="item.icon" class="w-4.5 h-4.5" />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-foreground">{{ item.title }}</div>
+                            <div class="text-[11px] text-muted-foreground truncate">{{ item.description }}</div>
+                        </div>
+                    </div>
+                    <ChevronRight class="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                </Link>
+            </div>
+        </div>
+    </div>
+</template>

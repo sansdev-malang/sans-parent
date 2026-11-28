@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
 
-const name = usePage().props.name;
+const page = usePage();
 </script>
 
 <template>
-    <div
-        class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
-    >
-        <AppLogoIcon class="size-5 fill-current text-white dark:text-black" />
-    </div>
-    <div class="ml-1 grid flex-1 text-left text-sm">
-        <span class="mb-0.5 truncate leading-tight font-semibold">{{
-            name
-        }}</span>
+    <div class="flex items-center gap-2.5">
+        <div class="flex aspect-square size-9 items-center justify-center rounded-xl bg-linear-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white shadow-md shadow-emerald-500/25 shrink-0">
+            <span class="font-bold text-sm tracking-wider">AS</span>
+        </div>
+        <div class="grid flex-1 text-left min-w-0">
+            <span class="truncate text-sm font-bold text-foreground leading-tight">
+                SANS Parent
+            </span>
+            <span class="truncate text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Sekolah Anak Saleh Malang
+            </span>
+        </div>
     </div>
 </template>
