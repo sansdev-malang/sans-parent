@@ -47,12 +47,41 @@ const fillDemoAccount = () => {
 
     <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground font-sans selection:bg-foreground selection:text-background">
         <!-- Sisi Kiri: Visual Branding & Ekosistem SANS (Desktop / Layar Lebar) -->
-        <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 lg:p-16 relative overflow-hidden bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 text-white">
-            <!-- Ambient Pattern & Glows -->
+        <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 lg:p-16 relative overflow-hidden bg-slate-950 text-white">
+            <!-- Dynamic Background: Video / Gambar / Gradient -->
+            <!-- 1. Video Background (Looping, Muted & Autoplay) -->
+            <video
+                v-if="settings.login_bg_type === 'video' && settings.login_bg_video"
+                :src="settings.login_bg_video"
+                autoplay
+                loop
+                muted
+                playsinline
+                class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            ></video>
+
+            <!-- 2. Image Background (Wallpaper Kampus) -->
+            <img
+                v-else-if="settings.login_bg_type === 'image' && settings.login_bg_image"
+                :src="settings.login_bg_image"
+                alt="Background Sekolah"
+                class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+
+            <!-- 3. Gradient Elegan Fallback -->
+            <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 pointer-events-none"></div>
+
+            <!-- Ambient Glow Pattern -->
             <div class="absolute inset-0 pointer-events-none opacity-20">
                 <div class="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500 rounded-full blur-[120px]"></div>
                 <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500 rounded-full blur-[120px]"></div>
             </div>
+
+            <!-- Dark Overlay Dimmer Dinamis (Sesuai Slider Super Admin) -->
+            <div
+                class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity"
+                :style="{ opacity: (settings.login_bg_overlay_opacity ?? 60) / 100 }"
+            ></div>
 
             <!-- Top Brand -->
             <div class="relative z-10 flex items-center gap-3">

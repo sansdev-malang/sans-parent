@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import {
     Settings,
     ShieldCheck,
     Save,
     Image as ImageIcon,
+    Video,
+    Sparkles,
     Building2,
     PhoneCall,
     Mail,
     Globe,
     FileText,
-    Sparkles,
     Palette,
     CheckCircle2,
     Upload,
+    Sliders,
+    Eye,
+    School,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -36,6 +40,10 @@ interface SystemSettingsData {
     foundation_logo?: string | null;
     helpdesk_whatsapp?: string | null;
     helpdesk_hours?: string | null;
+    login_bg_type?: 'gradient' | 'image' | 'video';
+    login_bg_image?: string | null;
+    login_bg_video?: string | null;
+    login_bg_overlay_opacity?: number;
 }
 
 interface Props {
@@ -67,13 +75,20 @@ const form = useForm({
     foundation_website: props.settings.foundation_website || '',
     helpdesk_whatsapp: props.settings.helpdesk_whatsapp || '',
     helpdesk_hours: props.settings.helpdesk_hours || '',
+    login_bg_type: (props.settings.login_bg_type || 'gradient') as 'gradient' | 'image' | 'video',
+    login_bg_overlay_opacity: props.settings.login_bg_overlay_opacity ?? 60,
+    login_bg_image_url: props.settings.login_bg_image?.startsWith('http') ? props.settings.login_bg_image : '',
+    login_bg_video_url: props.settings.login_bg_video?.startsWith('http') ? props.settings.login_bg_video : '',
     app_logo: null as File | null,
     foundation_logo: null as File | null,
     app_favicon: null as File | null,
+    login_bg_image: null as File | null,
+    login_bg_video: null as File | null,
 });
 
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
-const foundationLogoPreview = ref<string | null>(props.settings.foundation_logo || null);
+const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
+const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
 
 const onAppLogoChange = (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
@@ -83,13 +98,31 @@ const onAppLogoChange = (e: Event) => {
     }
 };
 
-const onFoundationLogoChange = (e: Event) => {
+const onBgImageChange = (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (file) {
-        form.foundation_logo = file;
-        foundationLogoPreview.value = URL.createObjectURL(file);
+        form.login_bg_image = file;
+        bgImagePreview.value = URL.createObjectURL(file);
     }
 };
+
+const onBgVideoChange = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+        form.login_bg_video = file;
+        bgVideoPreview.value = URL.createObjectURL(file);
+    }
+};
+
+const activeBgMediaUrl = computed(() => {
+    if (form.login_bg_type === 'image') {
+        return bgImagePreview.value || form.login_bg_image_url || null;
+    }
+    if (form.login_bg_type === 'video') {
+        return bgVideoPreview.value || form.login_bg_video_url || null;
+    }
+    return null;
+});
 
 const submitSettings = () => {
     form.post('/admin/system-settings', {
@@ -100,7 +133,7 @@ const submitSettings = () => {
 </script>
 
 <template>
-    <Head title="Pengaturan Identitas & Yayasan - Super Admin" />
+    <Head title="Pengaturan Identitas, Background & Yayasan - Super Admin" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full font-sans">
         <!-- Header -->
@@ -111,11 +144,11 @@ const submitSettings = () => {
                         <Palette class="size-5" />
                     </div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                        Identitas Aplikasi, Branding & Yayasan
+                        Identitas Aplikasi, Background Login & Yayasan
                     </h1>
                 </div>
                 <p class="text-xs sm:text-sm text-muted-foreground">
-                    Atur nama aplikasi, logo, data legalitas yayasan, dan copyright yang tampil dinamis di seluruh sistem.
+                    Atur nama aplikasi, logo, background gambar/video login, data legalitas yayasan, dan copyright dinamis.
                 </p>
             </div>
 
@@ -126,7 +159,214 @@ const submitSettings = () => {
         </div>
 
         <form @submit.prevent="submitSettings" class="space-y-6">
-            <!-- 1. Identitas & Branding Aplikasi -->
+            <!-- 1. KUSTOMISASI BACKGROUND HALAMAN LOGIN (GAMBAR / VIDEO / GRADIENT) -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
+                <div class="border-b border-border/60 pb-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-foreground flex items-center gap-2">
+                                <Video class="size-4 text-primary" />
+                                Kustomisasi Background Halaman Login (Gambar / Video)
+                            </h2>
+                            <p class="text-xs text-muted-foreground mt-0.5">
+                                Pilih tampilan latar belakang layar masuk/login untuk memikat wali murid (Gradient, Foto Kampus, atau Video Bergerak).
+                            </p>
+                        </div>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full">
+                            <Sparkles class="size-3" />
+                            Fitur Dinamis Aktif
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Pilihan Tipe Background -->
+                <div class="space-y-3 pt-2">
+                    <label class="text-xs font-bold text-foreground block">Pilih Tipe Latar Belakang Login:</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label
+                            :class="[
+                                'relative p-3.5 rounded-xl border cursor-pointer select-none transition-all flex items-start gap-3',
+                                form.login_bg_type === 'gradient'
+                                    ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs'
+                                    : 'border-border/70 hover:border-border hover:bg-muted/40'
+                            ]"
+                        >
+                            <input type="radio" value="gradient" v-model="form.login_bg_type" class="sr-only" />
+                            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 flex items-center justify-center shrink-0 border border-white/20">
+                                <Sparkles class="size-4 text-emerald-400" />
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="text-xs font-bold text-foreground">Gradient Elegan</div>
+                                <div class="text-[10px] text-muted-foreground">Warna tema default (Hijau Emerald & Slate).</div>
+                            </div>
+                        </label>
+
+                        <label
+                            :class="[
+                                'relative p-3.5 rounded-xl border cursor-pointer select-none transition-all flex items-start gap-3',
+                                form.login_bg_type === 'image'
+                                    ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs'
+                                    : 'border-border/70 hover:border-border hover:bg-muted/40'
+                            ]"
+                        >
+                            <input type="radio" value="image" v-model="form.login_bg_type" class="sr-only" />
+                            <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
+                                <ImageIcon class="size-4" />
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="text-xs font-bold text-foreground">Gambar / Foto Kampus</div>
+                                <div class="text-[10px] text-muted-foreground">Wallpaper foto gedung / aktivitas siswa.</div>
+                            </div>
+                        </label>
+
+                        <label
+                            :class="[
+                                'relative p-3.5 rounded-xl border cursor-pointer select-none transition-all flex items-start gap-3',
+                                form.login_bg_type === 'video'
+                                    ? 'border-primary bg-primary/5 ring-2 ring-primary/20 shadow-xs'
+                                    : 'border-border/70 hover:border-border hover:bg-muted/40'
+                            ]"
+                        >
+                            <input type="radio" value="video" v-model="form.login_bg_type" class="sr-only" />
+                            <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
+                                <Video class="size-4" />
+                            </div>
+                            <div class="space-y-0.5">
+                                <div class="text-xs font-bold text-foreground">Video Sinematik (Loop)</div>
+                                <div class="text-[10px] text-muted-foreground">Video bergerak latar belakang otomatis memutar.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Input Khusus Gambar (Jika Tipe Image Dipilih) -->
+                <div v-if="form.login_bg_type === 'image'" class="space-y-3 p-4 rounded-xl border border-border/80 bg-muted/20">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <ImageIcon class="size-4 text-blue-600" />
+                            Upload atau Tautkan Gambar Background Login
+                        </span>
+                        <span class="text-[11px] text-muted-foreground">Format: JPG, PNG, WebP (Maks. 10 MB)</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[11px] font-semibold text-muted-foreground">Upload Berkas Gambar</label>
+                            <label class="w-full h-10 px-3 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-medium flex items-center gap-2 cursor-pointer shadow-2xs">
+                                <Upload class="size-3.5 text-primary" />
+                                <span class="truncate">{{ form.login_bg_image ? form.login_bg_image.name : 'Pilih Berkas Gambar Komputer...' }}</span>
+                                <input type="file" accept="image/*" @change="onBgImageChange" class="sr-only" />
+                            </label>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[11px] font-semibold text-muted-foreground">Atau Masukkan URL Gambar Eksternal</label>
+                            <input
+                                type="url"
+                                v-model="form.login_bg_image_url"
+                                placeholder="https://example.com/kampus-anak-saleh.jpg"
+                                class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Khusus Video (Jika Tipe Video Dipilih) -->
+                <div v-if="form.login_bg_type === 'video'" class="space-y-3 p-4 rounded-xl border border-border/80 bg-muted/20">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <Video class="size-4 text-purple-600" />
+                            Upload atau Tautkan Video Background Login
+                        </span>
+                        <span class="text-[11px] text-muted-foreground">Format: MP4, WebM (Maks. 50 MB, Otomatis Muted & Looping)</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[11px] font-semibold text-muted-foreground">Upload Berkas Video</label>
+                            <label class="w-full h-10 px-3 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-medium flex items-center gap-2 cursor-pointer shadow-2xs">
+                                <Upload class="size-3.5 text-purple-600" />
+                                <span class="truncate">{{ form.login_bg_video ? form.login_bg_video.name : 'Pilih Berkas Video MP4/WebM...' }}</span>
+                                <input type="file" accept="video/mp4,video/webm,video/ogg" @change="onBgVideoChange" class="sr-only" />
+                            </label>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[11px] font-semibold text-muted-foreground">Atau Masukkan URL Video Loop Langsung</label>
+                            <input
+                                type="url"
+                                v-model="form.login_bg_video_url"
+                                placeholder="https://example.com/video-profil-sekolah.mp4"
+                                class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slider Intensitas Overlay Gelap -->
+                <div class="p-4 rounded-xl border border-border/80 bg-background space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <Sliders class="size-3.5 text-primary" />
+                            Lapisan Redup / Kegelapan Overlay: <span class="text-primary font-black">{{ form.login_bg_overlay_opacity }}%</span>
+                        </label>
+                        <span class="text-[11px] text-muted-foreground">Menjamin teks putih tetap kontras & mudah dibaca.</span>
+                    </div>
+                    <input
+                        type="range"
+                        min="10"
+                        max="90"
+                        step="5"
+                        v-model.number="form.login_bg_overlay_opacity"
+                        class="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                    />
+                </div>
+
+                <!-- Live Mini Preview Login Box -->
+                <div class="space-y-1.5 pt-1">
+                    <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                        <Eye class="size-3.5 text-muted-foreground" />
+                        Pratinjau Miniatur Tampilan Layar Login:
+                    </span>
+                    <div class="relative h-44 rounded-2xl overflow-hidden border border-border/80 flex items-center justify-center p-6 text-white text-center shadow-inner">
+                        <!-- Background Media -->
+                        <video
+                            v-if="form.login_bg_type === 'video' && activeBgMediaUrl"
+                            :src="activeBgMediaUrl"
+                            autoplay
+                            loop
+                            muted
+                            playsinline
+                            class="absolute inset-0 w-full h-full object-cover"
+                        ></video>
+                        <img
+                            v-else-if="form.login_bg_type === 'image' && activeBgMediaUrl"
+                            :src="activeBgMediaUrl"
+                            alt="Background Preview"
+                            class="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950"></div>
+
+                        <!-- Dark Overlay Sesuai Slider -->
+                        <div
+                            class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity"
+                            :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
+                        ></div>
+
+                        <!-- Content Mockup -->
+                        <div class="relative z-10 space-y-2 max-w-xs">
+                            <div class="h-9 w-9 mx-auto rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-xs shadow-sm overflow-hidden">
+                                <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-1" />
+                                <span v-else>{{ form.app_logo_text || 'AS' }}</span>
+                            </div>
+                            <div class="text-sm font-extrabold tracking-tight">{{ form.app_name || 'SANS Parent Portal' }}</div>
+                            <div class="text-[11px] text-slate-300 font-normal line-clamp-1">{{ form.app_tagline || 'Portal Resmi Wali Murid Sekolah Anak Saleh' }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Identitas & Branding Aplikasi -->
             <div class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
                 <div class="border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
@@ -208,7 +448,7 @@ const submitSettings = () => {
                 </div>
             </div>
 
-            <!-- 2. Data Legalitas & Lembaga Yayasan -->
+            <!-- 3. Data Legalitas & Lembaga Yayasan -->
             <div class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
                 <div class="border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
@@ -293,7 +533,7 @@ const submitSettings = () => {
                 </div>
             </div>
 
-            <!-- 3. Layanan Bantuan / Helpdesk -->
+            <!-- 4. Layanan Bantuan / Helpdesk -->
             <div class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
                 <div class="border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
@@ -336,7 +576,7 @@ const submitSettings = () => {
                     class="h-10 px-6 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer"
                 >
                     <Save class="size-4" />
-                    <span>{{ form.processing ? 'Menyimpan Perubahan...' : 'Simpan Semua Perubahan' }}</span>
+                    <span>{{ form.processing ? 'Menyimpan Perubahan...' : 'Simpan Semua Pengaturan & Background' }}</span>
                 </Button>
             </div>
         </form>

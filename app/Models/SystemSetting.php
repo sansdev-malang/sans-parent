@@ -26,6 +26,14 @@ class SystemSetting extends Model
         'foundation_logo',
         'helpdesk_whatsapp',
         'helpdesk_hours',
+        'login_bg_type',
+        'login_bg_image',
+        'login_bg_video',
+        'login_bg_overlay_opacity',
+    ];
+
+    protected $casts = [
+        'login_bg_overlay_opacity' => 'integer',
     ];
 
     /**
@@ -49,6 +57,10 @@ class SystemSetting extends Model
                 'foundation_website' => 'https://sekolahanaksaleh.sch.id',
                 'helpdesk_whatsapp' => '081234567890',
                 'helpdesk_hours' => 'Senin - Jumat: 07.00 - 15.30 WIB',
+                'login_bg_type' => 'gradient',
+                'login_bg_image' => null,
+                'login_bg_video' => null,
+                'login_bg_overlay_opacity' => 60,
             ]
         );
     }

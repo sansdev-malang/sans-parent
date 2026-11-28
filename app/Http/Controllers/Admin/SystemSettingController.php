@@ -31,7 +31,7 @@ class SystemSettingController extends Controller
     }
 
     /**
-     * Memperbarui pengaturan identitas aplikasi dan data yayasan.
+     * Memperbarui pengaturan identitas aplikasi, data yayasan, dan background login.
      */
     public function update(Request $request): RedirectResponse
     {
@@ -55,14 +55,20 @@ class SystemSettingController extends Controller
             'foundation_website' => 'nullable|string|max:150',
             'helpdesk_whatsapp' => 'nullable|string|max:30',
             'helpdesk_hours' => 'nullable|string|max:100',
+            'login_bg_type' => 'required|in:gradient,image,video',
+            'login_bg_overlay_opacity' => 'required|integer|min:0|max:100',
+            'login_bg_image_url' => 'nullable|string|max:500',
+            'login_bg_video_url' => 'nullable|string|max:500',
             'app_logo' => 'nullable|image|max:2048',
             'foundation_logo' => 'nullable|image|max:2048',
             'app_favicon' => 'nullable|image|max:1024',
+            'login_bg_image' => 'nullable|image|max:10240',
+            'login_bg_video' => 'nullable|mimes:mp4,webm,ogg,mov|max:51200',
         ]);
 
         $settings = SystemSetting::getSettings();
 
-        // Handle File Uploads
+        // 1. Handle Upload Logo & Favicon
         if ($request->hasFile('app_logo')) {
             $path = $request->file('app_logo')->store('branding', 'public');
             $validated['app_logo'] = Storage::url($path);
@@ -84,8 +90,30 @@ class SystemSettingController extends Controller
             unset($validated['app_favicon']);
         }
 
+        // 2. Handle Upload / URL Background Gambar Login
+        if ($request->hasFile('login_bg_image')) {
+            $path = $request->file('login_bg_image')->store('backgrounds', 'public');
+            $validated['login_bg_image'] = Storage::url($path);
+        } elseif (! empty($validated['login_bg_image_url'])) {
+            $validated['login_bg_image'] = $validated['login_bg_image_url'];
+        } else {
+            unset($validated['login_bg_image']);
+        }
+
+        // 3. Handle Upload / URL Background Video Login
+        if ($request->hasFile('login_bg_video')) {
+            $path = $request->file('login_bg_video')->store('backgrounds', 'public');
+            $validated['login_bg_video'] = Storage::url($path);
+        } elseif (! empty($validated['login_bg_video_url'])) {
+            $validated['login_bg_video'] = $validated['login_bg_video_url'];
+        } else {
+            unset($validated['login_bg_video']);
+        }
+
+        unset($validated['login_bg_image_url'], $validated['login_bg_video_url']);
+
         $settings->update($validated);
 
-        return back()->with('success', 'Identitas aplikasi dan data yayasan berhasil diperbarui secara dinamis.');
+        return back()->with('success', 'Konfigurasi identitas, data yayasan, dan background login berhasil disimpan.');
     }
 }
