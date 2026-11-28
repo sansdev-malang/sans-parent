@@ -24,6 +24,7 @@ import {
     ExternalLink,
     Smartphone,
     Monitor,
+    UserCheck,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -589,23 +590,22 @@ const submitSettings = () => {
                                     :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
                                 ></div>
 
-                                <!-- Top Branding -->
-                                <div class="relative z-10 flex items-center gap-2">
-                                    <div class="size-7 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-[10px] shadow-sm overflow-hidden shrink-0">
-                                        <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-0.5" />
-                                        <span v-else>{{ form.app_logo_text || 'SAANS' }}</span>
+                                <!-- Top Branding (Logo Bersih Alami Tanpa Badge) -->
+                                <div class="relative z-10 flex items-center gap-2.5">
+                                    <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="h-7 w-auto max-w-[90px] object-contain drop-shadow-md shrink-0 select-none" />
+                                    <span v-else class="text-emerald-400 font-black text-xs shrink-0">{{ form.app_logo_text || 'SAANS' }}</span>
+                                    <div class="border-l border-white/25 pl-2 min-w-0">
+                                        <span class="text-xs font-bold tracking-tight text-white drop-shadow-sm truncate block leading-tight">
+                                            {{ form.app_name || 'SAANS Parent Portal' }}
+                                        </span>
+                                        <span class="text-[9px] text-emerald-200/90 block truncate">
+                                            {{ form.foundation_name || 'Yayasan Pendidikan Anak Saleh' }}
+                                        </span>
                                     </div>
-                                    <span class="text-xs font-bold tracking-tight text-white drop-shadow-sm truncate">
-                                        {{ form.app_name || 'SAANS Parent Portal' }}
-                                    </span>
                                 </div>
 
                                 <!-- Center Hero Headline & Subtitle -->
                                 <div class="relative z-10 py-3 space-y-1.5 max-w-sm">
-                                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[9px] font-semibold text-emerald-300">
-                                        <Sparkles class="size-2.5" />
-                                        Portal Akademik & Wali Murid
-                                    </div>
                                     <h3 class="text-xs sm:text-sm font-extrabold text-white leading-snug line-clamp-2 drop-shadow-sm">
                                         {{ form.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
                                     </h3>
@@ -614,14 +614,15 @@ const submitSettings = () => {
                                     </p>
                                 </div>
 
-                                <!-- Bottom Mini School Unit Badges -->
-                                <div class="relative z-10 flex items-center gap-1.5 flex-wrap">
+                                <!-- Bottom Mini School Units (Minimalist Clean Row) -->
+                                <div class="relative z-10 flex items-center gap-3 flex-wrap text-[10px] text-slate-200">
                                     <div
                                         v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
                                         :key="u.code"
-                                        class="px-2 py-0.5 rounded-md bg-white/10 backdrop-blur-md border border-white/15 text-[9px] font-medium text-slate-200"
+                                        class="flex items-center gap-1.5"
                                     >
-                                        {{ u.name }}
+                                        <span class="size-1 rounded-full bg-emerald-400"></span>
+                                        <span class="font-semibold">{{ u.name }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -632,21 +633,21 @@ const submitSettings = () => {
                                     <!-- Header Form -->
                                     <div class="space-y-0.5">
                                         <div class="text-xs font-bold text-foreground flex items-center justify-between">
-                                            <span>Masuk ke Portal</span>
+                                            <span>Masuk ke Akun</span>
                                             <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 px-1.5 py-0.5 rounded">Form Login</span>
                                         </div>
                                         <p class="text-[10px] text-muted-foreground">
-                                            Silakan masukkan akun wali murid atau admin.
+                                            Akses wali murid atau admin sekolah.
                                         </p>
                                     </div>
 
                                     <!-- Mockup Inputs -->
                                     <div class="space-y-2">
                                         <div class="space-y-1">
-                                            <div class="text-[9px] font-semibold text-muted-foreground">Email / Akun Terdaftar</div>
+                                            <div class="text-[9px] font-semibold text-muted-foreground">Email atau No. Handphone / WA</div>
                                             <div class="h-7 px-2 rounded-lg border border-border/80 bg-background text-[10px] text-muted-foreground flex items-center gap-1.5">
-                                                <Mail class="size-3 text-muted-foreground/70" />
-                                                <span class="truncate">nama@email.com</span>
+                                                <UserCheck class="size-3 text-muted-foreground/70" />
+                                                <span class="truncate">nama@email.com / 081234567890</span>
                                             </div>
                                         </div>
 
@@ -668,7 +669,7 @@ const submitSettings = () => {
                                         </div>
 
                                         <div class="w-full h-8 rounded-lg bg-primary text-primary-foreground font-bold text-[10px] flex items-center justify-center gap-1 shadow-xs cursor-default">
-                                            <span>Masuk ke Portal</span>
+                                            <span>Masuk Sekarang</span>
                                             <ArrowRight class="size-3" />
                                         </div>
                                     </div>
@@ -676,10 +677,10 @@ const submitSettings = () => {
                                     <!-- Mockup Demo Account Box -->
                                     <div class="p-2 rounded-lg bg-muted/40 border border-border/60 flex items-center justify-between gap-1 text-[9px]">
                                         <div class="truncate text-muted-foreground">
-                                            <span class="font-bold text-foreground">Uji Coba:</span> ahmad.fauzi@example.com
+                                            <span class="font-bold text-foreground">Uji Coba:</span> Email / No. HP
                                         </div>
                                         <span class="px-1.5 py-0.5 rounded bg-background border border-border text-[8px] font-medium text-foreground shrink-0">
-                                            Gunakan
+                                            Pilih Akun
                                         </span>
                                     </div>
                                 </div>
@@ -728,16 +729,14 @@ const submitSettings = () => {
                                         :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
                                     ></div>
 
-                                    <!-- Top Row Brand -->
+                                    <!-- Top Row Brand (Logo Bersih Tanpa Kotak Badge) -->
                                     <div class="relative z-10 flex items-center justify-between gap-2">
-                                        <div class="flex items-center gap-1.5 min-w-0">
-                                            <div class="size-6 rounded-md bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-[9px] overflow-hidden shrink-0">
-                                                <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-0.5" />
-                                                <span v-else>{{ form.app_logo_text || 'SAANS' }}</span>
-                                            </div>
-                                            <span class="text-[11px] font-extrabold text-white truncate">{{ form.app_name || 'SAANS Parent' }}</span>
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="h-6 w-auto max-w-[70px] object-contain drop-shadow-sm shrink-0" />
+                                            <span v-else class="text-emerald-400 font-black text-[10px] shrink-0">{{ form.app_logo_text || 'SAANS' }}</span>
+                                            <span class="text-[10px] font-extrabold text-white truncate border-l border-white/20 pl-1.5 leading-tight">{{ form.app_name || 'SAANS Parent' }}</span>
                                         </div>
-                                        <span class="text-[8px] px-1.5 py-0.5 rounded bg-white/15 backdrop-blur-md text-emerald-300 font-semibold border border-white/20">Mobile</span>
+                                        <span class="text-[8px] px-1.5 py-0.5 rounded bg-white/15 text-emerald-300 font-semibold border border-white/20">Mobile</span>
                                     </div>
 
                                     <!-- Text Minimalist -->
@@ -750,32 +749,33 @@ const submitSettings = () => {
                                         </div>
                                     </div>
 
-                                    <!-- Badges Units -->
-                                    <div class="relative z-10 flex items-center gap-1 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar">
+                                    <!-- Clean Minimalist Units -->
+                                    <div class="relative z-10 flex items-center gap-2.5 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar text-[9px] text-slate-200">
                                         <div
                                             v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
                                             :key="u.code"
-                                            class="px-1.5 py-0.5 rounded bg-white/10 text-[8px] font-medium text-slate-200 shrink-0 border border-white/15"
+                                            class="flex items-center gap-1 shrink-0"
                                         >
-                                            {{ u.name }}
+                                            <span class="size-1 rounded-full bg-emerald-400"></span>
+                                            <span class="font-medium">{{ u.name }}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- Form Login Body Mobile Mockup -->
                                 <div class="p-3.5 space-y-2.5">
-                                    <div class="text-[11px] font-bold text-foreground">Masuk ke Portal</div>
+                                    <div class="text-[11px] font-bold text-foreground">Masuk ke Akun</div>
                                     <div class="space-y-1.5">
                                         <div class="h-6 px-2 rounded-md border border-border/80 bg-background text-[9px] text-muted-foreground flex items-center gap-1">
-                                            <Mail class="size-2.5" />
-                                            <span>nama@email.com</span>
+                                            <UserCheck class="size-2.5" />
+                                            <span class="truncate">Email / No. HP / WA</span>
                                         </div>
                                         <div class="h-6 px-2 rounded-md border border-border/80 bg-background text-[9px] text-muted-foreground flex items-center gap-1">
                                             <Lock class="size-2.5" />
                                             <span>••••••••</span>
                                         </div>
                                         <div class="w-full h-7 rounded-md bg-primary text-primary-foreground font-bold text-[9px] flex items-center justify-center gap-1 shadow-xs">
-                                            <span>Masuk</span>
+                                            <span>Masuk Sekarang</span>
                                             <ArrowRight class="size-2.5" />
                                         </div>
                                     </div>

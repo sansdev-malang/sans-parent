@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -31,7 +33,51 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->configureActions();
         $this->configureViews();
+        $this->configureAuthentication();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * Configure Fortify custom authentication (Login dengan Email ATAU Nomor HP/WA).
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request) {
+            $login = trim((string) $request->input(Fortify::username()));
+
+            if (empty($login) || empty($request->password)) {
+                return null;
+            }
+
+            // Normalisasi nomor telepon jika input berupa nomor HP
+            $digitsOnly = preg_replace('/[^0-9]/', '', $login);
+            $normalizedPhone = null;
+            if (! empty($digitsOnly)) {
+                if (str_starts_with($digitsOnly, '62')) {
+                    $normalizedPhone = '0'.substr($digitsOnly, 2);
+                } elseif (str_starts_with($digitsOnly, '0')) {
+                    $normalizedPhone = $digitsOnly;
+                }
+            }
+
+            $user = User::where(function ($query) use ($login, $digitsOnly, $normalizedPhone) {
+                $query->where('email', $login)
+                    ->orWhere('phone', $login);
+
+                if ($digitsOnly) {
+                    $query->orWhere('phone', $digitsOnly);
+                }
+                if ($normalizedPhone) {
+                    $query->orWhere('phone', $normalizedPhone);
+                }
+            })->first();
+
+            if ($user && Hash::check($request->password, $user->password)) {
+                return $user;
+            }
+
+            return null;
+        });
     }
 
     /**
