@@ -614,15 +614,14 @@ const submitSettings = () => {
                                     </p>
                                 </div>
 
-                                <!-- Bottom Mini School Units (Minimalist Clean Row) -->
-                                <div class="relative z-10 flex items-center gap-3 flex-wrap text-[10px] text-slate-200">
+                                <!-- Bottom Mini School Units (Kotak Pill / Badge) -->
+                                <div class="relative z-10 flex items-center gap-1.5 flex-wrap">
                                     <div
                                         v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
                                         :key="u.code"
-                                        class="flex items-center gap-1.5"
+                                        class="px-2 py-0.5 rounded-md bg-white/10 backdrop-blur-md border border-white/15 text-[9px] font-medium text-slate-200"
                                     >
-                                        <span class="size-1 rounded-full bg-emerald-400"></span>
-                                        <span class="font-semibold">{{ u.name }}</span>
+                                        {{ u.name }}
                                     </div>
                                 </div>
                             </div>
@@ -749,15 +748,14 @@ const submitSettings = () => {
                                         </div>
                                     </div>
 
-                                    <!-- Clean Minimalist Units -->
-                                    <div class="relative z-10 flex items-center gap-2.5 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar text-[9px] text-slate-200">
+                                    <!-- Badges Units -->
+                                    <div class="relative z-10 flex items-center gap-1 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar">
                                         <div
                                             v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
                                             :key="u.code"
-                                            class="flex items-center gap-1 shrink-0"
+                                            class="px-1.5 py-0.5 rounded bg-white/10 text-[8px] font-medium text-slate-200 shrink-0 border border-white/15"
                                         >
-                                            <span class="size-1 rounded-full bg-emerald-400"></span>
-                                            <span class="font-medium">{{ u.name }}</span>
+                                            {{ u.name }}
                                         </div>
                                     </div>
                                 </div>

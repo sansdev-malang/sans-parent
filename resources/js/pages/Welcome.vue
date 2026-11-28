@@ -172,20 +172,20 @@ const fillDemoPhone = () => {
                     </p>
                 </div>
 
-                <!-- Units Minimalist Row (Tanpa Kotak Border Tebal) -->
+                <!-- Units Grid Cards (Kotak Badge / Pill Elegan Dinamis) -->
                 <div class="pt-6 border-t border-white/15 space-y-3">
                     <p class="text-[11px] text-emerald-300 font-semibold tracking-wider uppercase">
                         Jenjang Pendidikan Terpadu:
                     </p>
-                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm text-white/95">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         <div
                             v-for="u in schoolUnits"
                             :key="u.slug"
-                            class="flex items-center gap-2"
+                            class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-md shadow-xs transition-colors"
                         >
-                            <span class="size-2 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20"></span>
-                            <span class="font-bold tracking-tight">{{ u.short_name }}</span>
-                            <span class="text-xs text-slate-300 font-normal">({{ u.level || 'Unit' }})</span>
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 block mb-1.5"></span>
+                            <p class="font-bold text-white text-sm">{{ u.short_name }}</p>
+                            <p class="text-[11px] text-slate-300 truncate">{{ u.level || u.name }}</p>
                         </div>
                     </div>
                 </div>
@@ -272,15 +272,15 @@ const fillDemoPhone = () => {
                         </p>
                     </div>
 
-                    <!-- Minimalist Units Row Mobile -->
-                    <div class="pt-2 border-t border-white/15 flex items-center gap-4 overflow-x-auto no-scrollbar text-xs text-white">
+                    <!-- Chips Jenjang Unit Sekolah (Horizontal Scroll Pill Badges) -->
+                    <div class="pt-2 border-t border-white/15 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                         <div
                             v-for="u in schoolUnits"
                             :key="u.slug"
-                            class="flex items-center gap-1.5 shrink-0"
+                            class="px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-semibold text-white shrink-0 flex items-center gap-1.5 shadow-2xs"
                         >
                             <span class="size-1.5 rounded-full bg-emerald-400"></span>
-                            <span class="font-semibold">{{ u.short_name }}</span>
+                            <span>{{ u.short_name }}</span>
                         </div>
                     </div>
                 </div>
@@ -302,16 +302,12 @@ const fillDemoPhone = () => {
                 </div>
 
                 <!-- Form Header -->
-                <div class="space-y-2 text-left">
-                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                        <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>Portal Masuk Resmi</span>
-                    </div>
+                <div class="space-y-1.5 text-left">
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                         Masuk ke Akun
                     </h2>
                     <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        Akses satu pintu untuk wali murid dan pendidik Sekolah Alam Anak Saleh.
+                        Akses satu pintu untuk wali murid Sekolah Alam Anak Saleh.
                     </p>
                 </div>
 
