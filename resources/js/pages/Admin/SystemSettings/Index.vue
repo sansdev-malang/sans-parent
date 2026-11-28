@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     Settings,
     ShieldCheck,
@@ -19,6 +19,9 @@ import {
     Sliders,
     Eye,
     School,
+    Lock,
+    ArrowRight,
+    ExternalLink,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -93,6 +96,9 @@ const form = useForm({
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
 const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
 const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
+
+const page = usePage();
+const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
 
 const onAppLogoChange = (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
@@ -348,45 +354,171 @@ const submitSettings = () => {
                     </div>
                 </div>
 
-                <!-- Live Mini Preview Login Box -->
-                <div class="space-y-1.5 pt-1">
-                    <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        <Eye class="size-3.5 text-muted-foreground" />
-                        Pratinjau Miniatur Tampilan Layar Login:
-                    </span>
-                    <div class="relative h-44 rounded-2xl overflow-hidden border border-border/80 flex items-center justify-center p-6 text-white text-center shadow-inner">
-                        <!-- Background Media -->
-                        <video
-                            v-if="form.login_bg_type === 'video' && activeBgMediaUrl"
-                            :src="activeBgMediaUrl"
-                            autoplay
-                            loop
-                            muted
-                            playsinline
-                            class="absolute inset-0 w-full h-full object-cover"
-                        ></video>
-                        <img
-                            v-else-if="form.login_bg_type === 'image' && activeBgMediaUrl"
-                            :src="activeBgMediaUrl"
-                            alt="Background Preview"
-                            class="absolute inset-0 w-full h-full object-cover"
-                        />
-                        <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950"></div>
+                <!-- Live Mini Preview Login Box (Split-Screen Hero + Form Login) -->
+                <div class="space-y-2 pt-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <Eye class="size-3.5 text-primary" />
+                            Pratinjau Miniatur Layar Login (Hero Visual & Formulir Masuk):
+                        </span>
+                        <a
+                            href="/login"
+                            target="_blank"
+                            class="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                        >
+                            <ExternalLink class="size-3" />
+                            Buka Halaman Login Asli (/login)
+                        </a>
+                    </div>
 
-                        <!-- Dark Overlay Sesuai Slider -->
-                        <div
-                            class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity"
-                            :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
-                        ></div>
-
-                        <!-- Content Mockup -->
-                        <div class="relative z-10 space-y-2 max-w-sm">
-                            <div class="h-9 w-9 mx-auto rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-xs shadow-sm overflow-hidden">
-                                <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-1" />
-                                <span v-else>{{ form.app_logo_text || 'AS' }}</span>
+                    <!-- Mini Browser Mockup Frame -->
+                    <div class="rounded-2xl border border-border/90 overflow-hidden shadow-lg bg-card transition-all">
+                        <!-- Browser Window Header Bar -->
+                        <div class="bg-muted/70 px-3.5 py-2 border-b border-border/70 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="size-2 rounded-full bg-red-400 inline-block"></span>
+                                <span class="size-2 rounded-full bg-amber-400 inline-block"></span>
+                                <span class="size-2 rounded-full bg-emerald-400 inline-block"></span>
                             </div>
-                            <div class="text-xs font-extrabold tracking-tight line-clamp-1">{{ form.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}</div>
-                            <div class="text-[10px] text-slate-300 font-normal line-clamp-2 leading-relaxed">{{ form.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}</div>
+                            <div class="px-3 py-0.5 rounded-md bg-background/80 border border-border/60 text-[10px] text-muted-foreground font-mono flex items-center gap-1.5 select-none">
+                                <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                                https://sans-parent.test/login
+                            </div>
+                            <span class="text-[10px] text-muted-foreground font-medium hidden sm:inline">
+                                Simulasi Tampilan Penuh
+                            </span>
+                        </div>
+
+                        <!-- Split-Screen Body Mockup -->
+                        <div class="grid grid-cols-1 md:grid-cols-12 min-h-[300px]">
+                            <!-- SISI KIRI: Visual Branding & Hero Background (7 cols) -->
+                            <div class="md:col-span-7 relative flex flex-col justify-between p-4 sm:p-5 text-white overflow-hidden min-h-[220px]">
+                                <!-- Background Media Layer -->
+                                <video
+                                    v-if="form.login_bg_type === 'video' && activeBgMediaUrl"
+                                    :src="activeBgMediaUrl"
+                                    autoplay
+                                    loop
+                                    muted
+                                    playsinline
+                                    class="absolute inset-0 w-full h-full object-cover"
+                                ></video>
+                                <img
+                                    v-else-if="form.login_bg_type === 'image' && activeBgMediaUrl"
+                                    :src="activeBgMediaUrl"
+                                    alt="Background Preview"
+                                    class="absolute inset-0 w-full h-full object-cover"
+                                />
+                                <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950"></div>
+
+                                <!-- Dynamic Dark Overlay Opacity Slider Layer -->
+                                <div
+                                    class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity duration-200"
+                                    :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
+                                ></div>
+
+                                <!-- Top Branding -->
+                                <div class="relative z-10 flex items-center gap-2">
+                                    <div class="size-7 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-[10px] shadow-sm overflow-hidden shrink-0">
+                                        <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-0.5" />
+                                        <span v-else>{{ form.app_logo_text || 'SAANS' }}</span>
+                                    </div>
+                                    <span class="text-xs font-bold tracking-tight text-white drop-shadow-sm truncate">
+                                        {{ form.app_name || 'SAANS Parent Portal' }}
+                                    </span>
+                                </div>
+
+                                <!-- Center Hero Headline & Subtitle -->
+                                <div class="relative z-10 py-3 space-y-1.5 max-w-sm">
+                                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[9px] font-semibold text-emerald-300">
+                                        <Sparkles class="size-2.5" />
+                                        Portal Akademik & Wali Murid
+                                    </div>
+                                    <h3 class="text-xs sm:text-sm font-extrabold text-white leading-snug line-clamp-2 drop-shadow-sm">
+                                        {{ form.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
+                                    </h3>
+                                    <p class="text-[10px] text-slate-200/90 leading-relaxed line-clamp-2 drop-shadow-sm">
+                                        {{ form.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
+                                    </p>
+                                </div>
+
+                                <!-- Bottom Mini School Unit Badges -->
+                                <div class="relative z-10 flex items-center gap-1.5 flex-wrap">
+                                    <div
+                                        v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
+                                        :key="u.code"
+                                        class="px-2 py-0.5 rounded-md bg-white/10 backdrop-blur-md border border-white/15 text-[9px] font-medium text-slate-200"
+                                    >
+                                        {{ u.name }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SISI KANAN: Mockup Formulir Login (5 cols) -->
+                            <div class="md:col-span-5 bg-card border-t md:border-t-0 md:border-l border-border/80 flex flex-col justify-between p-4 sm:p-5 relative">
+                                <div class="space-y-3">
+                                    <!-- Header Form -->
+                                    <div class="space-y-0.5">
+                                        <div class="text-xs font-bold text-foreground flex items-center justify-between">
+                                            <span>Masuk ke Portal</span>
+                                            <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/10 px-1.5 py-0.5 rounded">Form Login</span>
+                                        </div>
+                                        <p class="text-[10px] text-muted-foreground">
+                                            Silakan masukkan akun wali murid atau admin.
+                                        </p>
+                                    </div>
+
+                                    <!-- Mockup Inputs -->
+                                    <div class="space-y-2">
+                                        <div class="space-y-1">
+                                            <div class="text-[9px] font-semibold text-muted-foreground">Email / Akun Terdaftar</div>
+                                            <div class="h-7 px-2 rounded-lg border border-border/80 bg-background text-[10px] text-muted-foreground flex items-center gap-1.5">
+                                                <Mail class="size-3 text-muted-foreground/70" />
+                                                <span class="truncate">nama@email.com</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="space-y-1">
+                                            <div class="flex items-center justify-between text-[9px]">
+                                                <span class="font-semibold text-muted-foreground">Kata Sandi</span>
+                                                <span class="text-muted-foreground text-[8px]">Lupa sandi?</span>
+                                            </div>
+                                            <div class="h-7 px-2 rounded-lg border border-border/80 bg-background text-[10px] text-muted-foreground flex items-center gap-1.5">
+                                                <Lock class="size-3 text-muted-foreground/70" />
+                                                <span>••••••••</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Mockup Checkbox & Button -->
+                                        <div class="flex items-center gap-1.5 pt-0.5">
+                                            <div class="size-3 rounded border border-border/80 bg-background flex items-center justify-center text-primary text-[8px] font-bold">✓</div>
+                                            <span class="text-[9px] text-muted-foreground">Ingat saya di perangkat ini</span>
+                                        </div>
+
+                                        <div class="w-full h-8 rounded-lg bg-primary text-primary-foreground font-bold text-[10px] flex items-center justify-center gap-1 shadow-xs cursor-default">
+                                            <span>Masuk ke Portal</span>
+                                            <ArrowRight class="size-3" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Mockup Demo Account Box -->
+                                    <div class="p-2 rounded-lg bg-muted/40 border border-border/60 flex items-center justify-between gap-1 text-[9px]">
+                                        <div class="truncate text-muted-foreground">
+                                            <span class="font-bold text-foreground">Uji Coba:</span> ahmad.fauzi@example.com
+                                        </div>
+                                        <span class="px-1.5 py-0.5 rounded bg-background border border-border text-[8px] font-medium text-foreground shrink-0">
+                                            Gunakan
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Mockup Footer Link WhatsApp -->
+                                <div class="pt-2 border-t border-border/60 text-center">
+                                    <span class="text-[9px] text-muted-foreground">
+                                        Kendala login? Hubungi WhatsApp Layanan
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
