@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use PDO;
+use Throwable;
+
+class UnitDatabaseConnection extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'unit_key',
+        'name',
+        'category',
+        'driver',
+        'host',
+        'port',
+        'database',
+        'username',
+        'password',
+        'is_active',
+        'status',
+        'latency_ms',
+        'table_count',
+        'records_count',
+        'last_connected_at',
+        'last_error',
+    ];
+
+    protected $casts = [
+        'port' => 'integer',
+        'is_active' => 'boolean',
+        'latency_ms' => 'integer',
+        'table_count' => 'integer',
+        'records_count' => 'integer',
+        'last_connected_at' => 'datetime',
+    ];
+
+    /**
+     * Inisialisasi daftar koneksi default database ekosistem Yayasan Anak Saleh.
+     */
+    public static function seedDefaults(): void
+    {
+        $defaultPassword = env('DB_PASSWORD', '331501Gp#mysql');
+        $defaultHost = env('DB_HOST', '127.0.0.1');
+        $defaultPort = (int) env('DB_PORT', 3306);
+        $defaultUser = env('DB_USERNAME', 'root');
+
+        $defaults = [
+            [
+                'unit_key' => 'sd',
+                'name' => 'SIM SD Anak Saleh',
+                'category' => 'unit',
+                'database' => env('DB_SD_DATABASE', 'sans-sd'),
+            ],
+            [
+                'unit_key' => 'smp',
+                'name' => 'SIM SMP Anak Saleh',
+                'category' => 'unit',
+                'database' => env('DB_SMP_DATABASE', 'sans-smp'),
+            ],
+            [
+                'unit_key' => 'paud',
+                'name' => 'SIM PAUD / TK Anak Saleh',
+                'category' => 'unit',
+                'database' => env('DB_PAUD_DATABASE', 'sans-paud'),
+            ],
+            [
+                'unit_key' => 'rapor',
+                'name' => 'E-Rapor Digital Terpadu',
+                'category' => 'academic',
+                'database' => env('DB_RAPOR_DATABASE', 'sans-rapor'),
+            ],
+            [
+                'unit_key' => 'cbt',
+                'name' => 'Sistem Ujian Online (CBT)',
+                'category' => 'academic',
+                'database' => 'sans-cbt',
+            ],
+            [
+                'unit_key' => 'canteen',
+                'name' => 'SalehMart & Kantin Digital',
+                'category' => 'service',
+                'database' => 'salehmart',
+            ],
+        ];
+
+        foreach ($defaults as $item) {
+            static::firstOrCreate(
+                ['unit_key' => $item['unit_key']],
+                [
+                    'name' => $item['name'],
+                    'category' => $item['category'],
+                    'driver' => 'mysql',
+                    'host' => $defaultHost,
+                    'port' => $defaultPort,
+                    'database' => $item['database'],
+                    'username' => $defaultUser,
+                    'password' => $defaultPassword,
+                    'is_active' => true,
+                    'status' => 'unknown',
+                ]
+            );
+        }
+    }
+
+    /**
+     * Menerapkan konfigurasi database ini ke config runtime Laravel.
+     */
+    public function applyRuntimeConfig(): void
+    {
+        config(["database.connections.{$this->unit_key}" => [
+            'driver' => $this->driver ?: 'mysql',
+            'host' => $this->host ?: '127.0.0.1',
+            'port' => $this->port ?: 3306,
+            'database' => $this->database,
+            'username' => $this->username ?: 'root',
+            'password' => $this->password ?? '',
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+        ]]);
+    }
+
+    /**
+     * Menguji koneksi langsung ke server database dan mengukur latensi (ping).
+     */
+    public function testConnection(): array
+    {
+        $startTime = microtime(true);
+
+        try {
+            $dsn = "mysql:host={$this->host};port={$this->port};dbname={$this->database};charset=utf8mb4";
+            $pdo = new PDO($dsn, $this->username, $this->password ?? '', [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_TIMEOUT => 3,
+            ]);
+
+            $latency = (int) round((microtime(true) - $startTime) * 1000);
+
+            // Hitung jumlah tabel
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?");
+            $stmt->execute([$this->database]);
+            $tableCount = (int) $stmt->fetchColumn();
+
+            // Cek data riil spesifik (misal jumlah siswa jika ada tabel students)
+            $recordsCount = 0;
+            $hasStudentsStmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = 'students'");
+            $hasStudentsStmt->execute([$this->database]);
+            if ((int) $hasStudentsStmt->fetchColumn() > 0) {
+                $countStmt = $pdo->query("SELECT COUNT(*) FROM `students`");
+                $recordsCount = (int) $countStmt->fetchColumn();
+            }
+
+            $this->update([
+                'status' => 'connected',
+                'latency_ms' => $latency,
+                'table_count' => $tableCount,
+                'records_count' => $recordsCount,
+                'last_connected_at' => now(),
+                'last_error' => null,
+            ]);
+
+            $this->applyRuntimeConfig();
+
+            return [
+                'success' => true,
+                'status' => 'connected',
+                'latency' => $latency,
+                'table_count' => $tableCount,
+                'records_count' => $recordsCount,
+                'message' => "Terhubung dengan sukses ke database '{$this->database}' ({$latency} ms, {$tableCount} tabel).",
+            ];
+        } catch (Throwable $e) {
+            $this->update([
+                'status' => 'error',
+                'last_error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'status' => 'error',
+                'message' => "Gagal terhubung ke '{$this->database}': " . $e->getMessage(),
+            ];
+        }
+    }
+}

@@ -20,6 +20,7 @@ import {
     Lock,
     Palette,
     Building2,
+    Database,
     School,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -72,6 +73,12 @@ const navGroups = computed<NavGroup[]>(() => {
                         href: '/admin/school-units',
                         icon: Building2,
                         color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                    },
+                    {
+                        title: 'Koneksi Database Unit',
+                        href: '/admin/database-connections',
+                        icon: Database,
+                        color: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
                     },
                     {
                         title: 'Manajemen Pengguna',

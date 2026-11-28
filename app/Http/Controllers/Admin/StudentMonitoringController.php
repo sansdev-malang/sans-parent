@@ -14,8 +14,8 @@ use Inertia\Response;
 class StudentMonitoringController extends Controller
 {
     /**
-     * Menampilkan daftar siswa & wali murid per unit.
-     * Super Admin bisa melihat semua unit.
+     * Menampilkan daftar siswa & wali murid riil dari koneksi database unit.
+     * Super Admin bisa melihat semua unit (SD, SMP, PAUD).
      * Admin Unit hanya bisa melihat siswa pada unitnya sendiri.
      */
     public function index(Request $request): Response
@@ -33,37 +33,40 @@ class StudentMonitoringController extends Controller
 
         $search = $request->input('search');
 
-        // Ambil data siswa dari koneksi database unit masing-masing
+        // Ambil data siswa riil dari koneksi database unit masing-masing
         $studentsList = [];
         $totalStudents = 0;
+        $paginationData = null;
 
         try {
+            $classroomsMap = DB::connection($selectedUnit)->table('classrooms')->pluck('name', 'id')->toArray();
             $query = DB::connection($selectedUnit)->table('students');
 
             if ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
+                    $q->where('full_name', 'like', "%{$search}%")
+                        ->orWhere('nickname', 'like', "%{$search}%")
                         ->orWhere('nis', 'like', "%{$search}%")
                         ->orWhere('nisn', 'like', "%{$search}%");
                 });
             }
 
             $totalStudents = $query->count();
-            $studentsData = $query->orderBy('id', 'desc')->limit(25)->get();
+            $paginated = $query->orderBy('id', 'asc')->paginate(20)->withQueryString();
 
-            foreach ($studentsData as $st) {
-                $classroom = null;
-                if (! empty($st->classroom_id)) {
-                    $classroom = DB::connection($selectedUnit)->table('classrooms')->where('id', $st->classroom_id)->first();
-                }
+            foreach ($paginated->items() as $st) {
+                $cId = $st->classroom_id ?? null;
+                $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
 
                 $studentsList[] = [
                     'id' => $st->id,
                     'nis' => $st->nis,
                     'nisn' => $st->nisn ?? '-',
-                    'name' => $st->name ?? ($st->full_name ?? '-'),
+                    'name' => $st->full_name ?? ($st->name ?? '-'),
+                    'nickname' => $st->nickname ?? null,
                     'gender' => $st->gender ?? 'L',
-                    'classroom' => $classroom?->name ?? ($st->classroom ?? '-'),
+                    'classroom' => $classroomName,
+                    'parent_phone' => $st->parent_phone ?? ($st->father_phone ?? ($st->mother_phone ?? null)),
                     'unit' => $selectedUnit,
                     'unit_label' => match ($selectedUnit) {
                         'paud' => 'PAUD Anak Saleh',
@@ -72,8 +75,44 @@ class StudentMonitoringController extends Controller
                     },
                 ];
             }
+
+            $paginationData = [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+                'from' => $paginated->firstItem(),
+                'to' => $paginated->lastItem(),
+                'links' => $paginated->linkCollection()->toArray(),
+            ];
         } catch (\Throwable $e) {
             report($e);
+
+            // Fallback anggun jika database unit tertentu belum siap
+            $localQuery = Student::where('unit', $selectedUnit);
+            if ($search) {
+                $localQuery->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('nis', 'like', "%{$search}%");
+                });
+            }
+            $localStudents = $localQuery->get();
+            $totalStudents = $localStudents->count();
+
+            foreach ($localStudents as $st) {
+                $studentsList[] = [
+                    'id' => $st->id,
+                    'nis' => $st->nis,
+                    'nisn' => $st->nisn ?? '-',
+                    'name' => $st->name,
+                    'nickname' => null,
+                    'gender' => $st->gender ?? 'L',
+                    'classroom' => $st->classroom ?? '-',
+                    'parent_phone' => null,
+                    'unit' => $selectedUnit,
+                    'unit_label' => $st->unit_label ?? 'SD Anak Saleh',
+                ];
+            }
         }
 
         $availableUnits = $user->isSuperAdmin()
@@ -93,6 +132,7 @@ class StudentMonitoringController extends Controller
             'availableUnits' => $availableUnits,
             'students' => $studentsList,
             'totalStudents' => $totalStudents,
+            'pagination' => $paginationData,
             'filters' => [
                 'search' => $search,
             ],

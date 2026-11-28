@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DatabaseConnectionController as AdminDatabaseConnectionController;
 use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
 use App\Http\Controllers\Admin\SchoolUnitController as AdminSchoolUnitController;
 use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
@@ -53,6 +54,14 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
     Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
     Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+
+    // 3.5. Integrasi & Koneksi Database Multi-Unit (Super Admin Only)
+    Route::get('database-connections', [AdminDatabaseConnectionController::class, 'index'])->name('database-connections');
+    Route::post('database-connections', [AdminDatabaseConnectionController::class, 'store'])->name('database-connections.store');
+    Route::put('database-connections/{connection}', [AdminDatabaseConnectionController::class, 'update'])->name('database-connections.update');
+    Route::delete('database-connections/{connection}', [AdminDatabaseConnectionController::class, 'destroy'])->name('database-connections.destroy');
+    Route::post('database-connections/test-all', [AdminDatabaseConnectionController::class, 'testAll'])->name('database-connections.test-all');
+    Route::post('database-connections/{connection}/test', [AdminDatabaseConnectionController::class, 'test'])->name('database-connections.test');
 
     // 4. Pengaturan Modul Portal Per Unit (Super Admin & Admin Unit)
     Route::get('settings', [AdminPortalSettingController::class, 'index'])->name('settings');

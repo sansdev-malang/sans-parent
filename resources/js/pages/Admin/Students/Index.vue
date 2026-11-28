@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
     Users,
     Search,
@@ -38,6 +38,15 @@ interface Props {
     availableUnits: UnitOption[];
     students: StudentRow[];
     totalStudents: number;
+    pagination?: {
+        current_page: number;
+        last_page: number;
+        per_page: number;
+        total: number;
+        from: number;
+        to: number;
+        links: Array<{ url: string | null; label: string; active: boolean }>;
+    } | null;
     filters: {
         search?: string | null;
     };
@@ -217,9 +226,34 @@ const previewAsStudent = (st: StudentRow) => {
                     </tbody>
                 </table>
             </div>
-            <div class="p-3.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground flex items-center justify-between">
-                <span>Menampilkan data siswa riil dari koneksi database unit <strong>{{ selectedUnit.toUpperCase() }}</strong></span>
-                <span>Total: {{ totalStudents }} Siswa Terdaftar</span>
+            <div class="p-3.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span>Menampilkan data siswa riil dari koneksi database <strong>{{ selectedUnit.toUpperCase() }}</strong></span>
+                    <span v-if="pagination?.from" class="text-foreground font-semibold">({{ pagination.from }} - {{ pagination.to }} dari {{ totalStudents }})</span>
+                    <span v-else>Total: {{ totalStudents }} Siswa</span>
+                </div>
+
+                <!-- Pagination Links -->
+                <div v-if="pagination && pagination.last_page > 1" class="flex items-center gap-1 flex-wrap">
+                    <template v-for="(lnk, idx) in pagination.links" :key="idx">
+                        <Link
+                            v-if="lnk.url"
+                            :href="lnk.url"
+                            :class="[
+                                'px-2.5 py-1 rounded-lg text-xs font-bold transition-colors',
+                                lnk.active
+                                    ? 'bg-primary text-primary-foreground shadow-2xs'
+                                    : 'bg-card hover:bg-muted text-muted-foreground border border-border/60'
+                            ]"
+                            v-html="lnk.label"
+                        />
+                        <span
+                            v-else
+                            class="px-2.5 py-1 text-xs text-muted-foreground/50 select-none"
+                            v-html="lnk.label"
+                        />
+                    </template>
+                </div>
             </div>
         </div>
     </div>
