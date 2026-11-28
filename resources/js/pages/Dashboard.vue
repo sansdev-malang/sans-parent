@@ -106,7 +106,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 <div class="flex items-center justify-between">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-semibold text-emerald-100 border border-white/15 shadow-xs">
                         <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                        SANS Parent Portal Terpadu
+                        SAANS Parent Portal Terpadu
                     </span>
                     <span class="text-[11px] text-emerald-100 font-mono bg-black/25 px-2.5 py-1 rounded-xl border border-white/15 backdrop-blur-xs">
                         T.P. {{ activeStudent?.academic_year || '2024/2025' }}

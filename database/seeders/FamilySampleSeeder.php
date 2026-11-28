@@ -21,7 +21,26 @@ class FamilySampleSeeder extends Seeder
         // ==========================================
         // 0. Pengaturan Sistem Global & Unit Sekolah
         // ==========================================
-        SystemSetting::getSettings();
+        SystemSetting::updateOrCreate(
+            ['id' => 1],
+            [
+                'app_name' => 'SAANS Parent',
+                'app_short_name' => 'SAANS',
+                'app_tagline' => 'Portal Resmi Wali Murid Sekolah Alam Anak Saleh',
+                'login_hero_title' => 'Mendampingi tumbuh kembang & prestasi ananda.',
+                'login_hero_subtitle' => 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.',
+                'app_logo_text' => 'SAANS',
+                'copyright_text' => '© 2026 Yayasan Sekolah Alam Anak Saleh Malang. All rights reserved.',
+                'foundation_name' => 'Yayasan Sekolah Alam Anak Saleh Malang',
+                'foundation_legal' => 'KEMENKUMHAM RI AHU-0011983.AH.01.04.Tahun 2016',
+                'foundation_address' => 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143',
+                'foundation_phone' => '(0341) 487088',
+                'foundation_email' => 'yayasan@sekolahanaksaleh.sch.id',
+                'foundation_website' => 'https://sekolahanaksaleh.sch.id',
+                'helpdesk_whatsapp' => '081234567890',
+                'helpdesk_hours' => 'Senin - Jumat: 07.00 - 15.30 WIB',
+            ]
+        );
 
         // Data Unit Sekolah Resmi
         SchoolUnit::updateOrCreate(
