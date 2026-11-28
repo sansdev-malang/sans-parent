@@ -109,7 +109,7 @@ const getRoleBadgeClass = (role: string) => {
 <template>
     <Head :title="isSuperAdmin ? 'Dashboard Eksekutif Super Admin' : `Dashboard Admin Unit - ${userUnit.toUpperCase()}`" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans max-w-7xl mx-auto">
+    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- 1. EXECUTIVE WELCOME BANNER -->
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 sm:p-8 text-white shadow-xl border border-white/10">
             <!-- Ambient Glow Circles -->
