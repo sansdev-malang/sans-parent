@@ -325,23 +325,20 @@ watch(isAiChatOpen, (isOpen) => {
             <div class="absolute -bottom-1.5 right-6 w-3 h-3 bg-card border-r border-b border-border rotate-45"></div>
         </div>
 
-        <!-- Floating Action Button (FAB) Helpdesk -->
+        <!-- Floating Action Button (FAB) Helpdesk (Icon Only + Indikator Berdenyut) -->
         <button
             type="button"
             @click="handleOpenChat"
-            class="pointer-events-auto group relative flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl hover:shadow-2xl hover:shadow-emerald-600/30 ring-2 ring-white/20 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+            class="pointer-events-auto group relative flex items-center justify-center size-12 sm:size-13 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl hover:shadow-2xl hover:shadow-emerald-600/30 ring-2 ring-white/20 transition-all duration-300 hover:scale-110 active:scale-95 cursor-pointer"
             aria-label="Buka Live Chat Helpdesk"
+            title="Pusat Bantuan & Layanan Sekolah"
         >
-            <div class="relative flex items-center justify-center shrink-0">
-                <Headphones class="size-4.5" />
-                <!-- Online Pulse Dot -->
-                <span class="absolute -top-1 -right-1 flex h-2 w-2">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span>
-                </span>
-            </div>
-
-            <span class="text-xs font-bold tracking-tight">Helpdesk</span>
+            <MessageCircle class="size-6 transition-transform group-hover:scale-105" />
+            <!-- Online Pulse Dot -->
+            <span class="absolute top-0 right-0 flex size-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+                <span class="relative inline-flex rounded-full size-3 bg-emerald-400 ring-2 ring-emerald-600"></span>
+            </span>
         </button>
     </div>
 
