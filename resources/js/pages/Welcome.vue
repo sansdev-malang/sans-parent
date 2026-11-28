@@ -20,6 +20,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
+defineProps<{
+    status?: string;
+    canResetPassword?: boolean;
+}>();
+
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
 const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
@@ -140,9 +145,9 @@ const fillDemoAccount = () => {
                 <div class="flex lg:hidden items-center gap-2.5">
                     <div class="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs overflow-hidden">
                         <img v-if="settings.app_logo" :src="settings.app_logo" :alt="settings.app_name" class="w-full h-full object-contain p-0.5" />
-                        <span v-else>{{ settings.app_logo_text || 'AS' }}</span>
+                        <span v-else>{{ settings.app_logo_text || 'SAANS' }}</span>
                     </div>
-                    <span class="text-sm font-bold tracking-tight">{{ settings.app_name || 'SANS Parent' }}</span>
+                    <span class="text-sm font-bold tracking-tight">{{ settings.app_name || 'SAANS Parent' }}</span>
                 </div>
 
                 <!-- Theme Toggle Button -->
@@ -151,6 +156,14 @@ const fillDemoAccount = () => {
 
             <!-- Login Box Container -->
             <div class="w-full max-w-sm mx-auto my-auto py-8 space-y-6">
+                <!-- Session Status Flash Alert -->
+                <div
+                    v-if="status"
+                    class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-400 font-semibold text-center"
+                >
+                    {{ status }}
+                </div>
+
                 <!-- Heading -->
                 <div class="space-y-1.5 text-left">
                     <h2 class="text-2xl font-bold tracking-tight text-foreground">
