@@ -40,6 +40,7 @@ interface UnitStat {
 interface Announcement {
     id: number;
     title: string;
+    content?: string;
     unit: string;
     category?: string;
     published_at: string;
