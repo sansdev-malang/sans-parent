@@ -180,25 +180,96 @@ const fillDemoAccount = () => {
             </div>
         </div>
 
-        <!-- Sisi Kanan: Formulir Login Langsung (Split Screen) -->
-        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-12 relative bg-background">
-            <!-- Top Right: Brand Mobile & Theme Toggle -->
-            <div class="flex items-center justify-between lg:justify-end gap-3 w-full">
-                <!-- Mobile Brand Display -->
-                <div class="flex lg:hidden items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs overflow-hidden">
-                        <img v-if="settings.app_logo" :src="settings.app_logo" :alt="settings.app_name" class="w-full h-full object-contain p-0.5" />
-                        <span v-else>{{ settings.app_logo_text || 'SAANS' }}</span>
-                    </div>
-                    <span class="text-sm font-bold tracking-tight">{{ settings.app_name || 'SAANS Parent' }}</span>
+        <!-- Sisi Kanan: Formulir Login Langsung (Split Screen Desktop) & Body Mobile -->
+        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative bg-background min-h-screen lg:min-h-0">
+            <!-- Header Minimalis Hero Modern (Khusus Tampilan Mobile / Layar Kecil) -->
+            <div class="block lg:hidden relative overflow-hidden bg-slate-950 text-white rounded-b-3xl shadow-md border-b border-white/10">
+                <!-- Dynamic Background: Video / Gambar / Gradient -->
+                <video
+                    v-if="settings.login_bg_type === 'video' && settings.login_bg_video"
+                    :src="settings.login_bg_video"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                ></video>
+                <img
+                    v-else-if="settings.login_bg_type === 'image' && settings.login_bg_image"
+                    :src="settings.login_bg_image"
+                    alt="Background Mobile"
+                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                />
+                <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', activeGradient.classes]"></div>
+
+                <!-- Ambient Glow Pattern -->
+                <div v-if="!settings.login_bg_type || settings.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-40">
+                    <div :class="['absolute -top-16 -left-16 w-60 h-60 rounded-full blur-[80px]', activeGradient.glow1]"></div>
+                    <div :class="['absolute -bottom-16 -right-16 w-60 h-60 rounded-full blur-[80px]', activeGradient.glow2]"></div>
                 </div>
 
-                <!-- Theme Toggle Button -->
+                <!-- Dark Overlay Dimmer Dinamis Sesuai Slider -->
+                <div
+                    class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity"
+                    :style="{ opacity: (settings.login_bg_overlay_opacity ?? 60) / 100 }"
+                ></div>
+
+                <!-- Konten Header Hero Mobile -->
+                <div class="relative z-10 p-5 sm:p-6 space-y-4">
+                    <!-- Top Bar: Logo & Theme Toggle -->
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="h-9 w-9 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 shadow-sm">
+                                <img v-if="settings.app_logo" :src="settings.app_logo" :alt="settings.app_name" class="w-full h-full object-contain p-0.5" />
+                                <span v-else class="text-emerald-400 font-black">{{ settings.app_logo_text || 'SAANS' }}</span>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-sm font-extrabold tracking-tight text-white block truncate">{{ settings.app_name || 'SAANS Parent' }}</span>
+                                <span class="text-[10px] text-emerald-200/90 block truncate">{{ settings.foundation_name || 'Sekolah Alam Anak Saleh' }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Theme Toggle with Glassmorphism -->
+                        <div class="p-0.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 shrink-0">
+                            <ThemeToggle />
+                        </div>
+                    </div>
+
+                    <!-- Teks Hero Minimalis Modern -->
+                    <div class="space-y-1 pt-0.5">
+                        <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-semibold text-emerald-300">
+                            <Sparkles class="size-3" />
+                            <span>Portal Akademik & Wali Murid</span>
+                        </div>
+                        <h1 class="text-base sm:text-lg font-extrabold text-white leading-snug drop-shadow-xs line-clamp-2">
+                            {{ settings.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
+                        </h1>
+                        <p class="text-[11px] text-slate-200/90 font-normal leading-relaxed line-clamp-2">
+                            {{ settings.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
+                        </p>
+                    </div>
+
+                    <!-- Chips Jenjang Unit Sekolah (Horizontal Scroll) -->
+                    <div class="pt-2 border-t border-white/15 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                        <div
+                            v-for="u in schoolUnits"
+                            :key="u.slug"
+                            class="px-2.5 py-1 rounded-lg bg-white/10 backdrop-blur-md border border-white/15 text-[10px] font-medium text-slate-200 shrink-0 flex items-center gap-1.5 shadow-2xs"
+                        >
+                            <span class="size-1.5 rounded-full bg-emerald-400"></span>
+                            <span>{{ u.short_name }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Right Theme Toggle (Khusus Desktop / Layar Lebar) -->
+            <div class="hidden lg:flex items-center justify-end p-6 lg:p-12 pb-0 w-full">
                 <ThemeToggle />
             </div>
 
             <!-- Login Box Container -->
-            <div class="w-full max-w-sm mx-auto my-auto py-8 space-y-6">
+            <div class="w-full max-w-sm mx-auto my-auto px-6 py-4 sm:py-6 space-y-6">
                 <!-- Session Status Flash Alert -->
                 <div
                     v-if="status"
@@ -310,7 +381,7 @@ const fillDemoAccount = () => {
             </div>
 
             <!-- Footer Bawah Sisi Kanan -->
-            <div class="text-center text-[11px] text-muted-foreground pt-4">
+            <div class="text-center text-[11px] text-muted-foreground p-6 pt-2">
                 {{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}
             </div>
         </div>

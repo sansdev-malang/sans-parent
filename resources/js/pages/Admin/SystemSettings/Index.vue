@@ -22,6 +22,8 @@ import {
     Lock,
     ArrowRight,
     ExternalLink,
+    Smartphone,
+    Monitor,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -98,6 +100,7 @@ const form = useForm({
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
 const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
 const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
+const previewDevice = ref<'desktop' | 'mobile'>('desktop');
 
 const gradientPresets = [
     {
@@ -507,24 +510,53 @@ const submitSettings = () => {
 
                     <!-- Mini Browser Mockup Frame -->
                     <div class="rounded-2xl border border-border/90 overflow-hidden shadow-lg bg-card transition-all">
-                        <!-- Browser Window Header Bar -->
+                        <!-- Browser Window Header Bar with Device Switcher -->
                         <div class="bg-muted/70 px-3.5 py-2 border-b border-border/70 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5">
                                 <span class="size-2 rounded-full bg-red-400 inline-block"></span>
                                 <span class="size-2 rounded-full bg-amber-400 inline-block"></span>
                                 <span class="size-2 rounded-full bg-emerald-400 inline-block"></span>
                             </div>
+
+                            <!-- Address Pill -->
                             <div class="px-3 py-0.5 rounded-md bg-background/80 border border-border/60 text-[10px] text-muted-foreground font-mono flex items-center gap-1.5 select-none">
                                 <span class="size-1.5 rounded-full bg-emerald-500"></span>
                                 https://sans-parent.test/login
                             </div>
-                            <span class="text-[10px] text-muted-foreground font-medium hidden sm:inline">
-                                Simulasi Tampilan Penuh
-                            </span>
+
+                            <!-- Device Switcher Toggle Buttons -->
+                            <div class="flex items-center gap-1 bg-background/90 p-0.5 rounded-lg border border-border/60">
+                                <button
+                                    type="button"
+                                    @click="previewDevice = 'desktop'"
+                                    :class="[
+                                        'px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer',
+                                        previewDevice === 'desktop'
+                                            ? 'bg-primary text-primary-foreground shadow-2xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    ]"
+                                >
+                                    <Monitor class="size-3" />
+                                    <span>Desktop</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="previewDevice = 'mobile'"
+                                    :class="[
+                                        'px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer',
+                                        previewDevice === 'mobile'
+                                            ? 'bg-primary text-primary-foreground shadow-2xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    ]"
+                                >
+                                    <Smartphone class="size-3" />
+                                    <span>Mobile</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <!-- Split-Screen Body Mockup -->
-                        <div class="grid grid-cols-1 md:grid-cols-12 min-h-[300px]">
+                        <!-- 1. TAMPILAN PRATINJAU DESKTOP (Split-Screen) -->
+                        <div v-if="previewDevice === 'desktop'" class="grid grid-cols-1 md:grid-cols-12 min-h-[300px]">
                             <!-- SISI KIRI: Visual Branding & Hero Background (7 cols) -->
                             <div class="md:col-span-7 relative flex flex-col justify-between p-4 sm:p-5 text-white overflow-hidden min-h-[220px]">
                                 <!-- Background Media Layer -->
@@ -657,6 +689,99 @@ const submitSettings = () => {
                                     <span class="text-[9px] text-muted-foreground">
                                         Kendala login? Hubungi WhatsApp Layanan
                                     </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. TAMPILAN PRATINJAU MOBILE (Header Minimalis Modern + Form Login) -->
+                        <div v-else class="bg-muted/20 p-4 flex justify-center">
+                            <div class="w-full max-w-[320px] rounded-2xl border border-border/80 shadow-md bg-background overflow-hidden flex flex-col justify-between">
+                                <!-- Curved Minimalist Mobile Hero Header -->
+                                <div class="relative overflow-hidden bg-slate-950 text-white rounded-b-2xl shadow-sm p-4 space-y-3">
+                                    <!-- Background Media -->
+                                    <video
+                                        v-if="form.login_bg_type === 'video' && activeBgMediaUrl"
+                                        :src="activeBgMediaUrl"
+                                        autoplay
+                                        loop
+                                        muted
+                                        playsinline
+                                        class="absolute inset-0 w-full h-full object-cover"
+                                    ></video>
+                                    <img
+                                        v-else-if="form.login_bg_type === 'image' && activeBgMediaUrl"
+                                        :src="activeBgMediaUrl"
+                                        alt="Background Mobile Preview"
+                                        class="absolute inset-0 w-full h-full object-cover"
+                                    />
+                                    <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', currentGradient.classes]"></div>
+
+                                    <!-- Ambient Glow Circles -->
+                                    <div v-if="form.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-40">
+                                        <div :class="['absolute -top-10 -left-10 w-36 h-36 rounded-full blur-[40px]', currentGradient.glow1]"></div>
+                                        <div :class="['absolute -bottom-10 -right-10 w-36 h-36 rounded-full blur-[40px]', currentGradient.glow2]"></div>
+                                    </div>
+
+                                    <!-- Dark Overlay -->
+                                    <div
+                                        class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity duration-200"
+                                        :style="{ opacity: form.login_bg_overlay_opacity / 100 }"
+                                    ></div>
+
+                                    <!-- Top Row Brand -->
+                                    <div class="relative z-10 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <div class="size-6 rounded-md bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-[9px] overflow-hidden shrink-0">
+                                                <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-0.5" />
+                                                <span v-else>{{ form.app_logo_text || 'SAANS' }}</span>
+                                            </div>
+                                            <span class="text-[11px] font-extrabold text-white truncate">{{ form.app_name || 'SAANS Parent' }}</span>
+                                        </div>
+                                        <span class="text-[8px] px-1.5 py-0.5 rounded bg-white/15 backdrop-blur-md text-emerald-300 font-semibold border border-white/20">Mobile</span>
+                                    </div>
+
+                                    <!-- Text Minimalist -->
+                                    <div class="relative z-10 space-y-1">
+                                        <div class="text-[11px] font-extrabold text-white leading-snug line-clamp-2 drop-shadow-xs">
+                                            {{ form.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
+                                        </div>
+                                        <div class="text-[9px] text-slate-200/90 line-clamp-1 leading-relaxed">
+                                            {{ form.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian...' }}
+                                        </div>
+                                    </div>
+
+                                    <!-- Badges Units -->
+                                    <div class="relative z-10 flex items-center gap-1 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar">
+                                        <div
+                                            v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
+                                            :key="u.code"
+                                            class="px-1.5 py-0.5 rounded bg-white/10 text-[8px] font-medium text-slate-200 shrink-0 border border-white/15"
+                                        >
+                                            {{ u.name }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Form Login Body Mobile Mockup -->
+                                <div class="p-3.5 space-y-2.5">
+                                    <div class="text-[11px] font-bold text-foreground">Masuk ke Portal</div>
+                                    <div class="space-y-1.5">
+                                        <div class="h-6 px-2 rounded-md border border-border/80 bg-background text-[9px] text-muted-foreground flex items-center gap-1">
+                                            <Mail class="size-2.5" />
+                                            <span>nama@email.com</span>
+                                        </div>
+                                        <div class="h-6 px-2 rounded-md border border-border/80 bg-background text-[9px] text-muted-foreground flex items-center gap-1">
+                                            <Lock class="size-2.5" />
+                                            <span>••••••••</span>
+                                        </div>
+                                        <div class="w-full h-7 rounded-md bg-primary text-primary-foreground font-bold text-[9px] flex items-center justify-center gap-1 shadow-xs">
+                                            <span>Masuk</span>
+                                            <ArrowRight class="size-2.5" />
+                                        </div>
+                                    </div>
+                                    <div class="text-[8px] text-center text-muted-foreground pt-1">
+                                        Kendala login? Hubungi WhatsApp Layanan
+                                    </div>
                                 </div>
                             </div>
                         </div>
