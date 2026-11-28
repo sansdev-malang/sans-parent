@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\PortalAnnouncement;
 use App\Models\PortalSetting;
+use App\Models\SchoolUnit;
 use App\Models\Student;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -16,6 +18,62 @@ class FamilySampleSeeder extends Seeder
      */
     public function run(): void
     {
+        // ==========================================
+        // 0. Pengaturan Sistem Global & Unit Sekolah
+        // ==========================================
+        SystemSetting::getSettings();
+
+        // Data Unit Sekolah Resmi
+        SchoolUnit::updateOrCreate(
+            ['slug' => 'paud'],
+            [
+                'name' => 'PAUD / TK Anak Saleh',
+                'short_name' => 'PAUD Anak Saleh',
+                'level' => 'PAUD / TK',
+                'npsn' => '69901234',
+                'nss' => '001056104001',
+                'headmaster' => 'Dra. Hj. Mike Supraptiwi, S.Psi, M.Pd.',
+                'address' => 'Jl. Arumba No. 31 Malang',
+                'phone' => '(0341) 487088',
+                'email' => 'paud@sekolahanaksaleh.sch.id',
+                'is_active' => true,
+                'order' => 1,
+            ]
+        );
+
+        SchoolUnit::updateOrCreate(
+            ['slug' => 'sd'],
+            [
+                'name' => 'Sekolah Dasar Anak Saleh',
+                'short_name' => 'SD Anak Saleh',
+                'level' => 'SD / MI',
+                'npsn' => '20539410',
+                'nss' => '102056104008',
+                'headmaster' => 'Andreas Setiyono, S.Pd.Gr., M.Kom.',
+                'address' => 'Jl. Arumba No. 31 Malang',
+                'phone' => '(0341) 487088',
+                'email' => 'sd@sekolahanaksaleh.sch.id',
+                'is_active' => true,
+                'order' => 2,
+            ]
+        );
+
+        SchoolUnit::updateOrCreate(
+            ['slug' => 'smp'],
+            [
+                'name' => 'Sekolah Menengah Pertama Anak Saleh',
+                'short_name' => 'SMP Anak Saleh',
+                'level' => 'SMP / MTs',
+                'npsn' => '69956789',
+                'nss' => '202056104009',
+                'headmaster' => 'Kepala SMP Anak Saleh',
+                'address' => 'Jl. Arumba No. 31 Malang',
+                'phone' => '(0341) 487088',
+                'email' => 'smp@sekolahanaksaleh.sch.id',
+                'is_active' => true,
+                'order' => 3,
+            ]
+        );
         // ==========================================
         // 1. Akun Super Admin & Admin Unit
         // ==========================================

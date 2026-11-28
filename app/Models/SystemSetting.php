@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class SystemSetting extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'app_name',
+        'app_short_name',
+        'app_tagline',
+        'app_logo',
+        'app_logo_text',
+        'app_favicon',
+        'copyright_text',
+        'foundation_name',
+        'foundation_legal',
+        'foundation_address',
+        'foundation_phone',
+        'foundation_email',
+        'foundation_website',
+        'foundation_logo',
+        'helpdesk_whatsapp',
+        'helpdesk_hours',
+    ];
+
+    /**
+     * Mendapatkan data konfigurasi sistem global aktif (singleton pattern).
+     */
+    public static function getSettings(): self
+    {
+        return static::firstOrCreate(
+            ['id' => 1],
+            [
+                'app_name' => 'SANS Parent',
+                'app_short_name' => 'SANS',
+                'app_tagline' => 'Portal Resmi Wali Murid Sekolah Anak Saleh',
+                'app_logo_text' => 'AS',
+                'copyright_text' => '© 2026 Yayasan Pendidikan Anak Saleh Malang. All rights reserved.',
+                'foundation_name' => 'Yayasan Pendidikan Anak Saleh Malang',
+                'foundation_legal' => 'KEMENKUMHAM RI AHU-0011983.AH.01.04.Tahun 2016',
+                'foundation_address' => 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143',
+                'foundation_phone' => '(0341) 487088',
+                'foundation_email' => 'yayasan@sekolahanaksaleh.sch.id',
+                'foundation_website' => 'https://sekolahanaksaleh.sch.id',
+                'helpdesk_whatsapp' => '081234567890',
+                'helpdesk_hours' => 'Senin - Jumat: 07.00 - 15.30 WIB',
+            ]
+        );
+    }
+}

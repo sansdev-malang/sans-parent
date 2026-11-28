@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
     CheckCircle2,
@@ -18,6 +19,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+
+const page = usePage();
+const settings = computed(() => (page.props as any).systemSettings || {});
+const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
 
 const form = useForm({
     email: '',
@@ -38,7 +43,7 @@ const fillDemoAccount = () => {
 </script>
 
 <template>
-    <Head title="Masuk - SANS Parent Portal" />
+    <Head :title="'Masuk - ' + (settings.app_name || 'SANS Parent Portal')" />
 
     <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground font-sans selection:bg-foreground selection:text-background">
         <!-- Sisi Kiri: Visual Branding & Ekosistem SANS (Desktop / Layar Lebar) -->
@@ -51,12 +56,13 @@ const fillDemoAccount = () => {
 
             <!-- Top Brand -->
             <div class="relative z-10 flex items-center gap-3">
-                <div class="h-11 w-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-sm">
-                    <School class="h-5 w-5 text-emerald-400" />
+                <div class="h-11 w-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-sm overflow-hidden shrink-0">
+                    <img v-if="settings.app_logo" :src="settings.app_logo" :alt="settings.app_name" class="w-full h-full object-contain p-1" />
+                    <span v-else class="font-black text-sm tracking-wider text-emerald-400">{{ settings.app_logo_text || 'AS' }}</span>
                 </div>
                 <div>
-                    <span class="text-base font-bold tracking-tight block">SANS Parent Portal</span>
-                    <span class="text-xs text-emerald-200/80 block">Yayasan Pendidikan Anak Saleh Malang</span>
+                    <span class="text-base font-bold tracking-tight block">{{ settings.app_name || 'SANS Parent Portal' }}</span>
+                    <span class="text-xs text-emerald-200/80 block">{{ settings.foundation_name || 'Yayasan Pendidikan Anak Saleh Malang' }}</span>
                 </div>
             </div>
 
@@ -67,39 +73,33 @@ const fillDemoAccount = () => {
                         Mendampingi tumbuh kembang & prestasi ananda.
                     </h1>
                     <p class="text-base text-slate-300 font-normal leading-relaxed">
-                        Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.
+                        {{ settings.app_tagline || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
                     </p>
                 </div>
 
-                <!-- 3 Units Minimalist Ticker (Tanpa Badge Berlebihan) -->
+                <!-- Units Minimalist Ticker Dinamis -->
                 <div class="pt-2 border-t border-white/10 space-y-3">
                     <p class="text-xs text-emerald-300/80 font-medium uppercase tracking-wider">
                         Terhubung ke Seluruh Jenjang Pendidikan
                     </p>
-                    <div class="grid grid-cols-3 gap-3 text-xs">
-                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                            <span class="h-1.5 w-1.5 rounded-full bg-amber-400 block mb-1.5"></span>
-                            <p class="font-semibold text-white">PAUD & TK</p>
-                            <p class="text-[11px] text-slate-400">Daycare, KB, TK, TPQ</p>
-                        </div>
-                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div
+                            v-for="u in schoolUnits"
+                            :key="u.slug"
+                            class="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs"
+                        >
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 block mb-1.5"></span>
-                            <p class="font-semibold text-white">SD Anak Saleh</p>
-                            <p class="text-[11px] text-slate-400">Kelas 1 s.d. Kelas 6</p>
-                        </div>
-                        <div class="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                            <span class="h-1.5 w-1.5 rounded-full bg-indigo-400 block mb-1.5"></span>
-                            <p class="font-semibold text-white">SMP Anak Saleh</p>
-                            <p class="text-[11px] text-slate-400">Kelas 7 s.d. Kelas 9</p>
+                            <p class="font-semibold text-white">{{ u.short_name }}</p>
+                            <p class="text-[11px] text-slate-400 truncate">{{ u.level || 'Lembaga Pendidikan' }}</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Bottom Left Quote -->
-            <div class="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-                <span>Pendidikan Karakter & Qurani</span>
-                <span>Jl. Candi Panggung Barat No. 2, Malang</span>
+            <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6 gap-2">
+                <span>{{ settings.foundation_legal || 'Pendidikan Karakter & Qurani' }}</span>
+                <span class="truncate">{{ settings.foundation_address || 'Malang, Jawa Timur' }}</span>
             </div>
         </div>
 
@@ -109,10 +109,11 @@ const fillDemoAccount = () => {
             <div class="flex items-center justify-between lg:justify-end gap-3 w-full">
                 <!-- Mobile Brand Display -->
                 <div class="flex lg:hidden items-center gap-2.5">
-                    <div class="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
-                        <School class="h-4 w-4" />
+                    <div class="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs overflow-hidden">
+                        <img v-if="settings.app_logo" :src="settings.app_logo" :alt="settings.app_name" class="w-full h-full object-contain p-0.5" />
+                        <span v-else>{{ settings.app_logo_text || 'AS' }}</span>
                     </div>
-                    <span class="text-sm font-bold tracking-tight">SANS Parent</span>
+                    <span class="text-sm font-bold tracking-tight">{{ settings.app_name || 'SANS Parent' }}</span>
                 </div>
 
                 <!-- Theme Toggle Button -->
@@ -127,7 +128,7 @@ const fillDemoAccount = () => {
                         Masuk ke Portal
                     </h2>
                     <p class="text-sm text-muted-foreground">
-                        Silakan masukkan akun wali murid yang terdaftar.
+                        Silakan masukkan akun wali murid atau admin yang terdaftar.
                     </p>
                 </div>
 
@@ -192,7 +193,7 @@ const fillDemoAccount = () => {
                 <!-- Shortcut Akun Demo / Uji Coba -->
                 <div class="p-3 rounded-xl bg-muted/40 border border-border/60 text-xs text-muted-foreground flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                        <p class="font-medium text-foreground truncate">Akun Uji Coba:</p>
+                        <p class="font-medium text-foreground truncate">Akun Uji Coba Wali:</p>
                         <p class="text-[11px] truncate text-muted-foreground">ahmad.fauzi@example.com (password)</p>
                     </div>
                     <Button
@@ -206,26 +207,26 @@ const fillDemoAccount = () => {
                     </Button>
                 </div>
 
-                <!-- Bantuan WhatsApp & SPMB -->
+                <!-- Bantuan WhatsApp & Layanan -->
                 <div class="pt-4 border-t border-border/60 space-y-3 text-center">
                     <p class="text-xs text-muted-foreground">
                         Kendala login atau ganti nomor WhatsApp?
                     </p>
                     <a
-                        href="https://wa.me/6281234567890?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20akun%20Portal%20Wali%20Murid"
+                        :href="'https://wa.me/' + (settings.helpdesk_whatsapp ? settings.helpdesk_whatsapp.replace(/[^0-9]/g, '') : '6281234567890') + '?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20akun%20Portal%20Wali%20Murid'"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
                     >
                         <MessageCircle class="h-3.5 w-3.5" />
-                        <span>Hubungi Helpdesk Tata Usaha Sekolah</span>
+                        <span>Hubungi Helpdesk Layanan ({{ settings.helpdesk_whatsapp || '081234567890' }})</span>
                     </a>
                 </div>
             </div>
 
             <!-- Footer Bawah Sisi Kanan -->
             <div class="text-center text-[11px] text-muted-foreground pt-4">
-                &copy; 2026 Yayasan Pendidikan Anak Saleh Malang
+                {{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}
             </div>
         </div>
     </div>

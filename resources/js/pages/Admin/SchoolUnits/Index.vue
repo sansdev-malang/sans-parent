@@ -1,0 +1,368 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import {
+    Building2,
+    Plus,
+    Edit2,
+    Trash2,
+    ShieldCheck,
+    School,
+    Phone,
+    Mail,
+    MapPin,
+    UserCheck,
+    CheckCircle2,
+    AlertCircle,
+} from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+
+interface SchoolUnitItem {
+    id: number;
+    slug: string;
+    name: string;
+    short_name: string;
+    level?: string | null;
+    npsn?: string | null;
+    nss?: string | null;
+    headmaster?: string | null;
+    address?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    logo_url?: string | null;
+    is_active: boolean;
+    order: number;
+}
+
+interface Props {
+    units: SchoolUnitItem[];
+}
+
+const props = defineProps<Props>();
+
+defineOptions({
+    layout: {
+        breadcrumbs: [
+            { title: 'Admin Panel', href: '/admin/settings' },
+            { title: 'Unit Sekolah', href: '/admin/school-units' },
+        ],
+    },
+});
+
+const isModalOpen = ref(false);
+const editingUnit = ref<SchoolUnitItem | null>(null);
+
+const form = useForm({
+    slug: '',
+    name: '',
+    short_name: '',
+    level: 'SD / MI',
+    npsn: '',
+    nss: '',
+    headmaster: '',
+    address: '',
+    phone: '',
+    email: '',
+    is_active: true,
+    order: 0,
+});
+
+const openCreateModal = () => {
+    editingUnit.value = null;
+    form.reset();
+    form.is_active = true;
+    form.order = props.units.length + 1;
+    isModalOpen.value = true;
+};
+
+const openEditModal = (unit: SchoolUnitItem) => {
+    editingUnit.value = unit;
+    form.slug = unit.slug;
+    form.name = unit.name;
+    form.short_name = unit.short_name;
+    form.level = unit.level || 'SD / MI';
+    form.npsn = unit.npsn || '';
+    form.nss = unit.nss || '';
+    form.headmaster = unit.headmaster || '';
+    form.address = unit.address || '';
+    form.phone = unit.phone || '';
+    form.email = unit.email || '';
+    form.is_active = unit.is_active;
+    form.order = unit.order;
+    isModalOpen.value = true;
+};
+
+const submitUnit = () => {
+    if (editingUnit.value) {
+        form.put(`/admin/school-units/${editingUnit.value.id}`, {
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
+    } else {
+        form.post('/admin/school-units', {
+            onSuccess: () => {
+                isModalOpen.value = false;
+                form.reset();
+            },
+        });
+    }
+};
+
+const deleteUnit = (unit: SchoolUnitItem) => {
+    if (confirm(`Apakah Anda yakin ingin menghapus unit ${unit.name}?`)) {
+        router.delete(`/admin/school-units/${unit.id}`, { preserveScroll: true });
+    }
+};
+</script>
+
+<template>
+    <Head title="Kelola Unit Sekolah - Super Admin" />
+
+    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full font-sans">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-600">
+                        <School class="size-5" />
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                        Kelola Master Unit Sekolah
+                    </h1>
+                </div>
+                <p class="text-xs sm:text-sm text-muted-foreground">
+                    Atur lembaga sekolah yang bernaung di bawah Yayasan (PAUD, SD, SMP, atau jenjang baru).
+                </p>
+            </div>
+
+            <Button
+                @click="openCreateModal"
+                class="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer shrink-0"
+            >
+                <Plus class="size-4" />
+                <span>Tambah Unit Baru</span>
+            </Button>
+        </div>
+
+        <!-- Daftar Unit Sekolah -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div
+                v-for="u in units"
+                :key="u.id"
+                class="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/40 transition-all flex flex-col justify-between space-y-4"
+            >
+                <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                                    {{ u.slug }}
+                                </span>
+                                <span v-if="u.is_active" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                                    <CheckCircle2 class="size-3" />
+                                    Aktif
+                                </span>
+                                <span v-else class="text-[10px] font-bold text-muted-foreground">Nonaktif</span>
+                            </div>
+                            <h2 class="text-base font-bold text-foreground">{{ u.name }}</h2>
+                            <p class="text-xs text-muted-foreground font-medium">{{ u.short_name }} &bull; {{ u.level || 'Semua Jenjang' }}</p>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                @click="openEditModal(u)"
+                                class="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                                <Edit2 class="size-3.5" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                @click="deleteUnit(u)"
+                                class="h-8 w-8 p-0 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                            >
+                                <Trash2 class="size-3.5" />
+                            </Button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs text-muted-foreground pt-2 border-t border-border/50">
+                        <div v-if="u.headmaster" class="flex items-center gap-2">
+                            <UserCheck class="size-3.5 text-primary shrink-0" />
+                            <span>Kepala Sekolah: <strong class="text-foreground">{{ u.headmaster }}</strong></span>
+                        </div>
+                        <div class="flex items-center gap-4 text-[11px]">
+                            <span>NPSN: <strong class="text-foreground">{{ u.npsn || '-' }}</strong></span>
+                            <span>NSS: <strong class="text-foreground">{{ u.nss || '-' }}</strong></span>
+                        </div>
+                        <div v-if="u.address" class="flex items-center gap-2 pt-0.5">
+                            <MapPin class="size-3.5 shrink-0 text-muted-foreground" />
+                            <span class="truncate">{{ u.address }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-border/40 text-[11px] text-muted-foreground">
+                    <span v-if="u.phone" class="flex items-center gap-1">
+                        <Phone class="size-3" />
+                        {{ u.phone }}
+                    </span>
+                    <span v-if="u.email" class="flex items-center gap-1 truncate">
+                        <Mail class="size-3" />
+                        {{ u.email }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Tambah / Edit Unit -->
+        <div v-if="isModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-border/60 pb-3">
+                    <h2 class="text-base font-bold text-foreground flex items-center gap-2">
+                        <School class="size-4 text-primary" />
+                        {{ editingUnit ? 'Edit Data Unit Sekolah' : 'Tambah Unit Sekolah Baru' }}
+                    </h2>
+                    <button type="button" @click="isModalOpen = false" class="text-muted-foreground hover:text-foreground text-sm font-bold">✕</button>
+                </div>
+
+                <form @submit.prevent="submitUnit" class="space-y-3.5 text-xs">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">Slug / Kode Unit</label>
+                            <input
+                                type="text"
+                                v-model="form.slug"
+                                :disabled="!!editingUnit"
+                                placeholder="Contoh: sd, smp, paud"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none disabled:opacity-50"
+                                required
+                            />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">Jenjang</label>
+                            <select
+                                v-model="form.level"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                            >
+                                <option value="PAUD / TK">PAUD / TK</option>
+                                <option value="SD / MI">SD / MI</option>
+                                <option value="SMP / MTs">SMP / MTs</option>
+                                <option value="SMA / MA">SMA / MA</option>
+                                <option value="TPQ / Pesantren">TPQ / Pesantren</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="font-bold text-foreground">Nama Resmi Lembaga</label>
+                        <input
+                            type="text"
+                            v-model="form.name"
+                            placeholder="Contoh: Sekolah Dasar Anak Saleh"
+                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            required
+                        />
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="font-bold text-foreground">Nama Singkat / Label</label>
+                        <input
+                            type="text"
+                            v-model="form.short_name"
+                            placeholder="Contoh: SD Anak Saleh"
+                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            required
+                        />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">NPSN</label>
+                            <input
+                                type="text"
+                                v-model="form.npsn"
+                                placeholder="20539410"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">NSS</label>
+                            <input
+                                type="text"
+                                v-model="form.nss"
+                                placeholder="102056104008"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="font-bold text-foreground">Nama Kepala Sekolah</label>
+                        <input
+                            type="text"
+                            v-model="form.headmaster"
+                            placeholder="Nama Lengkap Beserta Gelar"
+                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="font-bold text-foreground">Alamat Unit</label>
+                        <input
+                            type="text"
+                            v-model="form.address"
+                            placeholder="Jl. Arumba No. 31 Malang"
+                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">Telepon / WhatsApp</label>
+                            <input
+                                type="text"
+                                v-model="form.phone"
+                                placeholder="(0341) 487088"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                        <div class="space-y-1">
+                            <label class="font-bold text-foreground">Email Unit</label>
+                            <input
+                                type="email"
+                                v-model="form.email"
+                                placeholder="unit@sekolahanaksaleh.sch.id"
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2">
+                        <input
+                            type="checkbox"
+                            id="unit-active"
+                            v-model="form.is_active"
+                            class="size-4 rounded text-primary focus:ring-primary/20 cursor-pointer"
+                        />
+                        <label for="unit-active" class="font-semibold text-foreground cursor-pointer">
+                            Unit aktif di sistem dan portal wali murid
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-border/60">
+                        <Button type="button" variant="ghost" @click="isModalOpen = false" class="h-9 px-4 rounded-xl text-xs">
+                            Batal
+                        </Button>
+                        <Button type="submit" :disabled="form.processing" class="h-9 px-5 rounded-xl bg-primary text-primary-foreground font-bold text-xs">
+                            {{ form.processing ? 'Menyimpan...' : 'Simpan Data Unit' }}
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</template>

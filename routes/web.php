@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
+use App\Http\Controllers\Admin\SchoolUnitController as AdminSchoolUnitController;
 use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
+use App\Http\Controllers\Admin\SystemSettingController as AdminSystemSettingController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CanteenController;
@@ -31,13 +34,32 @@ Route::get('/', function () {
 // Rute Khusus Panel Admin (Super Admin & Admin Unit)
 // ==========================================
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // 1. Identitas Aplikasi & Data Yayasan (Super Admin Only)
+    Route::get('system-settings', [AdminSystemSettingController::class, 'index'])->name('system-settings');
+    Route::post('system-settings', [AdminSystemSettingController::class, 'update'])->name('system-settings.update');
+
+    // 2. Master Unit Sekolah (Super Admin Only)
+    Route::get('school-units', [AdminSchoolUnitController::class, 'index'])->name('school-units');
+    Route::post('school-units', [AdminSchoolUnitController::class, 'store'])->name('school-units.store');
+    Route::put('school-units/{schoolUnit}', [AdminSchoolUnitController::class, 'update'])->name('school-units.update');
+    Route::delete('school-units/{schoolUnit}', [AdminSchoolUnitController::class, 'destroy'])->name('school-units.destroy');
+
+    // 3. Manajemen Pengguna & Hak Akses (Super Admin Only)
+    Route::get('users', [AdminUserController::class, 'index'])->name('users');
+    Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
+    Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+    Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+
+    // 4. Pengaturan Modul Portal Per Unit (Super Admin & Admin Unit)
     Route::get('settings', [AdminPortalSettingController::class, 'index'])->name('settings');
     Route::put('settings/{unit}', [AdminPortalSettingController::class, 'update'])->name('settings.update');
 
+    // 5. Broadcast Pengumuman (Super Admin & Admin Unit)
     Route::get('announcements', [AdminAnnouncementController::class, 'index'])->name('announcements');
     Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
+    // 6. Monitoring Siswa & Live Preview (Super Admin & Admin Unit)
     Route::get('students', [AdminStudentMonitoringController::class, 'index'])->name('students');
     Route::post('students/{unit}/{nis}/preview', [AdminStudentMonitoringController::class, 'previewAsStudent'])->name('students.preview');
 });

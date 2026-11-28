@@ -40,6 +40,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'systemSettings' => \App\Models\SystemSetting::getSettings(),
+            'schoolUnits' => \App\Models\SchoolUnit::where('is_active', true)->orderBy('order')->get(),
             'auth' => [
                 'user' => $user,
                 'isSuperAdmin' => $user?->isSuperAdmin() ?? false,

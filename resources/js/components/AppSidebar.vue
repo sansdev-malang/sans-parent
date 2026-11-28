@@ -18,6 +18,9 @@ import {
     Users,
     ShieldCheck,
     Lock,
+    Palette,
+    Building2,
+    School,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain, { type NavGroup } from '@/components/NavMain.vue';
@@ -45,14 +48,37 @@ const navGroups = computed<NavGroup[]>(() => {
     if (isSuperAdmin.value) {
         return [
             {
-                label: 'Panel Super Admin (Semua Unit)',
+                label: 'Sistem & Konfigurasi Yayasan',
                 items: [
                     {
-                        title: 'Pengaturan Portal',
+                        title: 'Branding & Identitas',
+                        href: '/admin/system-settings',
+                        icon: Palette,
+                        color: 'bg-pink-500/15 text-pink-600 dark:text-pink-400',
+                        badge: 'Global',
+                    },
+                    {
+                        title: 'Yayasan & Unit Sekolah',
+                        href: '/admin/school-units',
+                        icon: Building2,
+                        color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                    },
+                    {
+                        title: 'Manajemen Pengguna',
+                        href: '/admin/users',
+                        icon: Users,
+                        color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
+                    },
+                ],
+            },
+            {
+                label: 'Layanan Portal (Semua Unit)',
+                items: [
+                    {
+                        title: 'Pengaturan Modul Portal',
                         href: '/admin/settings',
                         icon: Sliders,
-                        color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
-                        badge: 'Semua Unit',
+                        color: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
                     },
                     {
                         title: 'Broadcast Pengumuman',
@@ -63,8 +89,8 @@ const navGroups = computed<NavGroup[]>(() => {
                     {
                         title: 'Monitoring Siswa & Wali',
                         href: '/admin/students',
-                        icon: Users,
-                        color: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+                        icon: School,
+                        color: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
                     },
                 ],
             },
