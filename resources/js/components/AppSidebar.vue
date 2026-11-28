@@ -48,6 +48,17 @@ const navGroups = computed<NavGroup[]>(() => {
     if (isSuperAdmin.value) {
         return [
             {
+                label: 'Dashboard & Eksekutif',
+                items: [
+                    {
+                        title: 'Dashboard Utama',
+                        href: '/admin/dashboard',
+                        icon: LayoutGrid,
+                        color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                    },
+                ],
+            },
+            {
                 label: 'Sistem & Konfigurasi Yayasan',
                 items: [
                     {
@@ -117,6 +128,17 @@ const navGroups = computed<NavGroup[]>(() => {
     if (isAdmin.value) {
         const unitName = (userUnit.value || '').toUpperCase();
         return [
+            {
+                label: 'Dashboard & Eksekutif',
+                items: [
+                    {
+                        title: `Dashboard Unit (${unitName})`,
+                        href: '/admin/dashboard',
+                        icon: LayoutGrid,
+                        color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                    },
+                ],
+            },
             {
                 label: `Panel Admin Unit (${unitName})`,
                 items: [
@@ -255,7 +277,7 @@ const navGroups = computed<NavGroup[]>(() => {
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child class="h-auto p-1.5 hover:bg-muted/50 rounded-2xl transition-colors">
-                        <Link :href="isAdmin ? '/admin/settings' : dashboard()">
+                        <Link :href="isAdmin ? '/admin/dashboard' : dashboard()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

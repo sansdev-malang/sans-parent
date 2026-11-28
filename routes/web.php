@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
 use App\Http\Controllers\Admin\SchoolUnitController as AdminSchoolUnitController;
 use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     if (auth()->check()) {
         if (auth()->user()->isAdmin()) {
-            return redirect()->route('admin.settings');
+            return redirect()->route('admin.dashboard');
         }
         return redirect()->route('dashboard');
     }
@@ -34,6 +35,9 @@ Route::get('/', function () {
 // Rute Khusus Panel Admin (Super Admin & Admin Unit)
 // ==========================================
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // 0. Dashboard Eksekutif Admin
+    Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
     // 1. Identitas Aplikasi & Data Yayasan (Super Admin Only)
     Route::get('system-settings', [AdminSystemSettingController::class, 'index'])->name('system-settings');
     Route::post('system-settings', [AdminSystemSettingController::class, 'update'])->name('system-settings.update');
