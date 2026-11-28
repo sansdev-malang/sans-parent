@@ -2,6 +2,7 @@
 import { watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
+import AdaptivePageSkeleton from '@/components/AdaptivePageSkeleton.vue';
 import AppContent from '@/components/AppContent.vue';
 import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
@@ -9,6 +10,7 @@ import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import LiveChatHelpdesk from '@/components/LiveChatHelpdesk.vue';
 import MobileBottomNav from '@/components/MobileBottomNav.vue';
 import { Toaster } from '@/components/ui/sonner';
+import { usePageTransition } from '@/composables/usePageTransition';
 import type { BreadcrumbItem } from '@/types';
 
 type Props = {
@@ -20,6 +22,7 @@ withDefaults(defineProps<Props>(), {
 });
 
 const page = usePage();
+const { isNavigating, targetUrl } = usePageTransition();
 
 // Pantau flash message dari controller backend (Inertia session flash)
 watch(
@@ -47,7 +50,14 @@ watch(
         <AppSidebar />
         <AppContent variant="sidebar" class="min-w-0 overflow-x-clip pb-20 md:pb-6">
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
-            <slot />
+
+            <!-- Adaptive Skeleton saat transisi navigasi instan -->
+            <AdaptivePageSkeleton v-if="isNavigating" :target-url="targetUrl" />
+
+            <!-- Konten halaman asli (disembunyikan saat skeleton aktif, fade in halus saat selesai) -->
+            <div v-show="!isNavigating" class="animate-in fade-in duration-150">
+                <slot />
+            </div>
         </AppContent>
         <MobileBottomNav />
         <LiveChatHelpdesk />
