@@ -58,6 +58,7 @@ class SystemSettingController extends Controller
             'helpdesk_whatsapp' => 'nullable|string|max:30',
             'helpdesk_hours' => 'nullable|string|max:100',
             'login_bg_type' => 'required|in:gradient,image,video',
+            'login_bg_gradient' => 'nullable|string|in:emerald,blue,violet,sunset,teal,rose,slate',
             'login_bg_overlay_opacity' => 'required|integer|min:0|max:100',
             'login_bg_image_url' => 'nullable|string|max:500',
             'login_bg_video_url' => 'nullable|string|max:500',

@@ -29,6 +29,7 @@ class SystemSetting extends Model
         'helpdesk_whatsapp',
         'helpdesk_hours',
         'login_bg_type',
+        'login_bg_gradient',
         'login_bg_image',
         'login_bg_video',
         'login_bg_overlay_opacity',

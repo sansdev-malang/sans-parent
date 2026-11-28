@@ -46,6 +46,7 @@ interface SystemSettingsData {
     helpdesk_whatsapp?: string | null;
     helpdesk_hours?: string | null;
     login_bg_type?: 'gradient' | 'image' | 'video';
+    login_bg_gradient?: string | null;
     login_bg_image?: string | null;
     login_bg_video?: string | null;
     login_bg_overlay_opacity?: number;
@@ -83,6 +84,7 @@ const form = useForm({
     helpdesk_whatsapp: props.settings.helpdesk_whatsapp || '',
     helpdesk_hours: props.settings.helpdesk_hours || '',
     login_bg_type: (props.settings.login_bg_type || 'gradient') as 'gradient' | 'image' | 'video',
+    login_bg_gradient: props.settings.login_bg_gradient || 'emerald',
     login_bg_overlay_opacity: props.settings.login_bg_overlay_opacity ?? 60,
     login_bg_image_url: props.settings.login_bg_image?.startsWith('http') ? props.settings.login_bg_image : '',
     login_bg_video_url: props.settings.login_bg_video?.startsWith('http') ? props.settings.login_bg_video : '',
@@ -96,6 +98,76 @@ const form = useForm({
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
 const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
 const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
+
+const gradientPresets = [
+    {
+        id: 'emerald',
+        name: 'Hijau Emerald (Sekolah Alam)',
+        desc: 'Nuansa hijau dedaunan khas SAANS yang asri, sejuk & alami',
+        classes: 'from-emerald-950 via-teal-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-slate-900',
+        glow1: 'bg-emerald-500',
+        glow2: 'bg-teal-400',
+    },
+    {
+        id: 'blue',
+        name: 'Biru Samudera (Akademik)',
+        desc: 'Nuansa biru profesional, terpercaya & cerdas prestisius',
+        classes: 'from-blue-950 via-indigo-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900',
+        glow1: 'bg-blue-500',
+        glow2: 'bg-sky-400',
+    },
+    {
+        id: 'violet',
+        name: 'Royal Violet (Inovatif)',
+        desc: 'Nuansa ungu modern, kreatif, berwawasan luas & elegan',
+        classes: 'from-purple-950 via-violet-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-purple-600 via-violet-600 to-slate-900',
+        glow1: 'bg-purple-500',
+        glow2: 'bg-pink-400',
+    },
+    {
+        id: 'sunset',
+        name: 'Sunset Warm (Semangat)',
+        desc: 'Gradasi hangat jingga & keemasan yang ramah & penuh energi',
+        classes: 'from-rose-950 via-amber-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-rose-600 via-amber-600 to-slate-900',
+        glow1: 'bg-amber-500',
+        glow2: 'bg-rose-400',
+    },
+    {
+        id: 'teal',
+        name: 'Toska Tropis (Segar)',
+        desc: 'Kombinasi hijau toska dan biru laut yang menyegarkan mata',
+        classes: 'from-teal-950 via-cyan-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-teal-600 via-cyan-600 to-slate-900',
+        glow1: 'bg-teal-500',
+        glow2: 'bg-cyan-400',
+    },
+    {
+        id: 'rose',
+        name: 'Crimson Rose (Kasih Sayang)',
+        desc: 'Nuansa merah muda hangat & penuh kelembutan ramah anak',
+        classes: 'from-rose-950 via-pink-900 to-slate-950',
+        preview: 'bg-gradient-to-r from-rose-600 via-pink-600 to-slate-900',
+        glow1: 'bg-rose-500',
+        glow2: 'bg-pink-400',
+    },
+    {
+        id: 'slate',
+        name: 'Slate Minimalis (Modern)',
+        desc: 'Gradasi monokrom abu-abu gelap kontemporer yang tenang & rapi',
+        classes: 'from-slate-900 via-zinc-800 to-slate-950',
+        preview: 'bg-gradient-to-r from-slate-600 via-zinc-700 to-slate-900',
+        glow1: 'bg-slate-400',
+        glow2: 'bg-zinc-500',
+    },
+];
+
+const currentGradient = computed(() => {
+    return gradientPresets.find(g => g.id === form.login_bg_gradient) || gradientPresets[0];
+});
 
 const page = usePage();
 const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
@@ -249,6 +321,40 @@ const submitSettings = () => {
                     </div>
                 </div>
 
+                <!-- Pilihan Tema Warna Gradient (Jika Tipe Gradient Dipilih) -->
+                <div v-if="form.login_bg_type === 'gradient'" class="space-y-3 p-4 rounded-xl border border-border/80 bg-muted/20">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <Palette class="size-4 text-emerald-600" />
+                            Pilih Tema Warna Gradient Elegan:
+                        </span>
+                        <span class="text-[11px] text-muted-foreground">Tersedia 7 pilihan warna gradasi modern</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        <label
+                            v-for="grad in gradientPresets"
+                            :key="grad.id"
+                            :class="[
+                                'relative p-3 rounded-xl border cursor-pointer select-none transition-all flex items-center gap-3',
+                                form.login_bg_gradient === grad.id
+                                    ? 'border-primary bg-primary/10 ring-2 ring-primary/30 shadow-xs'
+                                    : 'border-border/70 hover:border-border hover:bg-card'
+                            ]"
+                        >
+                            <input type="radio" :value="grad.id" v-model="form.login_bg_gradient" class="sr-only" />
+                            <div :class="['w-9 h-9 rounded-lg shadow-sm shrink-0 border border-white/20', grad.preview]"></div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
+                                    <span>{{ grad.name }}</span>
+                                    <span v-if="form.login_bg_gradient === grad.id" class="text-primary text-[10px]">✓</span>
+                                </div>
+                                <div class="text-[10px] text-muted-foreground line-clamp-1">{{ grad.desc }}</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- Input Khusus Gambar (Jika Tipe Image Dipilih) -->
                 <div v-if="form.login_bg_type === 'image'" class="space-y-3 p-4 rounded-xl border border-border/80 bg-muted/20">
                     <div class="flex items-center justify-between flex-wrap gap-2">
@@ -313,23 +419,51 @@ const submitSettings = () => {
                     </div>
                 </div>
 
-                <!-- Slider Intensitas Overlay Gelap -->
-                <div class="p-4 rounded-xl border border-border/80 bg-background space-y-2">
+                <!-- Slider Intensitas Overlay Gelap dengan Indikator Progress Nyata -->
+                <div class="p-4 rounded-xl border border-border/80 bg-background space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="text-xs font-bold text-foreground flex items-center gap-1.5">
                             <Sliders class="size-3.5 text-primary" />
-                            Lapisan Redup / Kegelapan Overlay: <span class="text-primary font-black">{{ form.login_bg_overlay_opacity }}%</span>
+                            Lapisan Redup / Kegelapan Overlay:
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary/10 text-primary font-black text-xs border border-primary/20">
+                                {{ form.login_bg_overlay_opacity }}%
+                            </span>
                         </label>
-                        <span class="text-[11px] text-muted-foreground">Menjamin teks putih tetap kontras & mudah dibaca.</span>
+                        <span class="text-[11px] text-muted-foreground hidden sm:inline">
+                            Geser ke kiri untuk lebih terang, geser ke kanan untuk lebih pekat.
+                        </span>
                     </div>
-                    <input
-                        type="range"
-                        min="10"
-                        max="90"
-                        step="5"
-                        v-model.number="form.login_bg_overlay_opacity"
-                        class="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                    />
+
+                    <!-- Custom Range Slider with Distinct Progress Fill -->
+                    <div class="space-y-1.5 pt-1">
+                        <div class="relative w-full h-4 flex items-center select-none">
+                            <!-- Background Track (Belum Digeser / Unfilled) -->
+                            <div class="absolute inset-x-0 h-2.5 rounded-full bg-muted border border-border/60"></div>
+                            <!-- Active Progress Fill (Sudah Digeser / Filled Primary) -->
+                            <div
+                                class="absolute left-0 h-2.5 rounded-full bg-primary transition-all duration-75 shadow-xs"
+                                :style="{ width: `${((form.login_bg_overlay_opacity - 10) / (90 - 10)) * 100}%` }"
+                            ></div>
+                            <!-- Range Input with Transparent Background -->
+                            <input
+                                type="range"
+                                min="10"
+                                max="90"
+                                step="5"
+                                v-model.number="form.login_bg_overlay_opacity"
+                                class="relative w-full h-4 bg-transparent appearance-none cursor-pointer accent-primary focus:outline-none z-10"
+                            />
+                        </div>
+
+                        <!-- Milestone Labels -->
+                        <div class="flex justify-between text-[10px] text-muted-foreground font-medium px-0.5 select-none">
+                            <span :class="form.login_bg_overlay_opacity >= 10 ? 'text-primary font-bold' : ''">10% (Terang)</span>
+                            <span :class="form.login_bg_overlay_opacity >= 30 ? 'text-primary font-bold' : ''">30%</span>
+                            <span :class="form.login_bg_overlay_opacity >= 50 ? 'text-primary font-bold' : ''">50% (Seimbang)</span>
+                            <span :class="form.login_bg_overlay_opacity >= 70 ? 'text-primary font-bold' : ''">70%</span>
+                            <span :class="form.login_bg_overlay_opacity >= 90 ? 'text-primary font-bold' : ''">90% (Pekat)</span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Input Teks Headline & Subtitle Hero Login -->
@@ -409,7 +543,13 @@ const submitSettings = () => {
                                     alt="Background Preview"
                                     class="absolute inset-0 w-full h-full object-cover"
                                 />
-                                <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950"></div>
+                                <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', currentGradient.classes]"></div>
+
+                                <!-- Ambient Glow Circles -->
+                                <div v-if="form.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-40">
+                                    <div :class="['absolute -top-12 -left-12 w-48 h-48 rounded-full blur-[60px]', currentGradient.glow1]"></div>
+                                    <div :class="['absolute -bottom-12 -right-12 w-48 h-48 rounded-full blur-[60px]', currentGradient.glow2]"></div>
+                                </div>
 
                                 <!-- Dynamic Dark Overlay Opacity Slider Layer -->
                                 <div

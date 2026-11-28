@@ -29,6 +29,49 @@ const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
 const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
 
+const gradientMap: Record<string, { classes: string; glow1: string; glow2: string }> = {
+    emerald: {
+        classes: 'from-emerald-950 via-teal-900 to-slate-950',
+        glow1: 'bg-emerald-500',
+        glow2: 'bg-teal-400',
+    },
+    blue: {
+        classes: 'from-blue-950 via-indigo-900 to-slate-950',
+        glow1: 'bg-blue-500',
+        glow2: 'bg-sky-400',
+    },
+    violet: {
+        classes: 'from-purple-950 via-violet-900 to-slate-950',
+        glow1: 'bg-purple-500',
+        glow2: 'bg-pink-400',
+    },
+    sunset: {
+        classes: 'from-rose-950 via-amber-900 to-slate-950',
+        glow1: 'bg-amber-500',
+        glow2: 'bg-rose-400',
+    },
+    teal: {
+        classes: 'from-teal-950 via-cyan-900 to-slate-950',
+        glow1: 'bg-teal-500',
+        glow2: 'bg-cyan-400',
+    },
+    rose: {
+        classes: 'from-rose-950 via-pink-900 to-slate-950',
+        glow1: 'bg-rose-500',
+        glow2: 'bg-pink-400',
+    },
+    slate: {
+        classes: 'from-slate-900 via-zinc-800 to-slate-950',
+        glow1: 'bg-slate-400',
+        glow2: 'bg-zinc-500',
+    },
+};
+
+const activeGradient = computed(() => {
+    const key = (settings.value.login_bg_gradient || 'emerald') as string;
+    return gradientMap[key] || gradientMap.emerald;
+});
+
 const form = useForm({
     email: '',
     password: '',
@@ -73,13 +116,13 @@ const fillDemoAccount = () => {
                 class="absolute inset-0 w-full h-full object-cover pointer-events-none"
             />
 
-            <!-- 3. Gradient Elegan Fallback -->
-            <div v-else class="absolute inset-0 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-950 pointer-events-none"></div>
+            <!-- 3. Gradient Elegan Dinamis -->
+            <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', activeGradient.classes]"></div>
 
-            <!-- Ambient Glow Pattern -->
-            <div class="absolute inset-0 pointer-events-none opacity-20">
-                <div class="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500 rounded-full blur-[120px]"></div>
-                <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500 rounded-full blur-[120px]"></div>
+            <!-- Ambient Glow Pattern (Sesuai Pilihan Warna Gradient) -->
+            <div v-if="!settings.login_bg_type || settings.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-35">
+                <div :class="['absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[120px]', activeGradient.glow1]"></div>
+                <div :class="['absolute -bottom-24 -right-24 w-96 h-96 rounded-full blur-[120px]', activeGradient.glow2]"></div>
             </div>
 
             <!-- Dark Overlay Dimmer Dinamis (Sesuai Slider Super Admin) -->
