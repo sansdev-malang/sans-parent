@@ -30,15 +30,23 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @php
+            $sysSettings = \App\Models\SystemSetting::getSettings();
+        @endphp
+        @if (!empty($sysSettings->app_favicon))
+            <link rel="icon" href="{{ $sysSettings->app_favicon }}">
+            <link rel="apple-touch-icon" href="{{ $sysSettings->app_favicon }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @endif
         <link rel="manifest" href="/manifest.json">
         <meta name="theme-color" content="#0f172a">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <meta name="apple-mobile-web-app-title" content="SAANS Parent">
+        <meta name="apple-mobile-web-app-title" content="{{ $sysSettings->app_name ?? 'SAANS Parent' }}">
 
         @fonts
 

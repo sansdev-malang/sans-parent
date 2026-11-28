@@ -99,6 +99,7 @@ const form = useForm({
 });
 
 const appLogoPreview = ref<string | null>(props.settings.app_logo || null);
+const appFaviconPreview = ref<string | null>(props.settings.app_favicon || null);
 const bgImagePreview = ref<string | null>(props.settings.login_bg_image || null);
 const bgVideoPreview = ref<string | null>(props.settings.login_bg_video || null);
 const previewDevice = ref<'desktop' | 'mobile'>('desktop');
@@ -181,6 +182,14 @@ const onAppLogoChange = (e: Event) => {
     if (file) {
         form.app_logo = file;
         appLogoPreview.value = URL.createObjectURL(file);
+    }
+};
+
+const onAppFaviconChange = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+        form.app_favicon = file;
+        appFaviconPreview.value = URL.createObjectURL(file);
     }
 };
 
@@ -847,12 +856,37 @@ const submitSettings = () => {
                         </div>
                         <div class="flex-1 text-center sm:text-left space-y-1">
                             <div class="text-xs font-bold text-foreground">Logo Resmi Aplikasi (PNG transparan disarankan)</div>
-                            <div class="text-[11px] text-muted-foreground">Maksimal 2 MB. Jika dikosongkan, logo akan menggunakan badge inisial otomatis.</div>
+                            <div class="text-[11px] text-muted-foreground">Maksimal 2 MB. Dapat berupa logo landscape atau emblem logo sekolah.</div>
                         </div>
                         <label class="h-9 px-3.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-bold flex items-center gap-2 cursor-pointer shadow-2xs">
                             <Upload class="size-3.5" />
                             <span>Pilih File</span>
                             <input type="file" accept="image/*" @change="onAppLogoChange" class="sr-only" />
+                        </label>
+                    </div>
+
+                    <!-- Upload Favicon Aplikasi (Icon Tab Browser & Icon Mini) -->
+                    <div class="sm:col-span-2 p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="size-14 rounded-2xl bg-card border border-border flex items-center justify-center shrink-0 overflow-hidden shadow-xs relative">
+                            <img v-if="appFaviconPreview" :src="appFaviconPreview" alt="Favicon Preview" class="size-8 object-contain" />
+                            <div v-else class="flex flex-col items-center justify-center text-muted-foreground">
+                                <Globe class="size-5 text-emerald-600" />
+                                <span class="text-[9px] font-bold mt-0.5">32x32</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 text-center sm:text-left space-y-1">
+                            <div class="text-xs font-bold text-foreground flex items-center justify-center sm:justify-start gap-1.5">
+                                <span>Favicon Tab Browser & Icon Mini</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 font-semibold">Rasio 1:1</span>
+                            </div>
+                            <div class="text-[11px] text-muted-foreground">
+                                Ikon kecil yang muncul di tab browser web dan saat sidebar diminimalkan. Format .ico, .png, atau .svg (Rekomendasi: 32x32, 64x64, atau 128x128 px, maks 2 MB).
+                            </div>
+                        </div>
+                        <label class="h-9 px-3.5 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-bold flex items-center gap-2 cursor-pointer shadow-2xs">
+                            <Upload class="size-3.5" />
+                            <span>Pilih Favicon</span>
+                            <input type="file" accept=".ico,.png,.svg,.jpg,.webp" @change="onAppFaviconChange" class="sr-only" />
                         </label>
                     </div>
 

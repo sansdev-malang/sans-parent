@@ -64,7 +64,7 @@ class SystemSettingController extends Controller
             'login_bg_video_url' => 'nullable|string|max:500',
             'app_logo' => 'nullable|image|max:2048',
             'foundation_logo' => 'nullable|image|max:2048',
-            'app_favicon' => 'nullable|image|max:1024',
+            'app_favicon' => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,ico,webp|max:2048',
             'login_bg_image' => 'nullable|image|max:10240',
             'login_bg_video' => 'nullable|mimes:mp4,webm,ogg,mov|max:51200',
         ]);
