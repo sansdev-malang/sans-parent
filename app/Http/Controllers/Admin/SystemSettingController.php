@@ -45,6 +45,8 @@ class SystemSettingController extends Controller
             'app_name' => 'required|string|max:100',
             'app_short_name' => 'nullable|string|max:20',
             'app_tagline' => 'nullable|string|max:200',
+            'login_hero_title' => 'nullable|string|max:200',
+            'login_hero_subtitle' => 'nullable|string|max:500',
             'app_logo_text' => 'nullable|string|max:10',
             'copyright_text' => 'required|string|max:255',
             'foundation_name' => 'required|string|max:150',

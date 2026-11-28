@@ -105,7 +105,7 @@ const featureList = [
 <template>
     <Head title="Pengaturan Portal Wali Murid - Panel Admin" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full font-sans">
+    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="space-y-1">

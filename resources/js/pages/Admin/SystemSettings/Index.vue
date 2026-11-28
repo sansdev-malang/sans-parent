@@ -27,6 +27,8 @@ interface SystemSettingsData {
     app_name: string;
     app_short_name: string;
     app_tagline: string;
+    login_hero_title?: string | null;
+    login_hero_subtitle?: string | null;
     app_logo?: string | null;
     app_logo_text: string;
     app_favicon?: string | null;
@@ -65,6 +67,8 @@ const form = useForm({
     app_name: props.settings.app_name || '',
     app_short_name: props.settings.app_short_name || '',
     app_tagline: props.settings.app_tagline || '',
+    login_hero_title: props.settings.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.',
+    login_hero_subtitle: props.settings.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.',
     app_logo_text: props.settings.app_logo_text || '',
     copyright_text: props.settings.copyright_text || '',
     foundation_name: props.settings.foundation_name || '',
@@ -135,7 +139,7 @@ const submitSettings = () => {
 <template>
     <Head title="Pengaturan Identitas, Background & Yayasan - Super Admin" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full font-sans">
+    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="space-y-1">
@@ -322,6 +326,28 @@ const submitSettings = () => {
                     />
                 </div>
 
+                <!-- Input Teks Headline & Subtitle Hero Login -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-border/60">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-foreground">Teks Judul Utama Hero Login (Headline)</label>
+                        <input
+                            type="text"
+                            v-model="form.login_hero_title"
+                            placeholder="Contoh: Mendampingi tumbuh kembang & prestasi ananda."
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-foreground">Teks Deskripsi / Subtitle Hero Login</label>
+                        <input
+                            type="text"
+                            v-model="form.login_hero_subtitle"
+                            placeholder="Contoh: Satu pintu terintegrasi untuk memantau presensi harian..."
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                    </div>
+                </div>
+
                 <!-- Live Mini Preview Login Box -->
                 <div class="space-y-1.5 pt-1">
                     <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -354,13 +380,13 @@ const submitSettings = () => {
                         ></div>
 
                         <!-- Content Mockup -->
-                        <div class="relative z-10 space-y-2 max-w-xs">
+                        <div class="relative z-10 space-y-2 max-w-sm">
                             <div class="h-9 w-9 mx-auto rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white font-bold text-xs shadow-sm overflow-hidden">
                                 <img v-if="appLogoPreview" :src="appLogoPreview" alt="Logo" class="w-full h-full object-contain p-1" />
                                 <span v-else>{{ form.app_logo_text || 'AS' }}</span>
                             </div>
-                            <div class="text-sm font-extrabold tracking-tight">{{ form.app_name || 'SANS Parent Portal' }}</div>
-                            <div class="text-[11px] text-slate-300 font-normal line-clamp-1">{{ form.app_tagline || 'Portal Resmi Wali Murid Sekolah Anak Saleh' }}</div>
+                            <div class="text-xs font-extrabold tracking-tight line-clamp-1">{{ form.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}</div>
+                            <div class="text-[10px] text-slate-300 font-normal line-clamp-2 leading-relaxed">{{ form.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}</div>
                         </div>
                     </div>
                 </div>

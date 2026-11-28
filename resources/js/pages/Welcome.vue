@@ -99,10 +99,10 @@ const fillDemoAccount = () => {
             <div class="relative z-10 space-y-8 my-auto max-w-lg">
                 <div class="space-y-4">
                     <h1 class="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.15] text-white">
-                        Mendampingi tumbuh kembang & prestasi ananda.
+                        {{ settings.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
                     </h1>
                     <p class="text-base text-slate-300 font-normal leading-relaxed">
-                        {{ settings.app_tagline || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
+                        {{ settings.login_hero_subtitle || settings.app_tagline || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
                     </p>
                 </div>
 

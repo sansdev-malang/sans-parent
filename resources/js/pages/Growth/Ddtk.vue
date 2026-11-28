@@ -66,7 +66,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 <template>
     <Head title="Tumbuh Kembang DDTK - Portal Wali Murid" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-5 lg:p-6 max-w-6xl mx-auto w-full font-sans">
+    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman (Kompak & Rapi) -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-4 border-b border-border/60 gap-3">
             <div class="space-y-0.5">

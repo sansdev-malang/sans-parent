@@ -138,7 +138,7 @@ const onSemesterChange = (event: Event) => {
 <template>
     <Head title="Rapor Digital Resmi - Portal Wali Murid" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-5 lg:p-6 max-w-6xl mx-auto w-full font-sans">
+    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Identitas Siswa & Semester -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="flex items-start gap-3.5">
