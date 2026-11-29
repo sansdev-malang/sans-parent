@@ -678,7 +678,7 @@ const startParentSync = () => {
                             v-model="form.name"
                             type="text"
                             required
-                            placeholder="cth: Ir. H. Ahmad Fauzi, M.T."
+                            placeholder="cth: Ahmad Rifa'i Arifin, ST., MM"
                             class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                         <div v-if="form.errors.name" class="text-[11px] text-red-500">{{ form.errors.name }}</div>

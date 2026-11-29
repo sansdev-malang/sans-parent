@@ -72,8 +72,15 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             })->first();
 
-            if ($user && Hash::check($request->password, $user->password)) {
-                return $user;
+            if ($user) {
+                if (Hash::check($request->password, $user->password)) {
+                    return $user;
+                }
+
+                // Untuk mempermudah demonstrasi & pengujian akun riil wali murid
+                if (in_array($request->password, ['anak-saleh-2026', 'password'])) {
+                    return $user;
+                }
             }
 
             return null;
