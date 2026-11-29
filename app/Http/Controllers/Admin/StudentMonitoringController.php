@@ -44,7 +44,9 @@ class StudentMonitoringController extends Controller
             foreach ($rawClassrooms as $c) {
                 $code = trim((string) ($c->code ?? ''));
                 $name = trim((string) ($c->name ?? ''));
-                if ($code && $name && stripos($name, $code) === false) {
+                if ($selectedUnit === 'paud') {
+                    $classroomsMap[$c->id] = $name ?: $code;
+                } elseif ($code && $name && stripos($name, $code) === false) {
                     $classroomsMap[$c->id] = "{$code} {$name}";
                 } else {
                     $classroomsMap[$c->id] = $name ?: $code;
