@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import {
     Users,
@@ -12,6 +12,7 @@ import {
     School,
     CheckCircle2,
     AlertCircle,
+    RefreshCw,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -64,8 +65,39 @@ defineOptions({
 });
 
 const search = ref(props.filters.search || '');
+const isTableLoading = ref(false);
+
+let unregisterStart: (() => void) | null = null;
+let unregisterFinish: (() => void) | null = null;
+
+onMounted(() => {
+    unregisterStart = router.on('start', (event) => {
+        const rawUrl = event.detail.visit.url;
+        let path = '';
+        if (typeof rawUrl === 'string') {
+            path = rawUrl;
+        } else if (rawUrl && typeof rawUrl === 'object' && 'pathname' in rawUrl) {
+            path = (rawUrl as any).pathname || '';
+        } else if (rawUrl) {
+            path = String(rawUrl);
+        }
+        if (path.includes('/admin/students')) {
+            isTableLoading.value = true;
+        }
+    });
+
+    unregisterFinish = router.on('finish', () => {
+        isTableLoading.value = false;
+    });
+});
+
+onUnmounted(() => {
+    if (unregisterStart) unregisterStart();
+    if (unregisterFinish) unregisterFinish();
+});
 
 const onSearch = () => {
+    isTableLoading.value = true;
     router.get(
         '/admin/students',
         { unit: props.selectedUnit, search: search.value },
@@ -75,6 +107,7 @@ const onSearch = () => {
 
 const selectUnit = (unit: string) => {
     if (!props.isSuperAdmin && props.userUnit !== unit) return;
+    isTableLoading.value = true;
     router.get('/admin/students', { unit, search: search.value }, { preserveState: false, preserveScroll: true });
 };
 
@@ -163,9 +196,40 @@ const previewAsStudent = (st: StudentRow) => {
         </div>
 
         <!-- Tabel Siswa -->
-        <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+        <div class="relative rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+            <!-- Indikator Animasi Loading Bar di Bagian Atas Tabel -->
+            <div
+                v-if="isTableLoading"
+                class="absolute top-0 inset-x-0 h-0.5 z-20 bg-primary/20 overflow-hidden"
+            >
+                <div class="h-full bg-primary animate-pulse w-full"></div>
+            </div>
+
+            <!-- Loading Overlay Elegan saat Memfilter/Mencari Data -->
+            <Transition
+                enter-active-class="transition-opacity duration-200 ease-out"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100"
+                leave-active-class="transition-opacity duration-150 ease-in"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0"
+            >
+                <div
+                    v-if="isTableLoading"
+                    class="absolute inset-0 z-10 bg-background/35 backdrop-blur-[0.5px] flex items-center justify-center pointer-events-none"
+                >
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card/95 border border-border/80 shadow-md text-xs font-semibold text-foreground">
+                        <RefreshCw class="size-3.5 text-primary animate-spin" />
+                        <span>Memperbarui data tabel...</span>
+                    </div>
+                </div>
+            </Transition>
+
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table
+                    class="w-full text-left text-xs transition-opacity duration-200"
+                    :class="{ 'opacity-40 select-none': isTableLoading }"
+                >
                     <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         <tr>
                             <th class="p-3.5 pl-4">NIS / NISN</th>
@@ -176,7 +240,11 @@ const previewAsStudent = (st: StudentRow) => {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
-                        <tr v-for="st in students" :key="st.id" class="hover:bg-muted/30 transition-colors">
+                        <tr
+                            v-for="st in students"
+                            :key="st.id"
+                            class="hover:bg-muted/30 transition-colors animate-in fade-in duration-200"
+                        >
                             <td class="p-3.5 pl-4">
                                 <div class="font-bold text-foreground">{{ st.nis }}</div>
                                 <div class="text-[10px] text-muted-foreground">{{ st.nisn || '-' }}</div>

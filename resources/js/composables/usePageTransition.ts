@@ -52,6 +52,19 @@ export function usePageTransition() {
                 path = path.split('?')[0].split('#')[0];
             }
 
+            // Normalisasi trailing slash agar "/admin/users" dan "/admin/users/" konsisten
+            const normalize = (p: string) => p.replace(/\/+$/, '') || '/';
+            const cleanTargetPath = normalize(path);
+            const cleanCurrentPath = typeof window !== 'undefined' && window.location
+                ? normalize(window.location.pathname)
+                : '';
+
+            // Jika navigasi berada di halaman yang SAMA (misalnya live search, filter dropdown, pagination, atau perubahan query param),
+            // jangan aktifkan full-page skeleton agar form filter dan header halaman tidak hilang/berkedip.
+            if (cleanTargetPath === cleanCurrentPath) {
+                return;
+            }
+
             targetUrl.value = path;
 
             // Flicker-free threshold: Jika server merespons < 60ms, jangan tampilkan skeleton agar tidak berkedip

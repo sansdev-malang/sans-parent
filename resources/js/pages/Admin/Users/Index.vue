@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Users,
@@ -96,6 +96,36 @@ const roleFilter = ref(props.filters.role || 'all');
 const unitFilter = ref(props.filters.unit || 'all');
 const classroomFilter = ref(props.filters.classroom || 'all');
 const perPageFilter = ref(Number(props.filters.per_page) || 15);
+const isTableLoading = ref(false);
+
+let unregisterStart: (() => void) | null = null;
+let unregisterFinish: (() => void) | null = null;
+
+onMounted(() => {
+    unregisterStart = router.on('start', (event) => {
+        const rawUrl = event.detail.visit.url;
+        let path = '';
+        if (typeof rawUrl === 'string') {
+            path = rawUrl;
+        } else if (rawUrl && typeof rawUrl === 'object' && 'pathname' in rawUrl) {
+            path = (rawUrl as any).pathname || '';
+        } else if (rawUrl) {
+            path = String(rawUrl);
+        }
+        if (path.includes('/admin/users')) {
+            isTableLoading.value = true;
+        }
+    });
+
+    unregisterFinish = router.on('finish', () => {
+        isTableLoading.value = false;
+    });
+});
+
+onUnmounted(() => {
+    if (unregisterStart) unregisterStart();
+    if (unregisterFinish) unregisterFinish();
+});
 
 // Pemetaan Rombel per Unit (Bertingkat: Unit -> Rombel)
 const unitRombelsMap: Record<string, string[]> = {
@@ -153,6 +183,7 @@ const onFilterChange = () => {
 };
 
 const applyFilters = () => {
+    isTableLoading.value = true;
     router.get(
         '/admin/users',
         {
@@ -162,7 +193,14 @@ const applyFilters = () => {
             classroom: classroomFilter.value,
             per_page: perPageFilter.value,
         },
-        { preserveState: true, preserveScroll: true },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            only: ['users', 'filters'],
+            onFinish: () => {
+                isTableLoading.value = false;
+            },
+        },
     );
 };
 
@@ -386,9 +424,40 @@ const startParentSync = () => {
         </div>
 
         <!-- Tabel Pengguna -->
-        <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+        <div class="relative rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+            <!-- Indikator Animasi Loading Bar di Bagian Atas Tabel -->
+            <div
+                v-if="isTableLoading"
+                class="absolute top-0 inset-x-0 h-0.5 z-20 bg-primary/20 overflow-hidden"
+            >
+                <div class="h-full bg-primary animate-pulse w-full"></div>
+            </div>
+
+            <!-- Loading Overlay Elegan saat Memfilter/Mencari Data -->
+            <Transition
+                enter-active-class="transition-opacity duration-200 ease-out"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100"
+                leave-active-class="transition-opacity duration-150 ease-in"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0"
+            >
+                <div
+                    v-if="isTableLoading"
+                    class="absolute inset-0 z-10 bg-background/35 backdrop-blur-[0.5px] flex items-center justify-center pointer-events-none"
+                >
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card/95 border border-border/80 shadow-md text-xs font-semibold text-foreground">
+                        <RefreshCw class="size-3.5 text-primary animate-spin" />
+                        <span>Memperbarui data tabel...</span>
+                    </div>
+                </div>
+            </Transition>
+
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table
+                    class="w-full text-left text-xs transition-opacity duration-200"
+                    :class="{ 'opacity-40 select-none': isTableLoading }"
+                >
                     <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         <tr>
                             <th class="p-3.5 pl-4 w-12 text-center">#</th>
@@ -402,7 +471,11 @@ const startParentSync = () => {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
-                        <tr v-for="(u, index) in users.data" :key="u.id" class="hover:bg-muted/30 transition-colors">
+                        <tr
+                            v-for="(u, index) in users.data"
+                            :key="u.id"
+                            class="hover:bg-muted/30 transition-colors animate-in fade-in duration-200"
+                        >
                             <!-- Nomor Urut (Menggantikan Badge Inisial) -->
                             <td class="p-3.5 pl-4 text-center">
                                 <span class="font-mono text-xs font-bold text-muted-foreground">
@@ -565,6 +638,9 @@ const startParentSync = () => {
                         <Link
                             v-if="lnk.url"
                             :href="lnk.url"
+                            preserve-state
+                            preserve-scroll
+                            :only="['users', 'filters']"
                             :class="[
                                 'px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer',
                                 lnk.active
