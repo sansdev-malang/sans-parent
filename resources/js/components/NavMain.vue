@@ -79,23 +79,23 @@ const getBadgeClass = (badge: string, isActive: boolean) => {
                             as-child
                             :is-active="isCurrentUrl(item.href)"
                             :tooltip="item.title"
-                            class="rounded-xl h-10 transition-all text-xs font-medium"
+                            class="rounded-xl h-9.5 transition-all text-xs font-medium"
                             :class="[
                                 isCurrentUrl(item.href)
                                     ? 'bg-emerald-500/12 text-emerald-950 dark:text-emerald-200 font-bold border-l-3 border-emerald-500 pl-2 shadow-2xs'
                                     : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
                             ]"
                         >
-                            <Link :href="item.href" @click="handleNavClick" class="flex items-center gap-2.5 w-full">
-                                <div
-                                    class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                            <Link :href="item.href" @click="handleNavClick" class="flex items-center gap-3 w-full px-1">
+                                <component
+                                    :is="item.icon"
+                                    class="w-4 h-4 shrink-0 transition-colors"
                                     :class="[
-                                        item.color || 'bg-primary/10 text-primary',
-                                        isCurrentUrl(item.href) ? 'ring-2 ring-emerald-500/25 shadow-xs' : ''
+                                        isCurrentUrl(item.href)
+                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                            : 'text-muted-foreground group-hover:text-foreground'
                                     ]"
-                                >
-                                    <component :is="item.icon" class="w-3.5 h-3.5" />
-                                </div>
+                                />
                                 <span class="truncate flex-1 group-data-[collapsible=icon]:hidden">{{ item.title }}</span>
                                 <span
                                     v-if="item.badge"
