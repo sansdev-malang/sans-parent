@@ -43,6 +43,7 @@ const user = computed(() => page.props.auth?.user);
 const isSuperAdmin = computed(() => page.props.auth?.isSuperAdmin || user.value?.role === 'super_admin');
 const isAdmin = computed(() => page.props.auth?.isAdmin || ['super_admin', 'admin'].includes(user.value?.role || ''));
 const userUnit = computed(() => page.props.auth?.userUnit || user.value?.unit);
+const activeStudent = computed(() => page.props.auth?.activeStudent);
 
 const navGroups = computed<NavGroup[]>(() => {
     // 1. Jika Super Admin
@@ -229,12 +230,16 @@ const navGroups = computed<NavGroup[]>(() => {
                     icon: FileSpreadsheet,
                     color: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
                 },
-                {
-                    title: 'Tumbuh Kembang (DDTK)',
-                    href: '/growth/ddtk',
-                    icon: HeartPulse,
-                    color: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-                },
+                ...(activeStudent.value?.unit === 'paud'
+                    ? [
+                          {
+                              title: 'Tumbuh Kembang (DDTK)',
+                              href: '/growth/ddtk',
+                              icon: HeartPulse,
+                              color: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+                          },
+                      ]
+                    : []),
                 {
                     title: 'Rapor Digital Resmi',
                     href: '/reports',

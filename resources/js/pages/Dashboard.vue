@@ -77,7 +77,7 @@ type Announcement = {
 type Props = {
     todayAttendance: Attendance;
     todayJournal: Journal;
-    ddtk: Ddtk;
+    ddtk: Ddtk | null;
     recentCbt: CbtScore[];
     announcements: Announcement[];
 };
@@ -103,11 +103,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
             <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-teal-400/15 blur-2xl pointer-events-none"></div>
 
             <div class="relative z-10 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-semibold text-emerald-100 border border-white/15 shadow-xs">
-                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                        SAANS Parent Portal Terpadu
-                    </span>
+                <div class="flex items-center justify-end">
                     <span class="text-[11px] text-emerald-100 font-mono bg-black/25 px-2.5 py-1 rounded-xl border border-white/15 backdrop-blur-xs">
                         T.P. {{ activeStudent?.academic_year || '2024/2025' }}
                     </span>
@@ -115,10 +111,9 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 
                 <div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-xs">
-                        Ahlan wa Sahlan, {{ user?.name }}
+                        Selamat Datang, {{ user?.name }}
                     </h1>
                     <div class="flex flex-wrap items-center gap-2 text-xs text-emerald-100/90 pt-1.5">
-                        <span>Memantau ananda:</span>
                         <span class="font-bold text-white bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/15 backdrop-blur-xs">
                             {{ activeStudent?.name }}
                         </span>
@@ -230,8 +225,8 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
             </Link>
         </div>
 
-        <!-- 3 Quick Metric Cards (Vibrant Status & Accents) -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <!-- Quick Metric Cards (Vibrant Status & Accents - DDTK khusus PAUD) -->
+        <div :class="activeStudent?.unit === 'paud' && ddtk ? 'grid grid-cols-1 sm:grid-cols-3 gap-3.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'">
             <!-- 1. Presensi Hari Ini -->
             <div class="rounded-2xl border border-emerald-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-emerald-500/40 transition-colors">
                 <div class="flex items-center justify-between text-xs text-muted-foreground">
@@ -252,8 +247,8 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 </p>
             </div>
 
-            <!-- 2. Tumbuh Kembang DDTK -->
-            <div class="rounded-2xl border border-cyan-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-cyan-500/40 transition-colors">
+            <!-- 2. Tumbuh Kembang DDTK (Hanya untuk PAUD) -->
+            <div v-if="activeStudent?.unit === 'paud' && ddtk" class="rounded-2xl border border-cyan-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-cyan-500/40 transition-colors">
                 <div class="flex items-center justify-between text-xs text-muted-foreground">
                     <span class="text-[11px] font-semibold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
                         <HeartPulse class="w-3.5 h-3.5 text-cyan-500" />
