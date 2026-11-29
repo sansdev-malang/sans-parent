@@ -231,7 +231,7 @@ const fillDemoAccount = (acc: DemoAccount) => {
                             class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-md shadow-xs transition-colors"
                         >
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 block mb-1.5"></span>
-                            <p class="font-bold text-white text-sm">{{ u.short_name }}</p>
+                            <p class="font-bold text-white text-sm">{{ u.short_name || u.name }}</p>
                             <p class="text-[11px] text-slate-300 truncate">{{ u.level || u.name }}</p>
                         </div>
                     </div>

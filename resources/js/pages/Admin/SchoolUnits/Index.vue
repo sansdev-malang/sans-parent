@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
 import {
     Building2,
     Plus,
@@ -14,6 +15,7 @@ import {
     UserCheck,
     CheckCircle2,
     AlertCircle,
+    Eye,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -97,13 +99,24 @@ const submitUnit = () => {
         form.put(`/admin/school-units/${editingUnit.value.id}`, {
             onSuccess: () => {
                 isModalOpen.value = false;
+                toast.success(`Unit ${form.short_name || form.name} berhasil diperbarui.`);
+            },
+            onError: (err) => {
+                const msg = Object.values(err)[0] as string;
+                toast.error(msg || 'Gagal memperbarui data unit sekolah.');
             },
         });
     } else {
         form.post('/admin/school-units', {
             onSuccess: () => {
                 isModalOpen.value = false;
+                const name = form.short_name || form.name;
                 form.reset();
+                toast.success(`Unit ${name} baru berhasil ditambahkan.`);
+            },
+            onError: (err) => {
+                const msg = Object.values(err)[0] as string;
+                toast.error(msg || 'Gagal menambahkan unit sekolah.');
             },
         });
     }
@@ -111,7 +124,11 @@ const submitUnit = () => {
 
 const deleteUnit = (unit: SchoolUnitItem) => {
     if (confirm(`Apakah Anda yakin ingin menghapus unit ${unit.name}?`)) {
-        router.delete(`/admin/school-units/${unit.id}`, { preserveScroll: true });
+        router.delete(`/admin/school-units/${unit.id}`, {
+            preserveScroll: true,
+            onSuccess: () => toast.success(`Unit ${unit.short_name || unit.name} berhasil dihapus.`),
+            onError: () => toast.error('Gagal menghapus unit sekolah.'),
+        });
     }
 };
 </script>
@@ -229,10 +246,29 @@ const deleteUnit = (unit: SchoolUnitItem) => {
                     <button type="button" @click="isModalOpen = false" class="text-muted-foreground hover:text-foreground text-sm font-bold">✕</button>
                 </div>
 
+                <!-- Pratinjau Tampilan Kartu di Halaman Login -->
+                <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-emerald-400">
+                        <span class="flex items-center gap-1.5">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Pratinjau Kartu Jenjang di Halaman Login:
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-normal">Sesuai tampilan hero login</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white/10 border border-white/15 backdrop-blur-md max-w-xs shadow-xs">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 block mb-1.5"></span>
+                        <p class="font-bold text-white text-sm truncate">{{ form.short_name || form.name || 'Nama Unit' }}</p>
+                        <p class="text-[11px] text-slate-300 truncate">{{ form.level || form.name || 'Jenjang Pendidikan' }}</p>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-relaxed">
+                        Judul kartu diambil dari <strong>Nama Singkat / Label</strong>, dan sub-judul diambil dari <strong>Jenjang</strong>.
+                    </p>
+                </div>
+
                 <form @submit.prevent="submitUnit" class="space-y-3.5 text-xs">
                     <div class="grid grid-cols-2 gap-3">
                         <div class="space-y-1">
-                            <label class="font-bold text-foreground">Slug / Kode Unit</label>
+                            <label class="font-bold text-foreground">Slug / Kode Unit *</label>
                             <input
                                 type="text"
                                 v-model="form.slug"
@@ -241,42 +277,54 @@ const deleteUnit = (unit: SchoolUnitItem) => {
                                 class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none disabled:opacity-50"
                                 required
                             />
+                            <p v-if="form.errors.slug" class="text-[10px] text-red-500 font-medium">{{ form.errors.slug }}</p>
                         </div>
                         <div class="space-y-1">
-                            <label class="font-bold text-foreground">Jenjang</label>
-                            <select
+                            <label class="font-bold text-foreground">Jenjang (Sub-label Kartu Login) *</label>
+                            <input
+                                type="text"
+                                list="level-options"
                                 v-model="form.level"
-                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                            >
-                                <option value="PAUD / TK">PAUD / TK</option>
-                                <option value="SD / MI">SD / MI</option>
-                                <option value="SMP / MTs">SMP / MTs</option>
-                                <option value="SMA / MA">SMA / MA</option>
-                                <option value="TPQ / Pesantren">TPQ / Pesantren</option>
-                            </select>
+                                placeholder="Pilih atau ketik jenjang..."
+                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none"
+                                required
+                            />
+                            <datalist id="level-options">
+                                <option value="PAUD / TK" />
+                                <option value="SD / MI" />
+                                <option value="SMP / MTs" />
+                                <option value="SMA / MA" />
+                                <option value="TPQ / Pesantren" />
+                            </datalist>
+                            <p class="text-[10px] text-muted-foreground">Tampil di baris bawah kartu login</p>
+                            <p v-if="form.errors.level" class="text-[10px] text-red-500 font-medium">{{ form.errors.level }}</p>
                         </div>
                     </div>
 
                     <div class="space-y-1">
-                        <label class="font-bold text-foreground">Nama Resmi Lembaga</label>
-                        <input
-                            type="text"
-                            v-model="form.name"
-                            placeholder="Contoh: Sekolah Dasar Anak Saleh"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                            required
-                        />
-                    </div>
-
-                    <div class="space-y-1">
-                        <label class="font-bold text-foreground">Nama Singkat / Label</label>
+                        <label class="font-bold text-foreground">Nama Singkat (Judul Kartu Login) *</label>
                         <input
                             type="text"
                             v-model="form.short_name"
-                            placeholder="Contoh: SD Anak Saleh"
+                            placeholder="Contoh: PAUD Anak Saleh, SD Anak Saleh, SMP Anak Saleh"
                             class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             required
                         />
+                        <p class="text-[10px] text-muted-foreground">Tampil tebal sebagai judul utama kartu jenjang di halaman login</p>
+                        <p v-if="form.errors.short_name" class="text-[10px] text-red-500 font-medium">{{ form.errors.short_name }}</p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="font-bold text-foreground">Nama Resmi Lembaga *</label>
+                        <input
+                            type="text"
+                            v-model="form.name"
+                            placeholder="Contoh: PAUD Terpadu Anak Saleh, Sekolah Dasar Anak Saleh"
+                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            required
+                        />
+                        <p class="text-[10px] text-muted-foreground">Nama formal instansi untuk kop surat, administrasi, dan dokumen resmi</p>
+                        <p v-if="form.errors.name" class="text-[10px] text-red-500 font-medium">{{ form.errors.name }}</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">

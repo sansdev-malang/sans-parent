@@ -743,11 +743,12 @@ const submitSettings = () => {
                                 <!-- Bottom Mini School Units (Kotak Pill / Badge) -->
                                 <div class="relative z-10 flex items-center gap-1.5 flex-wrap">
                                     <div
-                                        v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
-                                        :key="u.code"
-                                        class="px-2 py-0.5 rounded-md bg-white/10 backdrop-blur-md border border-white/15 text-[9px] font-medium text-slate-200"
+                                        v-for="u in (schoolUnits.length ? schoolUnits : [{ slug: 'paud', short_name: 'PAUD Anak Saleh', level: 'PAUD / TK' }, { slug: 'sd', short_name: 'SD Anak Saleh', level: 'SD / MI' }, { slug: 'smp', short_name: 'SMP Anak Saleh', level: 'SMP / MTs' }])"
+                                        :key="u.slug || u.id"
+                                        class="px-2 py-1 rounded-lg bg-white/10 backdrop-blur-md border border-white/15 text-left shrink-0"
                                     >
-                                        {{ u.name }}
+                                        <div class="text-[9px] font-bold text-white leading-tight">{{ u.short_name || u.name }}</div>
+                                        <div class="text-[8px] text-slate-300 leading-tight">{{ u.level || u.name }}</div>
                                     </div>
                                 </div>
                             </div>
@@ -877,11 +878,12 @@ const submitSettings = () => {
                                     <!-- Badges Units -->
                                     <div class="relative z-10 flex items-center gap-1 pt-1 border-t border-white/15 overflow-x-auto no-scrollbar">
                                         <div
-                                            v-for="u in (schoolUnits.length ? schoolUnits : [{ code: 'paud', name: 'PAUD' }, { code: 'sd', name: 'SD' }, { code: 'smp', name: 'SMP' }])"
-                                            :key="u.code"
-                                            class="px-1.5 py-0.5 rounded bg-white/10 text-[8px] font-medium text-slate-200 shrink-0 border border-white/15"
+                                            v-for="u in (schoolUnits.length ? schoolUnits : [{ slug: 'paud', short_name: 'PAUD Anak Saleh', level: 'PAUD / TK' }, { slug: 'sd', short_name: 'SD Anak Saleh', level: 'SD / MI' }, { slug: 'smp', short_name: 'SMP Anak Saleh', level: 'SMP / MTs' }])"
+                                            :key="u.slug || u.id"
+                                            class="px-1.5 py-0.5 rounded bg-white/10 text-[8px] font-medium text-slate-200 shrink-0 border border-white/15 flex items-center gap-1"
                                         >
-                                            {{ u.name }}
+                                            <span class="font-bold text-white">{{ u.short_name || u.name }}</span>
+                                            <span class="text-slate-300">({{ u.level || u.name }})</span>
                                         </div>
                                     </div>
                                 </div>

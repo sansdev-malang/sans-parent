@@ -87,6 +87,7 @@ class SystemSettingController extends Controller
 
         // 1. Handle Upload Logo & Favicon
         if ($request->hasFile('app_logo')) {
+            $this->deleteOldFile($settings->app_logo);
             $path = $request->file('app_logo')->store('branding', 'public');
             $validated['app_logo'] = Storage::url($path);
         } else {
@@ -94,6 +95,7 @@ class SystemSettingController extends Controller
         }
 
         if ($request->hasFile('login_logo')) {
+            $this->deleteOldFile($settings->login_logo);
             $path = $request->file('login_logo')->store('branding', 'public');
             $validated['login_logo'] = Storage::url($path);
         } else {
@@ -101,6 +103,7 @@ class SystemSettingController extends Controller
         }
 
         if ($request->hasFile('foundation_logo')) {
+            $this->deleteOldFile($settings->foundation_logo);
             $path = $request->file('foundation_logo')->store('branding', 'public');
             $validated['foundation_logo'] = Storage::url($path);
         } else {
@@ -108,6 +111,7 @@ class SystemSettingController extends Controller
         }
 
         if ($request->hasFile('app_favicon')) {
+            $this->deleteOldFile($settings->app_favicon);
             $path = $request->file('app_favicon')->store('branding', 'public');
             $validated['app_favicon'] = Storage::url($path);
         } else {
@@ -116,9 +120,13 @@ class SystemSettingController extends Controller
 
         // 2. Handle Upload / URL Background Gambar Login
         if ($request->hasFile('login_bg_image')) {
+            $this->deleteOldFile($settings->login_bg_image);
             $path = $request->file('login_bg_image')->store('backgrounds', 'public');
             $validated['login_bg_image'] = Storage::url($path);
         } elseif (! empty($validated['login_bg_image_url'])) {
+            if ($validated['login_bg_image_url'] !== $settings->login_bg_image) {
+                $this->deleteOldFile($settings->login_bg_image);
+            }
             $validated['login_bg_image'] = $validated['login_bg_image_url'];
         } else {
             unset($validated['login_bg_image']);
@@ -134,9 +142,13 @@ class SystemSettingController extends Controller
                     'login_bg_video' => "Format berkas .{$extension} tidak didukung. Harap unggah video berformat MP4, WebM, OGG, atau MOV.",
                 ]);
             }
+            $this->deleteOldFile($settings->login_bg_video);
             $path = $videoFile->store('backgrounds', 'public');
             $validated['login_bg_video'] = Storage::url($path);
         } elseif (! empty($validated['login_bg_video_url'])) {
+            if ($validated['login_bg_video_url'] !== $settings->login_bg_video) {
+                $this->deleteOldFile($settings->login_bg_video);
+            }
             $validated['login_bg_video'] = $validated['login_bg_video_url'];
         } else {
             unset($validated['login_bg_video']);
@@ -147,5 +159,27 @@ class SystemSettingController extends Controller
         $settings->update($validated);
 
         return back()->with('success', 'Konfigurasi identitas, data yayasan, dan background login berhasil disimpan.');
+    }
+
+    /**
+     * Hapus berkas lama dari public storage jika berkas tersebut tersimpan secara lokal.
+     */
+    protected function deleteOldFile(?string $fileUrl): void
+    {
+        if (empty($fileUrl)) {
+            return;
+        }
+
+        $storagePrefix = '/storage/';
+        $pos = strpos($fileUrl, $storagePrefix);
+
+        if ($pos !== false) {
+            $relativePath = substr($fileUrl, $pos + strlen($storagePrefix));
+            $relativePath = ltrim($relativePath, '/\\');
+
+            if (! empty($relativePath) && Storage::disk('public')->exists($relativePath)) {
+                Storage::disk('public')->delete($relativePath);
+            }
+        }
     }
 }
