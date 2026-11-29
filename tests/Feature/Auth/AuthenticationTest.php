@@ -116,6 +116,77 @@ test('validation error messages are localized in indonesian', function () {
     ]);
 });
 
+test('parents can authenticate using student NIS and student birth date (dmY)', function () {
+    $student = \App\Models\Student::factory()->create([
+        'nis' => '20269999',
+        'birth_date' => '2016-08-17',
+    ]);
+
+    $parent = User::factory()->create([
+        'role' => 'parent',
+    ]);
+    $parent->students()->attach($student->id, ['relationship' => 'wali', 'is_primary' => true]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => '20269999',
+        'password' => '17082016',
+    ]);
+
+    $this->assertAuthenticatedAs($parent);
+    $response->assertRedirect(route('dashboard', absolute: false));
+    expect($parent->fresh()->active_student_id)->toBe($student->id);
+});
+
+test('logging in with child NIS sets that specific child as active for multi-child parents', function () {
+    $parent = User::factory()->create([
+        'role' => 'parent',
+        'email_verified_at' => now(),
+    ]);
+
+    $child1 = \App\Models\Student::factory()->create([
+        'nis' => 'NIS001',
+        'birth_date' => '2015-01-01',
+    ]);
+    $child2 = \App\Models\Student::factory()->create([
+        'nis' => 'NIS002',
+        'birth_date' => '2018-05-20',
+    ]);
+
+    $parent->students()->attach($child1->id, ['relationship' => 'wali', 'is_primary' => false]);
+    $parent->students()->attach($child2->id, ['relationship' => 'wali', 'is_primary' => false]);
+
+    // Login with child2 NIS & birth date (20052018)
+    $response = $this->post(route('login.store'), [
+        'email' => 'NIS002',
+        'password' => '20052018',
+    ]);
+
+    $this->assertAuthenticatedAs($parent);
+    expect($parent->fresh()->active_student_id)->toBe($child2->id);
+});
+
+test('logging in with NIS auto creates parent account on the fly if not exists', function () {
+    $student = \App\Models\Student::factory()->create([
+        'nis' => 'NIS_NEW',
+        'name' => 'Fulan bin Fulan',
+        'parent_name' => 'Bapak Fulan',
+        'birth_date' => '2017-12-25',
+    ]);
+
+    expect($student->parents()->count())->toBe(0);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'NIS_NEW',
+        'password' => '25122017',
+    ]);
+
+    $this->assertAuthenticated();
+    $authUser = auth()->user();
+    expect($authUser->role)->toBe('parent')
+        ->and($student->fresh()->parents()->count())->toBe(1)
+        ->and($authUser->active_student_id)->toBe($student->id);
+});
+
 test('invalid credentials error message is in indonesian', function () {
     $response = $this->post(route('login.store'), [
         'email' => 'unknown@example.com',

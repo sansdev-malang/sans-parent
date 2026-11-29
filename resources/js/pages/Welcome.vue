@@ -103,37 +103,37 @@ const demoAccounts: DemoAccount[] = [
         name: "Ahmad Rifa'i Arifin, ST., MM",
         badge: 'Multi-Anak (3 Unit)',
         badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
-        login: '081381477942',
-        phone: '081381477942',
-        studentInfo: '3 Anak: PAUD (TPA 1), SD (3B), SMP (7 Samudra)',
-        password: 'anak-saleh-2026',
+        login: '1966',
+        phone: 'NIS: 1966',
+        studentInfo: '3 Anak: SD (1966), SMP (26875009), PAUD (26873005)',
+        password: '04122017',
     },
     {
-        name: 'Elkana Ishak Zakharias',
+        name: 'Zidna Ilma Al-Hasanah',
         badge: 'PAUD',
         badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
-        login: '081333109205',
-        phone: '081333109205',
-        studentInfo: 'Anak: Angkasa Ranu Aydin (KB A1)',
-        password: 'anak-saleh-2026',
+        login: '20230109',
+        phone: 'NIS: 20230109',
+        studentInfo: 'Ananda: Zidna Ilma (TK B2 Lebah Ceria)',
+        password: '03112019',
     },
     {
-        name: 'Fahmi Efendi Yusuf',
+        name: 'Anisa Nur Fadilah',
         badge: 'SD',
         badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
-        login: 'fahmiefendiy@gmail.com',
-        phone: '085784005656',
-        studentInfo: 'Anak: AHMAD RISKI BAIHAQI (1A Berlian)',
-        password: 'anak-saleh-2026',
+        login: '20210401',
+        phone: 'NIS: 20210401',
+        studentInfo: 'Ananda: Anisa Nur Fadilah (4A Umar bin Khattab)',
+        password: '12052015',
     },
     {
-        name: 'Ns. Anjar Satria Wibawa, S.Kep.',
+        name: 'Muhammad Farhan Al-Ghifari',
         badge: 'SMP',
         badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
-        login: 'anjars.wibawa@gmail.com',
-        phone: '089669581275',
-        studentInfo: 'Anak: ABIDA AL ADIBA ANJANI (7 Samudra)',
-        password: 'anak-saleh-2026',
+        login: '20240715',
+        phone: 'NIS: 20240715',
+        studentInfo: 'Ananda: M. Farhan Al-Ghifari (7 Bilal bin Rabah)',
+        password: '20082012',
     },
 ];
 
@@ -358,13 +358,13 @@ const fillDemoAccount = (acc: DemoAccount) => {
                     </p>
                 </div>
 
-                <!-- Formulir Login Modern (Email atau Nomor HP / WA) -->
+                <!-- Formulir Login Cerdas (NIS/NISN + Tanggal Lahir Siswa, atau Email/Password Admin) -->
                 <form @submit.prevent="submit" class="space-y-4">
-                    <!-- Email / No HP Input -->
+                    <!-- NIS / NISN / Email Input -->
                     <div class="space-y-1.5">
                         <Label for="email" class="text-xs font-bold text-foreground flex items-center justify-between">
-                            <span>Email atau No. Handphone / WhatsApp</span>
-                            <span class="text-[10px] font-normal text-muted-foreground">Email / 08xxx / 62xxx</span>
+                            <span>NIS / NISN Siswa (atau Email Admin)</span>
+                            <span class="text-[10px] font-normal text-muted-foreground">NIS / NISN / No. HP / Email</span>
                         </Label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground/70">
@@ -376,21 +376,23 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 v-model="form.email"
                                 required
                                 autofocus
-                                placeholder="nama@email.com atau 081234567890"
+                                placeholder="Masukkan NIS atau NISN ananda (contoh: 1966)"
                                 class="h-12 pl-10 pr-4 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
                             />
                         </div>
                         <p class="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
                             <CheckCircle2 class="size-3 text-emerald-500 shrink-0" />
-                            <span>Bisa login dengan alamat email atau nomor WhatsApp aktif.</span>
+                            <span>Wali murid cukup memasukkan NIS atau NISN ananda.</span>
                         </p>
                         <InputError :message="form.errors.email" />
                     </div>
 
-                    <!-- Password Input with Show/Hide Toggle -->
+                    <!-- Password Input with Show/Hide Toggle (Tanggal Lahir DDMMYYYY) -->
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <Label for="password" class="text-xs font-bold text-foreground">Kata Sandi</Label>
+                            <Label for="password" class="text-xs font-bold text-foreground">
+                                Kata Sandi (Tanggal Lahir Anak)
+                            </Label>
                             <Link
                                 href="/forgot-password"
                                 class="text-xs font-semibold text-primary hover:underline transition-colors"
@@ -407,7 +409,7 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 :type="showPassword ? 'text' : 'password'"
                                 v-model="form.password"
                                 required
-                                placeholder="Masukkan kata sandi..."
+                                placeholder="Format: DDMMYYYY (contoh: 04122017)"
                                 class="h-12 pl-10 pr-11 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
                             />
                             <button
@@ -421,6 +423,10 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 <Eye v-else class="size-4" />
                             </button>
                         </div>
+                        <p class="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
+                            <Sparkles class="size-3 text-emerald-500 shrink-0" />
+                            <span>Password default: tanggal lahir anak 8 digit angka tanpa spasi.</span>
+                        </p>
                         <InputError :message="form.errors.password" />
                     </div>
 
@@ -489,7 +495,7 @@ const fillDemoAccount = (acc: DemoAccount) => {
                             </div>
 
                             <div class="flex items-center justify-between text-[10px] text-muted-foreground font-mono pt-1 border-t border-border/50">
-                                <span class="truncate max-w-[150px]">{{ acc.login }}</span>
+                                <span class="truncate max-w-[160px]">NIS: {{ acc.login }} &bull; Sandi: {{ acc.password }}</span>
                                 <span class="text-[9px] font-bold text-primary group-hover:translate-x-0.5 transition-transform shrink-0">
                                     Pilih →
                                 </span>

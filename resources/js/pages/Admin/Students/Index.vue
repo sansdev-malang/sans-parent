@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
 import {
     Users,
     Search,
+    X,
     Eye,
     ShieldCheck,
     Lock,
@@ -13,6 +15,12 @@ import {
     CheckCircle2,
     AlertCircle,
     RefreshCw,
+    UserPlus,
+    KeyRound,
+    Phone,
+    Calendar,
+    Filter,
+    Sparkles,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -21,10 +29,22 @@ interface StudentRow {
     nis: string;
     nisn: string;
     name: string;
+    nickname?: string | null;
     gender: string;
     classroom: string;
     unit: string;
     unit_label: string;
+    birth_date: string;
+    birth_date_raw: string;
+    parent_name: string;
+    parent_phone: string;
+    has_account: boolean;
+    parent_user?: {
+        id: number;
+        name: string;
+        email: string;
+        phone?: string | null;
+    } | null;
 }
 
 interface UnitOption {
@@ -37,8 +57,13 @@ interface Props {
     userUnit?: string | null;
     selectedUnit: string;
     availableUnits: UnitOption[];
+    classroomsByUnit: Record<string, string[]>;
     students: StudentRow[];
-    totalStudents: number;
+    stats: {
+        total: number;
+        with_account: number;
+        without_account: number;
+    };
     pagination?: {
         current_page: number;
         last_page: number;
@@ -50,6 +75,10 @@ interface Props {
     } | null;
     filters: {
         search?: string | null;
+        unit?: string | null;
+        classroom?: string | null;
+        account_status?: string | null;
+        per_page?: number | null;
     };
 }
 
@@ -59,13 +88,32 @@ defineOptions({
     layout: {
         breadcrumbs: [
             { title: 'Admin Panel', href: '/admin/settings' },
-            { title: 'Monitoring Siswa & Wali', href: '/admin/students' },
+            { title: 'Data Siswa & Akun Wali', href: '/admin/students' },
         ],
     },
 });
 
 const search = ref(props.filters.search || '');
+const currentUnit = ref(props.filters.unit || props.selectedUnit || 'all');
+const currentClassroom = ref(props.filters.classroom || 'all');
+const accountStatus = ref(props.filters.account_status || 'all');
+const perPage = ref(props.filters.per_page || 20);
+
 const isTableLoading = ref(false);
+const processingId = ref<number | null>(null);
+const isBulkProcessing = ref(false);
+
+// Daftar pilihan rombel bertingkat sesuai unit yang dipilih
+const availableClassrooms = computed(() => {
+    if (currentUnit.value === 'all') {
+        const allSet = new Set<string>();
+        Object.values(props.classroomsByUnit || {}).forEach((arr) => {
+            arr.forEach((c) => allSet.add(c));
+        });
+        return Array.from(allSet);
+    }
+    return props.classroomsByUnit?.[currentUnit.value] || [];
+});
 
 let unregisterStart: (() => void) | null = null;
 let unregisterFinish: (() => void) | null = null;
@@ -88,6 +136,8 @@ onMounted(() => {
 
     unregisterFinish = router.on('finish', () => {
         isTableLoading.value = false;
+        processingId.value = null;
+        isBulkProcessing.value = false;
     });
 });
 
@@ -96,19 +146,104 @@ onUnmounted(() => {
     if (unregisterFinish) unregisterFinish();
 });
 
-const onSearch = () => {
+const applyFilters = () => {
     isTableLoading.value = true;
     router.get(
         '/admin/students',
-        { unit: props.selectedUnit, search: search.value },
+        {
+            unit: currentUnit.value,
+            classroom: currentClassroom.value !== 'all' ? currentClassroom.value : undefined,
+            search: search.value ? search.value : undefined,
+            account_status: accountStatus.value !== 'all' ? accountStatus.value : undefined,
+            per_page: perPage.value,
+        },
         { preserveState: true, preserveScroll: true },
     );
 };
 
-const selectUnit = (unit: string) => {
-    if (!props.isSuperAdmin && props.userUnit !== unit) return;
-    isTableLoading.value = true;
-    router.get('/admin/students', { unit, search: search.value }, { preserveState: false, preserveScroll: true });
+// Reset pilihan rombel saat unit berubah
+const onUnitChange = () => {
+    currentClassroom.value = 'all';
+    applyFilters();
+};
+
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+const onSearchInput = () => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        applyFilters();
+    }, 350);
+};
+
+const clearSearch = () => {
+    search.value = '';
+    applyFilters();
+};
+
+// Buat akun wali murid per siswa
+const createAccount = (st: StudentRow) => {
+    processingId.value = st.id;
+    router.post(
+        `/admin/students/${st.id}/create-account`,
+        {},
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(`Akun wali untuk ananda ${st.name} berhasil dibuat! Kredensial masuk: NIS ${st.nis} dan kata sandi tanggal lahir (${st.birth_date_raw}).`);
+            },
+            onError: (err) => {
+                const msg = Object.values(err)[0] as string;
+                toast.error(msg || 'Gagal membuat akun wali murid.');
+            },
+        },
+    );
+};
+
+// Reset password wali murid ke tanggal lahir
+const resetPassword = (st: StudentRow) => {
+    if (confirm(`Reset kata sandi akun wali untuk ${st.name} ke tanggal lahir (${st.birth_date_raw})?`)) {
+        processingId.value = st.id;
+        router.post(
+            `/admin/students/${st.id}/reset-password`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(`Kata sandi akun wali ananda ${st.name} berhasil direset ke tanggal lahir (${st.birth_date_raw}).`);
+                },
+                onError: (err) => {
+                    const msg = Object.values(err)[0] as string;
+                    toast.error(msg || 'Gagal mereset kata sandi.');
+                },
+            },
+        );
+    }
+};
+
+// Buat akun wali massal
+const createBulkAccounts = () => {
+    const scopeName = currentUnit.value === 'all' ? 'seluruh unit' : `unit ${currentUnit.value.toUpperCase()}`;
+    const classInfo = currentClassroom.value !== 'all' ? ` rombel ${currentClassroom.value}` : '';
+    if (confirm(`Buat akun wali murid secara massal untuk semua siswa yang belum memiliki akun pada ${scopeName}${classInfo}?`)) {
+        isBulkProcessing.value = true;
+        router.post(
+            '/admin/students/bulk-create-accounts',
+            {
+                unit: currentUnit.value,
+                classroom: currentClassroom.value !== 'all' ? currentClassroom.value : undefined,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Pembuatan akun wali massal berhasil diproses.');
+                },
+                onError: (err) => {
+                    const msg = Object.values(err)[0] as string;
+                    toast.error(msg || 'Gagal memproses pembuatan akun massal.');
+                },
+            },
+        );
+    }
 };
 
 const previewAsStudent = (st: StudentRow) => {
@@ -120,84 +255,136 @@ const previewAsStudent = (st: StudentRow) => {
 </script>
 
 <template>
-    <Head title="Monitoring Siswa & Wali Murid - Panel Admin" />
+    <Head title="Data Siswa & Manajemen Akun Wali - Panel Admin" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
-        <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
+    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
+        <!-- Header & Stats Cards -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                         <Users class="size-5" />
                     </div>
                     <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                        Monitoring Siswa & Akses Portal Wali
+                        Data Siswa & Manajemen Akun Wali
                     </h1>
                 </div>
                 <p class="text-xs sm:text-sm text-muted-foreground">
-                    Lihat data siswa riil dari masing-masing unit dan lakukan pratinjau langsung ke tampilan portal orang tua.
+                    Pantau siswa yang belum punya akun, buat akun wali instan (login NIS & tanggal lahir), dan pratinjau portal.
                 </p>
             </div>
 
-            <!-- Role Badge -->
-            <div class="shrink-0">
-                <div
-                    v-if="isSuperAdmin"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 text-xs font-bold"
-                >
-                    <ShieldCheck class="size-4" />
-                    Super Admin: Akses Semua Unit
+            <!-- Header Quick Stats & Action -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-card border border-border/80 shadow-2xs text-xs">
+                    <span class="text-muted-foreground">Total Siswa:</span>
+                    <strong class="font-bold text-foreground">{{ stats.total }}</strong>
+                    <span class="text-border">|</span>
+                    <span class="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                        <CheckCircle2 class="size-3" />
+                        {{ stats.with_account }} Akun
+                    </span>
+                    <span class="text-border">|</span>
+                    <span class="inline-flex items-center gap-1 text-amber-600 font-bold">
+                        <AlertCircle class="size-3" />
+                        {{ stats.without_account }} Belum
+                    </span>
                 </div>
-                <div
-                    v-else
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-xs font-bold"
+
+                <Button
+                    type="button"
+                    @click="createBulkAccounts"
+                    :disabled="isBulkProcessing || stats.without_account === 0"
+                    class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
-                    <Lock class="size-3.5" />
-                    Admin Unit: {{ (userUnit || '').toUpperCase() }}
-                </div>
+                    <UserPlus class="size-3.5" />
+                    <span>{{ isBulkProcessing ? 'Memproses...' : 'Buat Akun Massal' }}</span>
+                </Button>
             </div>
         </div>
 
-        <!-- Pemilih Unit (Khusus Super Admin) -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-muted-foreground mr-1">Unit:</span>
+        <!-- Filter Bar Terintegrasi (1 Baris Modern Sesuai Permintaan) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 bg-card p-3 rounded-2xl border border-border/80 shadow-2xs items-center">
+            <!-- 1. Live Search dengan Ikon X -->
+            <div class="lg:col-span-4 relative">
+                <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                    type="text"
+                    v-model="search"
+                    @input="onSearchInput"
+                    placeholder="Cari nama siswa, NIS, atau nama orang tua..."
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background pl-8 pr-8 text-xs focus:ring-1 focus:ring-ring focus:outline-none placeholder:text-muted-foreground/70"
+                />
                 <button
-                    v-for="u in availableUnits"
-                    :key="u.value"
+                    v-if="search"
                     type="button"
-                    @click="selectUnit(u.value)"
-                    :class="[
-                        'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
-                        selectedUnit === u.value
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'bg-muted/60 hover:bg-muted text-muted-foreground'
-                    ]"
+                    @click="clearSearch"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs p-0.5 cursor-pointer"
                 >
-                    {{ u.label }}
+                    <X class="size-3.5" />
                 </button>
             </div>
 
-            <!-- Pencarian Siswa -->
-            <form @submit.prevent="onSearch" class="flex items-center gap-2 w-full sm:w-72">
-                <div class="relative w-full">
-                    <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                        type="text"
-                        v-model="search"
-                        placeholder="Cari nama atau NIS siswa..."
-                        class="w-full h-9 rounded-xl border border-border/80 bg-background pl-8 pr-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
-                    />
-                </div>
-                <Button type="submit" variant="secondary" size="sm" class="h-9 rounded-xl px-3 text-xs font-bold">
-                    Cari
-                </Button>
-            </form>
+            <!-- 2. Filter Unit Sekolah -->
+            <div class="lg:col-span-2">
+                <select
+                    v-model="currentUnit"
+                    @change="onUnitChange"
+                    :disabled="!isSuperAdmin"
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-60"
+                >
+                    <option v-for="u in availableUnits" :key="u.value" :value="u.value">
+                        {{ u.label }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- 3. Filter Rombel / Kelas Bertingkat -->
+            <div class="lg:col-span-2">
+                <select
+                    v-model="currentClassroom"
+                    @change="applyFilters"
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                >
+                    <option value="all">Semua Rombel</option>
+                    <option v-for="cls in availableClassrooms" :key="cls" :value="cls">
+                        {{ cls }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- 4. Filter Status Akun Wali -->
+            <div class="lg:col-span-2">
+                <select
+                    v-model="accountStatus"
+                    @change="applyFilters"
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                >
+                    <option value="all">Semua Status Akun</option>
+                    <option value="registered">Sudah Punya Akun</option>
+                    <option value="unregistered">Belum Punya Akun</option>
+                </select>
+            </div>
+
+            <!-- 5. Jumlah Baris per Halaman -->
+            <div class="lg:col-span-2 flex items-center justify-end gap-2">
+                <span class="text-[11px] text-muted-foreground shrink-0 font-medium">Baris:</span>
+                <select
+                    v-model="perPage"
+                    @change="applyFilters"
+                    class="w-full max-w-[80px] h-9 rounded-xl border border-border/80 bg-background px-2.5 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                >
+                    <option :value="10">10</option>
+                    <option :value="20">20</option>
+                    <option :value="50">50</option>
+                    <option :value="100">100</option>
+                </select>
+            </div>
         </div>
 
-        <!-- Tabel Siswa -->
+        <!-- Tabel Data Siswa & Akun Wali -->
         <div class="relative rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
-            <!-- Indikator Animasi Loading Bar di Bagian Atas Tabel -->
+            <!-- Indikator Animasi Halus Saat Filter / Loading di Dalam Tabel Saja -->
             <div
                 v-if="isTableLoading"
                 class="absolute top-0 inset-x-0 h-0.5 z-20 bg-primary/20 overflow-hidden"
@@ -205,66 +392,81 @@ const previewAsStudent = (st: StudentRow) => {
                 <div class="h-full bg-primary animate-pulse w-full"></div>
             </div>
 
-            <!-- Loading Overlay Elegan saat Memfilter/Mencari Data -->
             <Transition
-                enter-active-class="transition-opacity duration-200 ease-out"
+                enter-active-class="transition-opacity duration-150 ease-out"
                 enter-from-class="opacity-0"
                 enter-to-class="opacity-100"
-                leave-active-class="transition-opacity duration-150 ease-in"
+                leave-active-class="transition-opacity duration-100 ease-in"
                 leave-from-class="opacity-100"
                 leave-to-class="opacity-0"
             >
                 <div
                     v-if="isTableLoading"
-                    class="absolute inset-0 z-10 bg-background/35 backdrop-blur-[0.5px] flex items-center justify-center pointer-events-none"
+                    class="absolute inset-0 z-10 bg-background/30 backdrop-blur-[0.5px] flex items-center justify-center pointer-events-none"
                 >
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card/95 border border-border/80 shadow-md text-xs font-semibold text-foreground">
-                        <RefreshCw class="size-3.5 text-primary animate-spin" />
-                        <span>Memperbarui data tabel...</span>
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border shadow-md text-xs font-semibold text-foreground">
+                        <RefreshCw class="size-3 text-primary animate-spin" />
+                        <span>Memperbarui data...</span>
                     </div>
                 </div>
             </Transition>
 
             <div class="overflow-x-auto">
                 <table
-                    class="w-full text-left text-xs transition-opacity duration-200"
+                    class="w-full text-left text-xs transition-opacity duration-150"
                     :class="{ 'opacity-40 select-none': isTableLoading }"
                 >
                     <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         <tr>
-                            <th class="p-3.5 pl-4">NIS / NISN</th>
-                            <th class="p-3.5">Nama Siswa</th>
-                            <th class="p-3.5">Rombel / Kelas</th>
-                            <th class="p-3.5">Unit Lembaga</th>
-                            <th class="p-3.5 pr-4 text-right">Aksi Pratinjau</th>
+                            <th class="p-3.5 pl-4 text-center w-12">No</th>
+                            <th class="p-3.5">Identitas Siswa & Tgl Lahir</th>
+                            <th class="p-3.5">Unit & Rombel</th>
+                            <th class="p-3.5">Data Orang Tua</th>
+                            <th class="p-3.5">Status Akun Wali</th>
+                            <th class="p-3.5 pr-4 text-right">Aksi Akun & Portal</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
                         <tr
-                            v-for="st in students"
+                            v-for="(st, index) in students"
                             :key="st.id"
-                            class="hover:bg-muted/30 transition-colors animate-in fade-in duration-200"
+                            class="hover:bg-muted/30 transition-colors animate-in fade-in duration-150"
                         >
-                            <td class="p-3.5 pl-4">
-                                <div class="font-bold text-foreground">{{ st.nis }}</div>
-                                <div class="text-[10px] text-muted-foreground">{{ st.nisn || '-' }}</div>
+                            <!-- No. Urut -->
+                            <td class="p-3.5 pl-4 text-center font-bold text-muted-foreground">
+                                {{ (pagination ? (pagination.current_page - 1) * pagination.per_page : 0) + index + 1 }}
                             </td>
+
+                            <!-- Identitas Siswa -->
                             <td class="p-3.5">
-                                <div class="font-semibold text-foreground flex items-center gap-1.5">
+                                <div class="font-bold text-foreground text-sm flex items-center gap-1.5">
                                     <span>{{ st.name }}</span>
-                                    <span :class="['text-[9px] px-1.5 py-0.2 rounded font-bold', st.gender === 'P' ? 'bg-pink-500/10 text-pink-600' : 'bg-blue-500/10 text-blue-600']">
+                                    <span
+                                        :class="[
+                                            'text-[9px] px-1.5 py-0.2 rounded font-extrabold',
+                                            st.gender === 'P' ? 'bg-pink-500/10 text-pink-600' : 'bg-blue-500/10 text-blue-600'
+                                        ]"
+                                    >
                                         {{ st.gender }}
                                     </span>
                                 </div>
+                                <div class="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                                    <span>NIS: <strong class="text-foreground">{{ st.nis }}</strong></span>
+                                    <span v-if="st.nisn && st.nisn !== '-'">NISN: <strong>{{ st.nisn }}</strong></span>
+                                </div>
+                                <div class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 mt-0.5">
+                                    <Calendar class="size-3 shrink-0" />
+                                    <span>Tgl Lahir: <strong>{{ st.birth_date }}</strong> (Sandi: <code class="px-1 py-0.2 rounded bg-muted font-mono font-bold">{{ st.birth_date_raw }}</code>)</span>
+                                </div>
                             </td>
-                            <td class="p-3.5 font-medium text-foreground">
-                                {{ st.classroom }}
-                            </td>
+
+                            <!-- Unit & Rombel -->
                             <td class="p-3.5">
+                                <div class="font-semibold text-foreground">{{ st.classroom }}</div>
                                 <span
                                     :class="[
-                                        'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold',
-                                        st.unit === 'paud' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' :
+                                        'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold mt-1',
+                                        st.unit === 'paud' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' :
                                         st.unit === 'smp' ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400' :
                                         'bg-blue-500/10 text-blue-700 dark:text-blue-400'
                                     ]"
@@ -272,33 +474,103 @@ const previewAsStudent = (st: StudentRow) => {
                                     {{ st.unit_label }}
                                 </span>
                             </td>
+
+                            <!-- Data Orang Tua -->
+                            <td class="p-3.5">
+                                <div class="font-medium text-foreground">{{ st.parent_name }}</div>
+                                <div class="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <Phone class="size-3 shrink-0" />
+                                    <span>{{ st.parent_phone }}</span>
+                                </div>
+                            </td>
+
+                            <!-- Status Akun Wali -->
+                            <td class="p-3.5">
+                                <div v-if="st.has_account" class="space-y-1">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                                        <CheckCircle2 class="size-3" />
+                                        Akun Aktif
+                                    </span>
+                                    <div class="text-[10px] text-muted-foreground truncate max-w-[170px]" :title="st.parent_user?.name">
+                                        {{ st.parent_user?.name }}
+                                    </div>
+                                    <div class="text-[9px] text-muted-foreground/80 font-mono truncate max-w-[170px]">
+                                        Login: {{ st.nis }} / {{ st.parent_user?.email }}
+                                    </div>
+                                </div>
+                                <div v-else>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                                        <AlertCircle class="size-3" />
+                                        Belum Ada Akun
+                                    </span>
+                                    <p class="text-[10px] text-muted-foreground mt-0.5">Klik tombol buat akun di samping</p>
+                                </div>
+                            </td>
+
+                            <!-- Aksi Akun & Portal -->
                             <td class="p-3.5 pr-4 text-right">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    @click="previewAsStudent(st)"
-                                    class="h-8 rounded-xl text-[11px] font-bold flex items-center gap-1.5 ml-auto border-primary/30 text-primary hover:bg-primary/10 cursor-pointer"
-                                >
-                                    <Eye class="size-3" />
-                                    <span>Pratinjau Portal Wali</span>
-                                </Button>
+                                <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                                    <!-- Tombol Buat Akun jika belum ada -->
+                                    <Button
+                                        v-if="!st.has_account"
+                                        type="button"
+                                        size="sm"
+                                        @click="createAccount(st)"
+                                        :disabled="processingId === st.id"
+                                        class="h-8 rounded-xl text-[11px] font-bold bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-1 shadow-2xs cursor-pointer"
+                                    >
+                                        <UserPlus class="size-3" />
+                                        <span>{{ processingId === st.id ? 'Membuat...' : 'Buat Akun Wali' }}</span>
+                                    </Button>
+
+                                    <!-- Tombol Reset Password jika sudah ada -->
+                                    <Button
+                                        v-else
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        @click="resetPassword(st)"
+                                        :disabled="processingId === st.id"
+                                        title="Kembalikan kata sandi ke tanggal lahir anak"
+                                        class="h-8 rounded-xl text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                                    >
+                                        <KeyRound class="size-3" />
+                                        <span>Reset Sandi</span>
+                                    </Button>
+
+                                    <!-- Tombol Pratinjau Portal -->
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        @click="previewAsStudent(st)"
+                                        title="Pratinjau langsung isi portal orang tua"
+                                        class="h-8 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <Eye class="size-3" />
+                                        <span>Portal</span>
+                                    </Button>
+                                </div>
                             </td>
                         </tr>
 
                         <tr v-if="students.length === 0">
-                            <td colspan="5" class="p-8 text-center text-muted-foreground font-semibold">
-                                Tidak ada data siswa ditemukan untuk unit {{ selectedUnit.toUpperCase() }}.
+                            <td colspan="6" class="p-10 text-center text-muted-foreground space-y-2">
+                                <p class="text-sm font-bold">Tidak ada data siswa ditemukan</p>
+                                <p class="text-xs">Coba sesuaikan kata kunci pencarian atau ganti filter unit dan rombel.</p>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+
+            <!-- Footer Pagination -->
             <div class="p-3.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
-                    <span>Menampilkan data siswa riil dari koneksi database <strong>{{ selectedUnit.toUpperCase() }}</strong></span>
-                    <span v-if="pagination?.from" class="text-foreground font-semibold">({{ pagination.from }} - {{ pagination.to }} dari {{ totalStudents }})</span>
-                    <span v-else>Total: {{ totalStudents }} Siswa</span>
+                    <span v-if="pagination?.from" class="text-foreground font-semibold">
+                        Menampilkan {{ pagination.from }} - {{ pagination.to }} dari total {{ pagination.total }} siswa
+                    </span>
+                    <span v-else>Total: {{ stats.total }} Siswa</span>
                 </div>
 
                 <!-- Pagination Links -->

@@ -104,7 +104,7 @@ const navGroups = computed<NavGroup[]>(() => {
                         color: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
                     },
                     {
-                        title: 'Monitoring Siswa & Wali',
+                        title: 'Data Siswa & Akun Wali',
                         href: '/admin/students',
                         icon: School,
                         color: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',

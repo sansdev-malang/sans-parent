@@ -73,8 +73,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
-    // 6. Monitoring Siswa & Live Preview (Super Admin & Admin Unit)
+    // 6. Monitoring Siswa, Manajemen Akun Wali & Live Preview (Super Admin & Admin Unit)
     Route::get('students', [AdminStudentMonitoringController::class, 'index'])->name('students');
+    Route::post('students/{student}/create-account', [AdminStudentMonitoringController::class, 'createParentAccount'])->name('students.create-account');
+    Route::post('students/{student}/reset-password', [AdminStudentMonitoringController::class, 'resetParentPassword'])->name('students.reset-password');
+    Route::post('students/bulk-create-accounts', [AdminStudentMonitoringController::class, 'createBulkParentAccounts'])->name('students.bulk-create-accounts');
     Route::post('students/{unit}/{nis}/preview', [AdminStudentMonitoringController::class, 'previewAsStudent'])->name('students.preview');
 });
 
