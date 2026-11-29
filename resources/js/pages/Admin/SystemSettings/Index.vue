@@ -25,8 +25,12 @@ import {
     Smartphone,
     Monitor,
     UserCheck,
+    AlertCircle,
+    RefreshCw,
+    X,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { toast } from 'vue-sonner';
 
 interface SystemSettingsData {
     id: number;
@@ -207,17 +211,54 @@ const onAppFaviconChange = (e: Event) => {
 const onBgImageChange = (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (file) {
+        // Validasi ukuran berkas di browser (maks 10 MB)
+        const maxBytes = 10 * 1024 * 1024;
+        if (file.size > maxBytes) {
+            toast.error(`Ukuran gambar (${(file.size / (1024 * 1024)).toFixed(1)} MB) melebihi batas maksimal 10 MB. Silakan gunakan gambar yang lebih ringkas.`);
+            (e.target as HTMLInputElement).value = '';
+            return;
+        }
+
         form.login_bg_image = file;
         bgImagePreview.value = URL.createObjectURL(file);
+        toast.info(`Gambar "${file.name}" siap diunggah. Klik tombol simpan untuk menerapkan.`);
     }
+};
+
+const clearBgImageFile = () => {
+    form.login_bg_image = null;
+    bgImagePreview.value = props.settings.login_bg_image || null;
 };
 
 const onBgVideoChange = (e: Event) => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (file) {
+        // Validasi ukuran berkas di browser (maks 50 MB)
+        const maxBytes = 50 * 1024 * 1024;
+        if (file.size > maxBytes) {
+            toast.error(`Ukuran video (${(file.size / (1024 * 1024)).toFixed(1)} MB) melebihi batas maksimal 50 MB. Silakan kompres berkas video terlebih dahulu.`);
+            (e.target as HTMLInputElement).value = '';
+            return;
+        }
+
+        // Validasi ekstensi berkas
+        const allowedExts = ['mp4', 'webm', 'ogg', 'mov'];
+        const ext = file.name.split('.').pop()?.toLowerCase();
+        if (!ext || !allowedExts.includes(ext)) {
+            toast.error(`Format berkas .${ext} tidak didukung. Harap pilih video berekstensi MP4, WebM, OGG, atau MOV.`);
+            (e.target as HTMLInputElement).value = '';
+            return;
+        }
+
         form.login_bg_video = file;
         bgVideoPreview.value = URL.createObjectURL(file);
+        toast.info(`Berkas "${file.name}" siap diunggah (${(file.size / (1024 * 1024)).toFixed(1)} MB). Klik "Simpan Semua Pengaturan" di bagian bawah untuk menyimpan.`);
     }
+};
+
+const clearBgVideoFile = () => {
+    form.login_bg_video = null;
+    bgVideoPreview.value = props.settings.login_bg_video || null;
 };
 
 const activeBgMediaUrl = computed(() => {
@@ -234,6 +275,17 @@ const submitSettings = () => {
     form.post('/admin/system-settings', {
         preserveScroll: true,
         forceFormData: true,
+        onSuccess: () => {
+            toast.success('Pengaturan identitas, background login, dan data yayasan berhasil disimpan!');
+        },
+        onError: (errors) => {
+            const errorMsgs = Object.values(errors);
+            if (errorMsgs.length > 0) {
+                toast.error(`Gagal menyimpan: ${errorMsgs[0]}`);
+            } else {
+                toast.error('Terjadi kesalahan saat menyimpan formulir. Mohon periksa kembali input Anda.');
+            }
+        },
     });
 };
 </script>
@@ -258,9 +310,33 @@ const submitSettings = () => {
                 </p>
             </div>
 
-            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 text-xs font-bold shrink-0">
-                <ShieldCheck class="size-4" />
-                Khusus Super Admin Yayasan
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 text-xs font-bold">
+                    <ShieldCheck class="size-4" />
+                    Khusus Super Admin
+                </div>
+
+                <Button
+                    type="button"
+                    @click="submitSettings"
+                    :disabled="form.processing"
+                    class="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer"
+                >
+                    <RefreshCw v-if="form.processing" class="size-3.5 animate-spin" />
+                    <Save v-else class="size-3.5" />
+                    <span>{{ form.processing ? (form.progress ? `Mengunggah (${form.progress.percentage}%)...` : 'Menyimpan...') : 'Simpan Perubahan' }}</span>
+                </Button>
+            </div>
+        </div>
+
+        <!-- Banner Peringatan jika Terjadi Error Validasi -->
+        <div v-if="Object.keys(form.errors).length > 0" class="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
+            <AlertCircle class="size-4 shrink-0 mt-0.5" />
+            <div class="space-y-1">
+                <div class="font-bold">Gagal Menyimpan Perubahan:</div>
+                <ul class="list-disc list-inside space-y-0.5 text-[11px]">
+                    <li v-for="(err, key) in form.errors" :key="key">{{ err }}</li>
+                </ul>
             </div>
         </div>
 
@@ -393,10 +469,21 @@ const submitSettings = () => {
                         <div class="space-y-1">
                             <label class="text-[11px] font-semibold text-muted-foreground">Upload Berkas Gambar</label>
                             <label class="w-full h-10 px-3 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-medium flex items-center gap-2 cursor-pointer shadow-2xs">
-                                <Upload class="size-3.5 text-primary" />
-                                <span class="truncate">{{ form.login_bg_image ? form.login_bg_image.name : 'Pilih Berkas Gambar Komputer...' }}</span>
+                                <Upload class="size-3.5 text-primary shrink-0" />
+                                <span class="truncate flex-1">{{ form.login_bg_image ? `${form.login_bg_image.name} (${(form.login_bg_image.size / (1024 * 1024)).toFixed(1)} MB)` : 'Pilih Berkas Gambar Komputer...' }}</span>
                                 <input type="file" accept="image/*" @change="onBgImageChange" class="sr-only" />
                             </label>
+                            <div v-if="form.login_bg_image" class="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
+                                <span class="text-emerald-600 dark:text-emerald-400 font-medium">✓ Berkas terpilih</span>
+                                <button type="button" @click="clearBgImageFile" class="text-red-500 hover:underline flex items-center gap-0.5 cursor-pointer">
+                                    <X class="size-3" />
+                                    <span>Batal</span>
+                                </button>
+                            </div>
+                            <div v-if="form.errors.login_bg_image" class="text-xs text-red-500 font-semibold flex items-center gap-1.5 pt-1">
+                                <AlertCircle class="size-3.5 shrink-0" />
+                                <span>{{ form.errors.login_bg_image }}</span>
+                            </div>
                         </div>
 
                         <div class="space-y-1">
@@ -407,6 +494,10 @@ const submitSettings = () => {
                                 placeholder="https://example.com/kampus-anak-saleh.jpg"
                                 class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             />
+                            <div v-if="form.errors.login_bg_image_url" class="text-xs text-red-500 font-semibold flex items-center gap-1.5 pt-1">
+                                <AlertCircle class="size-3.5 shrink-0" />
+                                <span>{{ form.errors.login_bg_image_url }}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -425,10 +516,21 @@ const submitSettings = () => {
                         <div class="space-y-1">
                             <label class="text-[11px] font-semibold text-muted-foreground">Upload Berkas Video</label>
                             <label class="w-full h-10 px-3 rounded-xl border border-border/80 bg-card hover:bg-muted text-xs font-medium flex items-center gap-2 cursor-pointer shadow-2xs">
-                                <Upload class="size-3.5 text-purple-600" />
-                                <span class="truncate">{{ form.login_bg_video ? form.login_bg_video.name : 'Pilih Berkas Video MP4/WebM...' }}</span>
-                                <input type="file" accept="video/mp4,video/webm,video/ogg" @change="onBgVideoChange" class="sr-only" />
+                                <Upload class="size-3.5 text-purple-600 shrink-0" />
+                                <span class="truncate flex-1">{{ form.login_bg_video ? `${form.login_bg_video.name} (${(form.login_bg_video.size / (1024 * 1024)).toFixed(1)} MB)` : 'Pilih Berkas Video MP4/WebM...' }}</span>
+                                <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" @change="onBgVideoChange" class="sr-only" />
                             </label>
+                            <div v-if="form.login_bg_video" class="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
+                                <span class="text-emerald-600 dark:text-emerald-400 font-medium">✓ Berkas terpilih</span>
+                                <button type="button" @click="clearBgVideoFile" class="text-red-500 hover:underline flex items-center gap-0.5 cursor-pointer">
+                                    <X class="size-3" />
+                                    <span>Batal</span>
+                                </button>
+                            </div>
+                            <div v-if="form.errors.login_bg_video" class="text-xs text-red-500 font-semibold flex items-center gap-1.5 pt-1">
+                                <AlertCircle class="size-3.5 shrink-0" />
+                                <span>{{ form.errors.login_bg_video }}</span>
+                            </div>
                         </div>
 
                         <div class="space-y-1">
@@ -439,6 +541,10 @@ const submitSettings = () => {
                                 placeholder="https://example.com/video-profil-sekolah.mp4"
                                 class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             />
+                            <div v-if="form.errors.login_bg_video_url" class="text-xs text-red-500 font-semibold flex items-center gap-1.5 pt-1">
+                                <AlertCircle class="size-3.5 shrink-0" />
+                                <span>{{ form.errors.login_bg_video_url }}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1074,8 +1180,9 @@ const submitSettings = () => {
                     :disabled="form.processing"
                     class="h-10 px-6 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer"
                 >
-                    <Save class="size-4" />
-                    <span>{{ form.processing ? 'Menyimpan Perubahan...' : 'Simpan Semua Pengaturan & Background' }}</span>
+                    <RefreshCw v-if="form.processing" class="size-4 animate-spin" />
+                    <Save v-else class="size-4" />
+                    <span>{{ form.processing ? (form.progress ? `Mengunggah (${form.progress.percentage}%)...` : 'Menyimpan Perubahan...') : 'Simpan Semua Pengaturan & Background' }}</span>
                 </Button>
             </div>
         </form>

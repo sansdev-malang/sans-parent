@@ -41,6 +41,14 @@ class SystemSettingController extends Controller
             abort(403, 'Akses ditolak: Pengaturan identitas dan data yayasan hanya dapat diakses oleh Super Admin.');
         }
 
+        // Tangkap kondisi jika berkas melebihi post_max_size PHP sehingga $_POST terhapus
+        $contentLength = (int) $request->header('CONTENT-LENGTH', 0);
+        if ($contentLength > 0 && empty($request->all())) {
+            return back()->withErrors([
+                'login_bg_video' => 'Ukuran berkas melebihi batas maksimal server. Mohon gunakan video dengan ukuran maksimal 50 MB.',
+            ]);
+        }
+
         $validated = $request->validate([
             'app_name' => 'required|string|max:100',
             'app_short_name' => 'nullable|string|max:20',
@@ -67,7 +75,12 @@ class SystemSettingController extends Controller
             'foundation_logo' => 'nullable|image|max:2048',
             'app_favicon' => 'nullable|file|mimes:jpeg,png,jpg,gif,svg,ico,webp|max:2048',
             'login_bg_image' => 'nullable|image|max:10240',
-            'login_bg_video' => 'nullable|mimes:mp4,webm,ogg,mov|max:51200',
+            'login_bg_video' => 'nullable|file|max:51200',
+        ], [
+            'login_bg_video.max' => 'Ukuran berkas video maksimal adalah 50 MB.',
+            'login_bg_image.max' => 'Ukuran berkas gambar maksimal adalah 10 MB.',
+            'app_name.required' => 'Nama aplikasi wajib diisi.',
+            'foundation_name.required' => 'Nama yayasan wajib diisi.',
         ]);
 
         $settings = SystemSetting::getSettings();
@@ -113,7 +126,15 @@ class SystemSettingController extends Controller
 
         // 3. Handle Upload / URL Background Video Login
         if ($request->hasFile('login_bg_video')) {
-            $path = $request->file('login_bg_video')->store('backgrounds', 'public');
+            $videoFile = $request->file('login_bg_video');
+            $allowedExtensions = ['mp4', 'webm', 'ogg', 'mov'];
+            $extension = strtolower($videoFile->getClientOriginalExtension());
+            if (! in_array($extension, $allowedExtensions)) {
+                return back()->withErrors([
+                    'login_bg_video' => "Format berkas .{$extension} tidak didukung. Harap unggah video berformat MP4, WebM, OGG, atau MOV.",
+                ]);
+            }
+            $path = $videoFile->store('backgrounds', 'public');
             $validated['login_bg_video'] = Storage::url($path);
         } elseif (! empty($validated['login_bg_video_url'])) {
             $validated['login_bg_video'] = $validated['login_bg_video_url'];
