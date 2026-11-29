@@ -9,20 +9,13 @@ import {
     Trash2,
     ShieldCheck,
     Lock,
-    KeyRound,
-    Building2,
-    Mail,
-    Phone,
-    CheckCircle2,
-    AlertCircle,
     UserCheck,
     RefreshCw,
     GraduationCap,
     Check,
     Layers,
     Sparkles,
-    RotateCcw,
-    SlidersHorizontal,
+    X,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import type { Auth, User } from '@/types';
@@ -70,7 +63,6 @@ interface Props {
         search?: string;
         role?: string;
         unit?: string;
-        level?: string;
         classroom?: string;
         per_page?: number;
     };
@@ -102,67 +94,56 @@ const editingUser = ref<UserItem | null>(null);
 const search = ref(props.filters.search || '');
 const roleFilter = ref(props.filters.role || 'all');
 const unitFilter = ref(props.filters.unit || 'all');
-const levelFilter = ref(props.filters.level || 'all');
 const classroomFilter = ref(props.filters.classroom || 'all');
 const perPageFilter = ref(Number(props.filters.per_page) || 15);
 
-// Struktur data bertingkat: Unit -> Tingkat Kelas -> Rombel
-interface LevelDefinition {
-    label: string;
-    value: string;
-    rombels: string[];
-}
-
-const unitLevelMap: Record<string, LevelDefinition[]> = {
+// Pemetaan Rombel per Unit (Bertingkat: Unit -> Rombel)
+const unitRombelsMap: Record<string, string[]> = {
     sd: [
-        { label: 'Kelas 1', value: '1', rombels: ['1A Berlian', '1B Mutiara', '1C Safir', '1D Ruby'] },
-        { label: 'Kelas 2', value: '2', rombels: ['2A Giok', '2B Pirus', '2C Amethyst', '2D Opal'] },
-        { label: 'Kelas 3', value: '3', rombels: ['3A Topaz', '3B Aquamarine', '3C Obsidian', '3D Zamrud'] },
-        { label: 'Kelas 4', value: '4', rombels: ['4A Jasper', '4B Malasit', '4C Garnet', '4D Citrine', 'Kelas 4A Umar bin Khattab'] },
-        { label: 'Kelas 5', value: '5', rombels: ['5A Bacan', '5B Tourmaline', '5C Permata', '5D Agate'] },
-        { label: 'Kelas 6', value: '6', rombels: ['6A Emerald', '6B Alexandrite', '6C Oniks', '6D Kuarsa'] },
+        '1A Berlian', '1B Mutiara', '1C Safir', '1D Ruby',
+        '2A Giok', '2B Pirus', '2C Amethyst', '2D Opal',
+        '3A Topaz', '3B Aquamarine', '3C Obsidian', '3D Zamrud',
+        '4A Jasper', '4B Malasit', '4C Garnet', '4D Citrine', 'Kelas 4A Umar bin Khattab',
+        '5A Bacan', '5B Tourmaline', '5C Permata', '5D Agate',
+        '6A Emerald', '6B Alexandrite', '6C Oniks', '6D Kuarsa',
     ],
     paud: [
-        { label: 'TPA', value: 'TPA', rombels: ['TPA 1'] },
-        { label: 'KB', value: 'KB', rombels: ['KB A1', 'KB A2', 'KB B1', 'KB B2', 'KB B3'] },
-        { label: 'TK A', value: 'TK A', rombels: ['TK A1', 'TK A2', 'TK A3', 'TK A4'] },
-        { label: 'TK B', value: 'TK B', rombels: ['TK B1', 'TK B2', 'TK B2 Lebah Ceria', 'TK B3', 'TK B4'] },
+        'TPA 1',
+        'KB A1', 'KB A2', 'KB B1', 'KB B2', 'KB B3',
+        'TK A1', 'TK A2', 'TK A3', 'TK A4',
+        'TK B1', 'TK B2', 'TK B2 Lebah Ceria', 'TK B3', 'TK B4',
     ],
     smp: [
-        { label: 'Kelas 7', value: '7', rombels: ['7 Samudra Pasai', 'Kelas 7 Bilal bin Rabah'] },
-        { label: 'Kelas 8', value: '8', rombels: ['8 Thoriq bin Ziyad'] },
-        { label: 'Kelas 9', value: '9', rombels: ['9 Shalahuddin Al-Ayyubi'] },
+        '7 Samudra Pasai', 'Kelas 7 Bilal bin Rabah',
     ],
 };
 
-// Cascading Level Options berdasarkan Unit
-const availableLevels = computed<LevelDefinition[]>(() => {
-    if (!unitFilter.value || unitFilter.value === 'all') {
-        return [];
-    }
-    return unitLevelMap[unitFilter.value.toLowerCase()] || [];
-});
-
-// Cascading Rombel Options berdasarkan Unit & Tingkat
+// Daftar rombel yang otomatis menyesuaikan unit terpilih
 const availableRombels = computed<string[]>(() => {
     if (!unitFilter.value || unitFilter.value === 'all') {
-        return [];
+        return Object.values(unitRombelsMap).flat();
     }
-    const levels = unitLevelMap[unitFilter.value.toLowerCase()] || [];
-    if (!levelFilter.value || levelFilter.value === 'all') {
-        return levels.flatMap((l) => l.rombels);
-    }
-    const found = levels.find((l) => l.value === levelFilter.value);
-    return found ? found.rombels : [];
+    return unitRombelsMap[unitFilter.value.toLowerCase()] || [];
 });
 
-const onUnitChange = () => {
-    levelFilter.value = 'all';
-    classroomFilter.value = 'all';
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+
+// Live Search dengan debounce 300ms
+const onSearchInput = () => {
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        applyFilters();
+    }, 300);
+};
+
+// Clear search input via ikon (X)
+const clearSearch = () => {
+    search.value = '';
+    if (searchTimeout) clearTimeout(searchTimeout);
     applyFilters();
 };
 
-const onLevelChange = () => {
+const onUnitChange = () => {
     classroomFilter.value = 'all';
     applyFilters();
 };
@@ -171,27 +152,6 @@ const onFilterChange = () => {
     applyFilters();
 };
 
-const resetAllFilters = () => {
-    search.value = '';
-    roleFilter.value = 'all';
-    unitFilter.value = 'all';
-    levelFilter.value = 'all';
-    classroomFilter.value = 'all';
-    perPageFilter.value = 15;
-    applyFilters();
-};
-
-const isFiltered = computed(() => {
-    return (
-        search.value !== '' ||
-        roleFilter.value !== 'all' ||
-        unitFilter.value !== 'all' ||
-        levelFilter.value !== 'all' ||
-        classroomFilter.value !== 'all' ||
-        perPageFilter.value !== 15
-    );
-});
-
 const applyFilters = () => {
     router.get(
         '/admin/users',
@@ -199,7 +159,6 @@ const applyFilters = () => {
             search: search.value,
             role: roleFilter.value,
             unit: unitFilter.value,
-            level: levelFilter.value,
             classroom: classroomFilter.value,
             per_page: perPageFilter.value,
         },
@@ -312,9 +271,9 @@ const startParentSync = () => {
 <template>
     <Head title="Manajemen Pengguna & Hak Akses - Super Admin" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-border/60 gap-4">
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600">
@@ -350,116 +309,80 @@ const startParentSync = () => {
             </div>
         </div>
 
-        <!-- Toolbar Filter Lengkap & Bertingkat -->
-        <div class="space-y-3 bg-card p-4 rounded-2xl border border-border/80 shadow-2xs">
-            <!-- Baris 1: Pencarian Utama, Peran, Jumlah Baris, dan Tombol Reset -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div class="relative flex-1">
-                    <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                        type="text"
-                        v-model="search"
-                        @keyup.enter="applyFilters"
-                        placeholder="Cari nama pengguna, email, nomor HP, atau nama siswa..."
-                        class="w-full h-9 pl-9 pr-3 rounded-xl border border-border/80 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none"
-                    />
-                </div>
-
-                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
-                    <!-- Filter Peran (Role) -->
-                    <select
-                        v-model="roleFilter"
-                        @change="onFilterChange"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                    >
-                        <option value="all">Semua Peran</option>
-                        <option value="parent">Wali Murid</option>
-                        <option value="admin">Admin Unit</option>
-                        <option value="super_admin">Super Admin</option>
-                    </select>
-
-                    <!-- Jumlah Baris yang Ditampilkan (Per Page) -->
-                    <select
-                        v-model="perPageFilter"
-                        @change="onFilterChange"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                    >
-                        <option :value="10">10 Baris</option>
-                        <option :value="15">15 Baris</option>
-                        <option :value="25">25 Baris</option>
-                        <option :value="50">50 Baris</option>
-                        <option :value="100">100 Baris</option>
-                    </select>
-
-                    <Button type="button" variant="secondary" size="sm" @click="applyFilters" class="h-9 px-3.5 text-xs font-bold cursor-pointer">
-                        Filter
-                    </Button>
-
-                    <Button
-                        v-if="isFiltered"
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        @click="resetAllFilters"
-                        class="h-9 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1.5"
-                    >
-                        <RotateCcw class="size-3" />
-                        <span>Reset</span>
-                    </Button>
-                </div>
+        <!-- Toolbar Filter 1 Baris (Live Search, Peran, Unit, Rombel Bertingkat, Jumlah Baris) -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 bg-card p-3 rounded-2xl border border-border/80 shadow-2xs">
+            <!-- 1. Live Search Input dengan Tombol Hapus (X) -->
+            <div class="relative flex-1 min-w-[200px]">
+                <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                <input
+                    type="text"
+                    v-model="search"
+                    @input="onSearchInput"
+                    placeholder="Cari nama pengguna, email, nomor HP, atau nama anak..."
+                    class="w-full h-9 pl-9 pr-8 rounded-xl border border-border/80 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none transition-all"
+                />
+                <!-- Ikon X untuk Reset Search -->
+                <button
+                    v-if="search"
+                    type="button"
+                    @click="clearSearch"
+                    title="Hapus pencarian"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer p-0.5 rounded-full hover:bg-muted transition-colors"
+                >
+                    <X class="size-3.5" />
+                </button>
             </div>
 
-            <!-- Baris 2: Filter Bertingkat (Unit -> Tingkat / Kelas -> Rombel) -->
-            <div class="pt-3 border-t border-border/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 text-xs">
-                <div class="flex items-center gap-1.5 text-muted-foreground font-semibold shrink-0">
-                    <SlidersHorizontal class="size-3.5 text-primary" />
-                    <span>Filter Bertingkat:</span>
-                </div>
+            <!-- 2. Filter Peran (Role) -->
+            <select
+                v-model="roleFilter"
+                @change="onFilterChange"
+                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
+            >
+                <option value="all">Semua Peran</option>
+                <option value="parent">Wali Murid</option>
+                <option value="admin">Admin Unit</option>
+                <option value="super_admin">Super Admin</option>
+            </select>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
-                    <!-- Dropdown 1: Unit Sekolah -->
-                    <select
-                        v-model="unitFilter"
-                        @change="onUnitChange"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                    >
-                        <option value="all">Semua Unit</option>
-                        <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
-                            {{ u.short_name }}
-                        </option>
-                    </select>
+            <!-- 3. Filter Unit Sekolah -->
+            <select
+                v-model="unitFilter"
+                @change="onUnitChange"
+                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
+            >
+                <option value="all">Semua Unit</option>
+                <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
+                    {{ u.short_name }}
+                </option>
+            </select>
 
-                    <!-- Dropdown 2: Tingkat / Kelas (Bertingkat Tahap 1) -->
-                    <select
-                        v-model="levelFilter"
-                        @change="onLevelChange"
-                        :disabled="unitFilter === 'all'"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <option value="all">
-                            {{ unitFilter === 'all' ? 'Pilih Unit Dahulu' : 'Semua Tingkat' }}
-                        </option>
-                        <option v-for="lvl in availableLevels" :key="lvl.value" :value="lvl.value">
-                            {{ lvl.label }}
-                        </option>
-                    </select>
+            <!-- 4. Filter Rombel (Bertingkat: Otomatis Menyesuaikan Unit Terpilih) -->
+            <select
+                v-model="classroomFilter"
+                @change="onFilterChange"
+                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0 max-w-[170px]"
+            >
+                <option value="all">
+                    {{ unitFilter === 'all' ? 'Semua Rombel' : `Semua Rombel ${unitFilter.toUpperCase()}` }}
+                </option>
+                <option v-for="rmb in availableRombels" :key="rmb" :value="rmb">
+                    {{ rmb }}
+                </option>
+            </select>
 
-                    <!-- Dropdown 3: Rombel Spesifik (Bertingkat Tahap 2) -->
-                    <select
-                        v-model="classroomFilter"
-                        @change="onFilterChange"
-                        :disabled="unitFilter === 'all'"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <option value="all">
-                            {{ unitFilter === 'all' ? 'Pilih Unit Dahulu' : 'Semua Rombel' }}
-                        </option>
-                        <option v-for="rmb in availableRombels" :key="rmb" :value="rmb">
-                            {{ rmb }}
-                        </option>
-                    </select>
-                </div>
-            </div>
+            <!-- 5. Jumlah Baris yang Ditampilkan (Per Page) -->
+            <select
+                v-model="perPageFilter"
+                @change="onFilterChange"
+                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
+            >
+                <option :value="10">10 Baris</option>
+                <option :value="15">15 Baris</option>
+                <option :value="25">25 Baris</option>
+                <option :value="50">50 Baris</option>
+                <option :value="100">100 Baris</option>
+            </select>
         </div>
 
         <!-- Tabel Pengguna -->
@@ -633,9 +556,6 @@ const startParentSync = () => {
                         dari
                         <strong class="text-foreground">{{ users.total }}</strong>
                         pengguna
-                    </span>
-                    <span v-if="isFiltered" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20">
-                        Difilter
                     </span>
                 </div>
 
