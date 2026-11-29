@@ -77,6 +77,9 @@ class ParentSyncService
                     if (empty($parentUser->phone) && ! empty($parentInfo['phone'])) {
                         $updateData['phone'] = $parentInfo['phone'];
                     }
+                    if (is_null($parentUser->email_verified_at)) {
+                        $updateData['email_verified_at'] = now();
+                    }
                     if (in_array($parentUser->name, ['Orang Tua / Wali', 'Wali Siswa', 'Wali Murid']) && ! empty($parentInfo['name'])) {
                         $updateData['name'] = $parentInfo['name'];
                     }
