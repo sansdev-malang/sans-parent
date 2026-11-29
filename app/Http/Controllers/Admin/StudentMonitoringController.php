@@ -39,7 +39,18 @@ class StudentMonitoringController extends Controller
         $paginationData = null;
 
         try {
-            $classroomsMap = DB::connection($selectedUnit)->table('classrooms')->pluck('name', 'id')->toArray();
+            $rawClassrooms = DB::connection($selectedUnit)->table('classrooms')->get();
+            $classroomsMap = [];
+            foreach ($rawClassrooms as $c) {
+                $code = trim((string) ($c->code ?? ''));
+                $name = trim((string) ($c->name ?? ''));
+                if ($code && $name && stripos($name, $code) === false) {
+                    $classroomsMap[$c->id] = "{$code} {$name}";
+                } else {
+                    $classroomsMap[$c->id] = $name ?: $code;
+                }
+            }
+
             $query = DB::connection($selectedUnit)->table('students');
 
             if ($search) {

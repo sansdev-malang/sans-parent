@@ -48,7 +48,16 @@ class UserController extends Controller
         }
 
         if ($request->filled('unit') && $request->input('unit') !== 'all') {
-            $query->where('unit', $request->input('unit'));
+            $unit = strtolower((string) $request->input('unit'));
+            $query->where(function ($q) use ($unit) {
+                $q->where('unit', $unit)
+                    ->orWhere(function ($q2) use ($unit) {
+                        $q2->where('role', 'parent')
+                            ->whereHas('students', function ($sq) use ($unit) {
+                                $sq->where('unit', $unit);
+                            });
+                    });
+            });
         }
 
         $users = $query->paginate(15)->withQueryString();

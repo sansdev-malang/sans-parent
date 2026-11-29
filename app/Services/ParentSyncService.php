@@ -160,7 +160,18 @@ class ParentSyncService
             }
 
             $connName = $unit;
-            $classroomsMap = DB::connection($connName)->table('classrooms')->pluck('name', 'id')->toArray();
+            $rawClassrooms = DB::connection($connName)->table('classrooms')->get();
+            $classroomsMap = [];
+            foreach ($rawClassrooms as $c) {
+                $code = trim((string) ($c->code ?? ''));
+                $name = trim((string) ($c->name ?? ''));
+                if ($code && $name && stripos($name, $code) === false) {
+                    $classroomsMap[$c->id] = "{$code} {$name}";
+                } else {
+                    $classroomsMap[$c->id] = $name ?: $code;
+                }
+            }
+
             $unitStudents = DB::connection($connName)->table('students')->get();
 
             $result['scanned'] = $unitStudents->count();
@@ -284,7 +295,18 @@ class ParentSyncService
                         ->first();
 
                     if ($st) {
-                        $classroomsMap = DB::connection($unit)->table('classrooms')->pluck('name', 'id')->toArray();
+                        $rawClassrooms = DB::connection($unit)->table('classrooms')->get();
+                        $classroomsMap = [];
+                        foreach ($rawClassrooms as $c) {
+                            $code = trim((string) ($c->code ?? ''));
+                            $name = trim((string) ($c->name ?? ''));
+                            if ($code && $name && stripos($name, $code) === false) {
+                                $classroomsMap[$c->id] = "{$code} {$name}";
+                            } else {
+                                $classroomsMap[$c->id] = $name ?: $code;
+                            }
+                        }
+
                         $cId = $st->classroom_id ?? null;
                         $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
 
