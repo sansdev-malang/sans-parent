@@ -77,6 +77,9 @@ class ParentSyncService
                     if (empty($parentUser->phone) && ! empty($parentInfo['phone'])) {
                         $updateData['phone'] = $parentInfo['phone'];
                     }
+                    if (in_array($parentUser->name, ['Orang Tua / Wali', 'Wali Siswa', 'Wali Murid']) && ! empty($parentInfo['name'])) {
+                        $updateData['name'] = $parentInfo['name'];
+                    }
                     if (! empty($updateData)) {
                         $parentUser->update($updateData);
                     }
@@ -198,9 +201,26 @@ class ParentSyncService
                 $fatherName = trim((string) ($st->father_name ?? ''));
                 $motherName = trim((string) ($st->mother_name ?? ''));
                 $guardianName = trim((string) ($st->guardian_name ?? ''));
+                $studentName = trim((string) ($st->full_name ?: ($st->name ?? 'Siswa')));
 
-                $parentName = $fatherName ?: ($motherName ?: ($guardianName ?: 'Orang Tua / Wali'));
-                $relationship = $fatherName ? 'ayah' : ($motherName ? 'ibu' : 'wali');
+                $validName = function ($val) {
+                    $t = trim((string) $val);
+                    return ($t !== '' && $t !== '-' && $t !== '--' && !preg_match('/^[\.\-\s]+$/', $t));
+                };
+
+                if ($validName($fatherName)) {
+                    $parentName = $fatherName;
+                    $relationship = 'ayah';
+                } elseif ($validName($motherName)) {
+                    $parentName = $motherName;
+                    $relationship = 'ibu';
+                } elseif ($validName($guardianName)) {
+                    $parentName = $guardianName;
+                    $relationship = 'wali';
+                } else {
+                    $parentName = $studentName ? "Wali {$studentName}" : 'Wali Siswa';
+                    $relationship = 'wali';
+                }
 
                 $noKk = trim((string) ($st->no_kk ?? ''));
 

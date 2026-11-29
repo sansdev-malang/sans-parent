@@ -295,11 +295,12 @@ const startParentSync = () => {
                 <table class="w-full text-left text-xs">
                     <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         <tr>
-                            <th class="p-3.5 pl-4">Pengguna</th>
+                            <th class="p-3.5 pl-4">Pengguna / Wali Murid</th>
                             <th class="p-3.5">Kontak</th>
-                            <th class="p-3.5">Peran (Role)</th>
-                            <th class="p-3.5">Anak Asuh / Siswa Terhubung</th>
-                            <th class="p-3.5">Cakupan Unit</th>
+                            <th class="p-3.5">Peran</th>
+                            <th class="p-3.5">Nama Anak</th>
+                            <th class="p-3.5">Kelas</th>
+                            <th class="p-3.5">Unit</th>
                             <th class="p-3.5 pr-4 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -312,11 +313,16 @@ const startParentSync = () => {
                                     </div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-foreground">{{ u.name }}</div>
-                                        <div class="text-[11px] text-muted-foreground">{{ u.email }}</div>
+                                        <div class="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                                            <span class="truncate max-w-[190px]">{{ u.email }}</span>
+                                            <span v-if="u.email.endsWith('@sekolahanaksaleh.sch.id')" class="text-[9px] px-1 py-0.2 rounded bg-muted text-muted-foreground/80 font-normal shrink-0">
+                                                ID Akun
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="p-3.5 text-muted-foreground">
+                            <td class="p-3.5 text-muted-foreground font-mono text-[11px]">
                                 {{ u.phone || '-' }}
                             </td>
                             <td class="p-3.5">
@@ -325,7 +331,7 @@ const startParentSync = () => {
                                     class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20"
                                 >
                                     <ShieldCheck class="size-3" />
-                                    Super Admin Yayasan
+                                    Super Admin
                                 </span>
                                 <span
                                     v-else-if="u.role === 'admin'"
@@ -343,48 +349,68 @@ const startParentSync = () => {
                                 </span>
                             </td>
 
-                            <!-- Anak Asuh Terhubung -->
+                            <!-- Nama Anak (Hanya Nama Anak Bersih) -->
                             <td class="p-3.5">
                                 <template v-if="u.role === 'parent'">
-                                    <div v-if="u.students && u.students.length > 0" class="flex flex-wrap gap-1 max-w-xs">
-                                        <span
+                                    <div v-if="u.students && u.students.length > 0" class="space-y-1">
+                                        <div
                                             v-for="st in u.students"
                                             :key="st.id"
-                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-muted border border-border/70 text-foreground"
+                                            class="text-xs font-semibold text-foreground leading-tight"
                                         >
-                                            <span class="w-1.5 h-1.5 rounded-full" :class="st.unit === 'sd' ? 'bg-blue-500' : (st.unit === 'smp' ? 'bg-purple-500' : 'bg-amber-500')"></span>
-                                            <span class="truncate max-w-[100px]">{{ st.name }}</span>
-                                            <span class="text-[9px] text-muted-foreground uppercase">({{ st.unit }})</span>
-                                        </span>
+                                            {{ st.name }}
+                                        </div>
                                     </div>
                                     <span v-else class="text-[11px] text-muted-foreground italic">
-                                        Belum ada anak terhubung
+                                        -
                                     </span>
                                 </template>
-                                <span v-else class="text-[11px] text-muted-foreground/60">
+                                <span v-else class="text-[11px] text-muted-foreground/50">
                                     -
                                 </span>
                             </td>
 
+                            <!-- Kelas -->
                             <td class="p-3.5">
-                                <span v-if="u.role === 'super_admin'" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
-                                    Semua Unit
+                                <template v-if="u.role === 'parent'">
+                                    <div v-if="u.students && u.students.length > 0" class="space-y-1">
+                                        <div
+                                            v-for="st in u.students"
+                                            :key="st.id"
+                                            class="text-xs font-medium text-foreground/90 leading-tight"
+                                        >
+                                            {{ st.classroom || '-' }}
+                                        </div>
+                                    </div>
+                                    <span v-else class="text-[11px] text-muted-foreground italic">
+                                        -
+                                    </span>
+                                </template>
+                                <span v-else class="text-[11px] text-muted-foreground/50">
+                                    -
                                 </span>
-                                <span v-else-if="u.unit" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 uppercase">
-                                    Unit {{ u.unit }}
+                            </td>
+
+                            <!-- Unit -->
+                            <td class="p-3.5">
+                                <span v-if="u.role === 'super_admin'" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                                    Semua
+                                </span>
+                                <span v-else-if="u.unit" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 uppercase">
+                                    {{ u.unit }}
                                 </span>
                                 <div v-else-if="u.role === 'parent' && u.students && u.students.length > 0" class="flex flex-wrap gap-1">
                                     <span
                                         v-for="unitName in Array.from(new Set(u.students.map((s) => s.unit)))"
                                         :key="unitName"
-                                        class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                        class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase"
                                         :class="unitName === 'sd' ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20' : (unitName === 'smp' ? 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20')"
                                     >
                                         {{ unitName }}
                                     </span>
                                 </div>
                                 <span v-else class="text-[11px] text-muted-foreground">
-                                    Lintas Unit
+                                    -
                                 </span>
                             </td>
                             <td class="p-3.5 pr-4 text-right">
@@ -411,7 +437,7 @@ const startParentSync = () => {
                         </tr>
 
                         <tr v-if="users.data.length === 0">
-                            <td colspan="6" class="p-8 text-center text-muted-foreground font-semibold">
+                            <td colspan="7" class="p-8 text-center text-muted-foreground font-semibold">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
