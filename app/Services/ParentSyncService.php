@@ -1,0 +1,398 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Student;
+use App\Models\UnitDatabaseConnection;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+
+class ParentSyncService
+{
+    /**
+     * Label representasi unit sekolah.
+     */
+    protected array $unitLabels = [
+        'paud' => 'PAUD / TK Anak Saleh',
+        'sd' => 'SD Anak Saleh',
+        'smp' => 'SMP Anak Saleh',
+    ];
+
+    /**
+     * Menjalankan sinkronisasi massal seluruh unit (SD, SMP, PAUD).
+     */
+    public function syncAll(): array
+    {
+        $stats = [
+            'total_students_scanned' => 0,
+            'total_students_synced' => 0,
+            'parents_created' => 0,
+            'parents_updated' => 0,
+            'relationships_linked' => 0,
+            'multi_child_families' => 0,
+            'units' => [],
+        ];
+
+        // Kumpulkan data siswa dan calon wali dari seluruh unit
+        $familyGroups = []; // [family_key => ['parent_info' => [...], 'students' => [Student, ...]]]
+
+        foreach (['sd', 'smp', 'paud'] as $unit) {
+            $unitResult = $this->collectUnitData($unit, $familyGroups);
+            $stats['units'][$unit] = $unitResult;
+            $stats['total_students_scanned'] += $unitResult['scanned'];
+            $stats['total_students_synced'] += $unitResult['synced'];
+        }
+
+        // Proses pembuatan akun wali murid dan penautan siswa
+        $defaultPasswordHash = Hash::make('anak-saleh-2026');
+
+        foreach ($familyGroups as $familyKey => $group) {
+            $parentInfo = $group['parent_info'];
+            $students = $group['students'];
+
+            if (empty($students)) {
+                continue;
+            }
+
+            if (count($students) > 1) {
+                $stats['multi_child_families']++;
+            }
+
+            // Cari user eksisting berdasarkan email atau nomor telepon
+            $parentUser = null;
+            if (! empty($parentInfo['phone'])) {
+                $parentUser = User::where('phone', $parentInfo['phone'])->first();
+            }
+
+            if (! $parentUser && ! empty($parentInfo['email'])) {
+                $parentUser = User::where('email', $parentInfo['email'])->first();
+            }
+
+            if ($parentUser) {
+                // Perbarui jika perlu dan bukan admin/super admin
+                if ($parentUser->isParent()) {
+                    $updateData = [];
+                    if (empty($parentUser->phone) && ! empty($parentInfo['phone'])) {
+                        $updateData['phone'] = $parentInfo['phone'];
+                    }
+                    if (! empty($updateData)) {
+                        $parentUser->update($updateData);
+                    }
+                    $stats['parents_updated']++;
+                }
+            } else {
+                // Buat akun wali murid baru
+                $email = $parentInfo['email'];
+                if (empty($email) || User::where('email', $email)->exists()) {
+                    // Buat email unik berbasis nomor telepon atau NIS
+                    $cleanPhone = preg_replace('/\D/', '', $parentInfo['phone'] ?? '');
+                    if ($cleanPhone) {
+                        $email = "wali.{$cleanPhone}@sekolahanaksaleh.sch.id";
+                    } else {
+                        $firstNis = $students[0]->nis;
+                        $email = "wali.{$firstNis}@sekolahanaksaleh.sch.id";
+                    }
+                }
+
+                // Hindari duplikasi email
+                if (User::where('email', $email)->exists()) {
+                    $email = "wali." . uniqid() . "@sekolahanaksaleh.sch.id";
+                }
+
+                $parentUser = User::create([
+                    'name' => $parentInfo['name'] ?: 'Wali Siswa',
+                    'email' => $email,
+                    'phone' => $parentInfo['phone'] ?: null,
+                    'role' => 'parent',
+                    'unit' => null, // Multi-unit wali
+                    'password' => $defaultPasswordHash,
+                    'email_verified_at' => now(),
+                ]);
+
+                $stats['parents_created']++;
+            }
+
+            // Tautkan siswa ke akun wali murid di tabel pivot parent_student
+            $isFirst = true;
+            foreach ($students as $st) {
+                $relationship = $parentInfo['relationship'] ?? 'wali';
+
+                $parentUser->students()->syncWithoutDetaching([
+                    $st->id => [
+                        'relationship' => $relationship,
+                        'is_primary' => $isFirst,
+                    ],
+                ]);
+
+                $stats['relationships_linked']++;
+                $isFirst = false;
+            }
+
+            // Set anak aktif jika belum ada
+            if (! $parentUser->active_student_id && count($students) > 0) {
+                $parentUser->update([
+                    'active_student_id' => $students[0]->id,
+                ]);
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Memindai data satu unit dan menyinkronkan siswa ke database lokal sans-parent.
+     */
+    protected function collectUnitData(string $unit, array &$familyGroups): array
+    {
+        $result = [
+            'scanned' => 0,
+            'synced' => 0,
+            'errors' => null,
+        ];
+
+        try {
+            // Terapkan koneksi runtime jika ada di tabel unit_database_connections
+            $dbConn = UnitDatabaseConnection::where('unit_key', $unit)->first();
+            if ($dbConn) {
+                $dbConn->applyRuntimeConfig();
+            }
+
+            $connName = $unit;
+            $classroomsMap = DB::connection($connName)->table('classrooms')->pluck('name', 'id')->toArray();
+            $unitStudents = DB::connection($connName)->table('students')->get();
+
+            $result['scanned'] = $unitStudents->count();
+
+            foreach ($unitStudents as $st) {
+                $cId = $st->classroom_id ?? null;
+                $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
+
+                // Ekstrak informasi kontak wali murid
+                $rawFatherPhone = $st->father_phone ?? null;
+                $rawMotherPhone = $st->mother_phone ?? null;
+                $rawParentPhone = $st->parent_phone ?? null;
+                $rawGuardianPhone = $st->guardian_phone ?? null;
+
+                $phone = $this->cleanPhoneNumber($rawParentPhone ?: ($rawFatherPhone ?: ($rawMotherPhone ?: $rawGuardianPhone)));
+
+                $rawFatherEmail = $st->father_email ?? null;
+                $rawMotherEmail = $st->mother_email ?? null;
+                $rawParentEmail = $st->parent_email ?? null;
+                $rawGuardianEmail = $st->guardian_email ?? null;
+
+                $email = $this->cleanEmail($rawParentEmail ?: ($rawFatherEmail ?: ($rawMotherEmail ?: $rawGuardianEmail)));
+
+                $fatherName = trim((string) ($st->father_name ?? ''));
+                $motherName = trim((string) ($st->mother_name ?? ''));
+                $guardianName = trim((string) ($st->guardian_name ?? ''));
+
+                $parentName = $fatherName ?: ($motherName ?: ($guardianName ?: 'Orang Tua / Wali'));
+                $relationship = $fatherName ? 'ayah' : ($motherName ? 'ibu' : 'wali');
+
+                $noKk = trim((string) ($st->no_kk ?? ''));
+
+                // Simpan atau perbarui data siswa ke tabel lokal students
+                $studentName = trim((string) ($st->full_name ?: ($st->name ?? 'Siswa')));
+                $gender = strtoupper(trim((string) ($st->gender ?? 'L')));
+                if (! in_array($gender, ['L', 'P'])) {
+                    $gender = 'L';
+                }
+
+                $localStudent = Student::updateOrCreate(
+                    [
+                        'nis' => (string) $st->nis,
+                    ],
+                    [
+                        'unit' => $unit,
+                        'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
+                        'nisn' => $st->nisn ? (string) $st->nisn : null,
+                        'no_kk' => $noKk ?: null,
+                        'name' => $studentName,
+                        'nickname' => $st->nickname ?: null,
+                        'gender' => $gender,
+                        'classroom' => $classroomName,
+                        'academic_year' => $st->academic_year ?? '2026/2027',
+                        'birth_date' => $st->birth_date ?: null,
+                        'birth_place' => $st->birth_place ?: null,
+                        'photo_url' => $st->student_photo_url ?? null,
+                        'status' => 'active',
+                        'parent_name' => $parentName,
+                        'parent_phone' => $phone,
+                        'parent_email' => $email,
+                    ]
+                );
+
+                $result['synced']++;
+
+                // Tentukan Family Key unik untuk mengelompokkan saudara kandung lintas jenjang
+                $familyKey = null;
+                if (! empty($noKk) && strlen($noKk) >= 10) {
+                    $familyKey = 'kk_' . $noKk;
+                } elseif (! empty($phone) && strlen($phone) >= 8) {
+                    $familyKey = 'phone_' . $phone;
+                } elseif (! empty($email)) {
+                    $familyKey = 'email_' . strtolower($email);
+                } else {
+                    $familyKey = 'nis_' . $localStudent->nis;
+                }
+
+                if (! isset($familyGroups[$familyKey])) {
+                    $familyGroups[$familyKey] = [
+                        'parent_info' => [
+                            'name' => $parentName,
+                            'phone' => $phone,
+                            'email' => $email,
+                            'relationship' => $relationship,
+                            'no_kk' => $noKk,
+                        ],
+                        'students' => [],
+                    ];
+                }
+
+                $familyGroups[$familyKey]['students'][] = $localStudent;
+            }
+        } catch (\Throwable $e) {
+            $result['errors'] = $e->getMessage();
+            Log::error("Error syncing unit {$unit}: " . $e->getMessage());
+        }
+
+        return $result;
+    }
+
+    /**
+     * Menghubungkan satu siswa ke akun wali murid yang sedang login (Opsi C).
+     */
+    public function linkChildToParent(User $parent, string $identifier, ?string $verificationKey = null): array
+    {
+        $identifier = trim($identifier);
+        $verificationKey = trim((string) $verificationKey);
+
+        // Cari di tabel lokal terlebih dahulu
+        $localStudent = Student::where('nis', $identifier)
+            ->orWhere('nisn', $identifier)
+            ->first();
+
+        // Jika belum ada di lokal, cari di 3 unit database
+        if (! $localStudent) {
+            foreach (['sd', 'smp', 'paud'] as $unit) {
+                try {
+                    $st = DB::connection($unit)->table('students')
+                        ->where('nis', $identifier)
+                        ->orWhere('nisn', $identifier)
+                        ->first();
+
+                    if ($st) {
+                        $classroomsMap = DB::connection($unit)->table('classrooms')->pluck('name', 'id')->toArray();
+                        $cId = $st->classroom_id ?? null;
+                        $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
+
+                        $localStudent = Student::updateOrCreate(
+                            ['nis' => (string) $st->nis],
+                            [
+                                'unit' => $unit,
+                                'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
+                                'nisn' => $st->nisn ? (string) $st->nisn : null,
+                                'no_kk' => $st->no_kk ? (string) $st->no_kk : null,
+                                'name' => trim((string) ($st->full_name ?: ($st->name ?? 'Siswa'))),
+                                'nickname' => $st->nickname ?: null,
+                                'gender' => strtoupper(trim((string) ($st->gender ?? 'L'))),
+                                'classroom' => $classroomName,
+                                'academic_year' => $st->academic_year ?? '2026/2027',
+                                'birth_date' => $st->birth_date ?: null,
+                                'birth_place' => $st->birth_place ?: null,
+                                'status' => 'active',
+                            ]
+                        );
+                        break;
+                    }
+                } catch (\Throwable) {
+                    continue;
+                }
+            }
+        }
+
+        if (! $localStudent) {
+            return [
+                'success' => false,
+                'message' => 'Data ananda tidak ditemukan dengan NIS / NISN tersebut.',
+            ];
+        }
+
+        // Verifikasi opsional: Tanggal lahir atau No KK jika diberikan
+        if ($verificationKey) {
+            $formattedBirth = $localStudent->birth_date ? $localStudent->birth_date->format('Y-m-d') : '';
+            $rawBirthNoDash = str_replace('-', '', $formattedBirth);
+            $inputNoDash = str_replace(['-', '/'], '', $verificationKey);
+
+            $matchBirth = ($formattedBirth === $verificationKey || $rawBirthNoDash === $inputNoDash);
+            $matchKk = ($localStudent->no_kk && $localStudent->no_kk === $verificationKey);
+
+            if (! $matchBirth && ! $matchKk) {
+                return [
+                    'success' => false,
+                    'message' => 'Verifikasi tanggal lahir / Nomor KK tidak cocok dengan data ananda.',
+                ];
+            }
+        }
+
+        // Tautkan ke akun wali murid
+        $parent->students()->syncWithoutDetaching([
+            $localStudent->id => [
+                'relationship' => 'wali',
+                'is_primary' => false,
+            ],
+        ]);
+
+        // Jadikan anak aktif
+        $parent->update([
+            'active_student_id' => $localStudent->id,
+        ]);
+
+        return [
+            'success' => true,
+            'message' => "Alhamdulillah, ananda {$localStudent->name} ({$localStudent->unit_label}) berhasil dihubungkan ke akun Anda.",
+            'student' => $localStudent,
+        ];
+    }
+
+    /**
+     * Format dan normalisasi nomor WhatsApp / telepon.
+     */
+    protected function cleanPhoneNumber(?string $phone): ?string
+    {
+        if (! $phone) {
+            return null;
+        }
+
+        $cleaned = preg_replace('/[^\d]/', '', $phone);
+        if (! $cleaned || strlen($cleaned) < 8) {
+            return null;
+        }
+
+        // Ubah 62... jadi 08...
+        if (str_starts_with($cleaned, '62')) {
+            $cleaned = '0' . substr($cleaned, 2);
+        }
+
+        return $cleaned;
+    }
+
+    /**
+     * Validasi dan sanitasi email.
+     */
+    protected function cleanEmail(?string $email): ?string
+    {
+        if (! $email) {
+            return null;
+        }
+
+        $email = trim(strtolower($email));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $email;
+        }
+
+        return null;
+    }
+}

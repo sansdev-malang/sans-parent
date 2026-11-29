@@ -52,6 +52,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     // 3. Manajemen Pengguna & Hak Akses (Super Admin Only)
     Route::get('users', [AdminUserController::class, 'index'])->name('users');
     Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
+    Route::post('users/sync-parents', [\App\Http\Controllers\Admin\ParentSyncController::class, 'sync'])->name('users.sync-parents');
     Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
     Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
@@ -96,6 +97,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('canteen/topup', [CanteenController::class, 'topUp'])->name('canteen.topup');
     Route::get('announcements', AnnouncementController::class)->name('announcements');
     Route::post('switch-student/{student}', StudentSwitchController::class)->name('student.switch');
+    Route::post('link-child', \App\Http\Controllers\ParentLinkChildController::class)->name('student.link');
 });
 
 require __DIR__.'/settings.php';

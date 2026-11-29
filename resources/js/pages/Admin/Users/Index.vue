@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Users,
@@ -16,9 +16,22 @@ import {
     CheckCircle2,
     AlertCircle,
     UserCheck,
+    RefreshCw,
+    GraduationCap,
+    Check,
+    Layers,
+    Sparkles,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import type { Auth, User } from '@/types';
+
+interface StudentSummary {
+    id: number;
+    name: string;
+    unit: string;
+    classroom: string;
+    nis: string;
+}
 
 interface UserItem {
     id: number;
@@ -28,6 +41,7 @@ interface UserItem {
     unit?: string | null;
     phone?: string | null;
     created_at: string;
+    students?: StudentSummary[];
 }
 
 interface SchoolUnitOption {
@@ -44,6 +58,7 @@ interface Props {
         total: number;
     };
     schoolUnits: SchoolUnitOption[];
+    availableStudents?: StudentSummary[];
     filters: {
         search?: string;
         role?: string;
@@ -51,7 +66,9 @@ interface Props {
     };
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    availableStudents: () => [],
+});
 
 defineOptions({
     layout: {
@@ -65,13 +82,17 @@ defineOptions({
 const page = usePage<{ auth: Auth }>();
 const currentUserId = page.props.auth?.user?.id;
 
+// Modals state
 const isModalOpen = ref(false);
+const isSyncModalOpen = ref(false);
+const isSyncing = ref(false);
 const editingUser = ref<UserItem | null>(null);
 
 const search = ref(props.filters.search || '');
 const roleFilter = ref(props.filters.role || 'all');
 const unitFilter = ref(props.filters.unit || 'all');
 
+// Form create/edit user
 const form = useForm({
     name: '',
     email: '',
@@ -79,7 +100,33 @@ const form = useForm({
     role: 'parent',
     unit: '',
     phone: '',
+    student_ids: [] as number[],
 });
+
+// Search filter for student picker in modal
+const studentSearchQuery = ref('');
+const filteredAvailableStudents = computed(() => {
+    const q = studentSearchQuery.value.toLowerCase().trim();
+    if (!q) return props.availableStudents.slice(0, 30);
+    return props.availableStudents
+        .filter(
+            (s) =>
+                s.name.toLowerCase().includes(q) ||
+                s.nis.toLowerCase().includes(q) ||
+                s.unit.toLowerCase().includes(q) ||
+                (s.classroom && s.classroom.toLowerCase().includes(q)),
+        )
+        .slice(0, 30);
+});
+
+const toggleStudentSelection = (studentId: number) => {
+    const idx = form.student_ids.indexOf(studentId);
+    if (idx > -1) {
+        form.student_ids.splice(idx, 1);
+    } else {
+        form.student_ids.push(studentId);
+    }
+};
 
 const onSearchOrFilter = () => {
     router.get(
@@ -98,6 +145,8 @@ const openCreateModal = () => {
     form.reset();
     form.role = 'parent';
     form.unit = '';
+    form.student_ids = [];
+    studentSearchQuery.value = '';
     isModalOpen.value = true;
 };
 
@@ -109,6 +158,8 @@ const openEditModal = (user: UserItem) => {
     form.role = user.role;
     form.unit = user.unit || '';
     form.phone = user.phone || '';
+    form.student_ids = user.students ? user.students.map((s) => s.id) : [];
+    studentSearchQuery.value = '';
     isModalOpen.value = true;
 };
 
@@ -139,6 +190,20 @@ const deleteUser = (user: UserItem) => {
         router.delete(`/admin/users/${user.id}`, { preserveScroll: true });
     }
 };
+
+const startParentSync = () => {
+    isSyncing.value = true;
+    router.post(
+        '/admin/users/sync-parents',
+        {},
+        {
+            onFinish: () => {
+                isSyncing.value = false;
+                isSyncModalOpen.value = false;
+            },
+        },
+    );
+};
 </script>
 
 <template>
@@ -157,17 +222,29 @@ const deleteUser = (user: UserItem) => {
                     </h1>
                 </div>
                 <p class="text-xs sm:text-sm text-muted-foreground">
-                    Kelola akun Super Admin Yayasan, Admin Unit Sekolah, serta akun Wali Murid di seluruh unit.
+                    Kelola akun Super Admin Yayasan, Admin Unit Sekolah, serta akun Wali Murid terhubung lintas jenjang.
                 </p>
             </div>
 
-            <Button
-                @click="openCreateModal"
-                class="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer shrink-0"
-            >
-                <UserPlus class="size-4" />
-                <span>Tambah Pengguna Baru</span>
-            </Button>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <!-- Tombol Sinkronisasi Massal -->
+                <Button
+                    variant="outline"
+                    @click="isSyncModalOpen = true"
+                    class="h-9 px-3.5 rounded-xl border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer"
+                >
+                    <RefreshCw class="size-3.5" :class="{ 'animate-spin': isSyncing }" />
+                    <span>Sinkronkan Wali Murid</span>
+                </Button>
+
+                <Button
+                    @click="openCreateModal"
+                    class="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-2 shadow-xs cursor-pointer"
+                >
+                    <UserPlus class="size-4" />
+                    <span>Tambah Pengguna Baru</span>
+                </Button>
+            </div>
         </div>
 
         <!-- Filter & Search Bar -->
@@ -178,25 +255,23 @@ const deleteUser = (user: UserItem) => {
                     type="text"
                     v-model="search"
                     @keyup.enter="onSearchOrFilter"
-                    placeholder="Cari nama, email, atau no HP..."
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background pl-8 pr-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                    placeholder="Cari nama pengguna, email, nomor HP, atau nama siswa..."
+                    class="w-full h-9 pl-9 pr-3 rounded-xl border border-border/80 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none"
                 />
             </div>
 
-            <div class="flex items-center gap-2">
-                <!-- Filter Role -->
+            <div class="flex items-center gap-2 shrink-0">
                 <select
                     v-model="roleFilter"
                     @change="onSearchOrFilter"
                     class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
                 >
-                    <option value="all">Semua Peran / Role</option>
-                    <option value="super_admin">Super Admin Yayasan</option>
-                    <option value="admin">Admin Unit Sekolah</option>
+                    <option value="all">Semua Peran</option>
+                    <option value="super_admin">Super Admin</option>
+                    <option value="admin">Admin Unit</option>
                     <option value="parent">Wali Murid</option>
                 </select>
 
-                <!-- Filter Unit -->
                 <select
                     v-model="unitFilter"
                     @change="onSearchOrFilter"
@@ -223,6 +298,7 @@ const deleteUser = (user: UserItem) => {
                             <th class="p-3.5 pl-4">Pengguna</th>
                             <th class="p-3.5">Kontak</th>
                             <th class="p-3.5">Peran (Role)</th>
+                            <th class="p-3.5">Anak Asuh / Siswa Terhubung</th>
                             <th class="p-3.5">Cakupan Unit</th>
                             <th class="p-3.5 pr-4 text-right">Aksi</th>
                         </tr>
@@ -266,6 +342,30 @@ const deleteUser = (user: UserItem) => {
                                     Wali Murid
                                 </span>
                             </td>
+
+                            <!-- Anak Asuh Terhubung -->
+                            <td class="p-3.5">
+                                <template v-if="u.role === 'parent'">
+                                    <div v-if="u.students && u.students.length > 0" class="flex flex-wrap gap-1 max-w-xs">
+                                        <span
+                                            v-for="st in u.students"
+                                            :key="st.id"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-muted border border-border/70 text-foreground"
+                                        >
+                                            <span class="w-1.5 h-1.5 rounded-full" :class="st.unit === 'sd' ? 'bg-blue-500' : (st.unit === 'smp' ? 'bg-purple-500' : 'bg-amber-500')"></span>
+                                            <span class="truncate max-w-[100px]">{{ st.name }}</span>
+                                            <span class="text-[9px] text-muted-foreground uppercase">({{ st.unit }})</span>
+                                        </span>
+                                    </div>
+                                    <span v-else class="text-[11px] text-muted-foreground italic">
+                                        Belum ada anak terhubung
+                                    </span>
+                                </template>
+                                <span v-else class="text-[11px] text-muted-foreground/60">
+                                    -
+                                </span>
+                            </td>
+
                             <td class="p-3.5">
                                 <span v-if="u.role === 'super_admin'" class="text-[11px] font-bold text-purple-600">
                                     Semua Unit
@@ -301,7 +401,7 @@ const deleteUser = (user: UserItem) => {
                         </tr>
 
                         <tr v-if="users.data.length === 0">
-                            <td colspan="5" class="p-8 text-center text-muted-foreground font-semibold">
+                            <td colspan="6" class="p-8 text-center text-muted-foreground font-semibold">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
@@ -315,98 +415,214 @@ const deleteUser = (user: UserItem) => {
 
         <!-- Modal Tambah / Edit Pengguna -->
         <div v-if="isModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
-                        <UserPlus class="size-4 text-primary" />
-                        {{ editingUser ? 'Edit Data Pengguna' : 'Tambah Akun Pengguna Baru' }}
+                        <UserPlus v-if="!editingUser" class="size-4 text-primary" />
+                        <Edit2 v-else class="size-4 text-primary" />
+                        <span>{{ editingUser ? 'Edit Pengguna' : 'Tambah Pengguna Baru' }}</span>
                     </h2>
-                    <button type="button" @click="isModalOpen = false" class="text-muted-foreground hover:text-foreground text-sm font-bold">✕</button>
+                    <button @click="isModalOpen = false" class="text-muted-foreground hover:text-foreground text-sm cursor-pointer">&times;</button>
                 </div>
 
-                <form @submit.prevent="submitUser" class="space-y-3.5 text-xs">
-                    <div class="space-y-1">
-                        <label class="font-bold text-foreground">Nama Lengkap</label>
+                <form @submit.prevent="submitUser" class="space-y-4">
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-semibold text-foreground">Nama Lengkap</label>
                         <input
-                            type="text"
                             v-model="form.name"
-                            placeholder="Contoh: Budi Santoso, S.Pd."
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                            required
-                        />
-                    </div>
-
-                    <div class="space-y-1">
-                        <label class="font-bold text-foreground">Alamat Email</label>
-                        <input
-                            type="email"
-                            v-model="form.email"
-                            placeholder="budi@sekolahanaksaleh.sch.id"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                            required
-                        />
-                    </div>
-
-                    <div class="space-y-1">
-                        <label class="font-bold text-foreground">No. Telepon / WhatsApp</label>
-                        <input
                             type="text"
-                            v-model="form.phone"
-                            placeholder="081234567890"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
+                            required
+                            placeholder="cth: Ir. H. Ahmad Fauzi, M.T."
+                            class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none"
                         />
+                        <div v-if="form.errors.name" class="text-[11px] text-red-500">{{ form.errors.name }}</div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="font-bold text-foreground">Hak Akses / Peran</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-foreground">Email (Login ID)</label>
+                            <input
+                                v-model="form.email"
+                                type="email"
+                                required
+                                placeholder="cth: wali@example.com"
+                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                            <div v-if="form.errors.email" class="text-[11px] text-red-500">{{ form.errors.email }}</div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-foreground">Nomor WhatsApp / HP</label>
+                            <input
+                                v-model="form.phone"
+                                type="text"
+                                placeholder="cth: 081234567890"
+                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                            <div v-if="form.errors.phone" class="text-[11px] text-red-500">{{ form.errors.phone }}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-foreground">Peran (Role)</label>
                             <select
                                 v-model="form.role"
-                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                                required
+                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
                             >
                                 <option value="parent">Wali Murid</option>
-                                <option value="admin">Admin Unit Sekolah</option>
+                                <option value="admin">Admin Unit</option>
                                 <option value="super_admin">Super Admin Yayasan</option>
                             </select>
+                            <div v-if="form.errors.role" class="text-[11px] text-red-500">{{ form.errors.role }}</div>
                         </div>
 
-                        <div class="space-y-1">
-                            <label class="font-bold text-foreground">Cakupan Unit</label>
+                        <div v-if="form.role === 'admin'" class="space-y-1.5">
+                            <label class="text-xs font-semibold text-foreground">Pilih Unit Sekolah</label>
                             <select
                                 v-model="form.unit"
-                                :disabled="form.role !== 'admin'"
-                                class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-40"
+                                required
+                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
                             >
-                                <option value="">-- Bukan Admin Unit --</option>
+                                <option value="" disabled>Pilih Unit</option>
                                 <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
-                                    {{ u.short_name }}
+                                    {{ u.name }}
                                 </option>
                             </select>
+                            <div v-if="form.errors.unit" class="text-[11px] text-red-500">{{ form.errors.unit }}</div>
                         </div>
                     </div>
 
-                    <div class="space-y-1">
-                        <label class="font-bold text-foreground">
-                            {{ editingUser ? 'Password Baru (Kosongkan jika tidak diubah)' : 'Password Masuk' }}
-                        </label>
-                        <input
-                            type="password"
-                            v-model="form.password"
-                            :required="!editingUser"
-                            placeholder="Minimal 6 karakter"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
-                        />
+                    <!-- Pemilihan Anak Asuh (Hanya untuk Role Wali Murid) -->
+                    <div v-if="form.role === 'parent'" class="space-y-2 pt-2 border-t border-border/60">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <GraduationCap class="size-3.5 text-primary" />
+                                <span>Pilih Anak Asuh (Multi-Child)</span>
+                            </label>
+                            <span class="text-[10px] text-muted-foreground font-medium">
+                                {{ form.student_ids.length }} anak terpilih
+                            </span>
+                        </div>
+
+                        <div class="relative">
+                            <Search class="size-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="text"
+                                v-model="studentSearchQuery"
+                                placeholder="Cari nama, NIS, atau kelas siswa..."
+                                class="w-full h-8 pl-8 pr-2.5 rounded-lg border border-border/80 bg-background text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none"
+                            />
+                        </div>
+
+                        <div class="max-h-40 overflow-y-auto border border-border/70 rounded-xl divide-y divide-border/40 bg-muted/20 p-1">
+                            <div
+                                v-for="st in filteredAvailableStudents"
+                                :key="st.id"
+                                @click="toggleStudentSelection(st.id)"
+                                class="flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition-colors"
+                                :class="form.student_ids.includes(st.id) ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/60 text-foreground'"
+                            >
+                                <div class="min-w-0 flex items-center gap-2">
+                                    <span
+                                        class="size-2 rounded-full shrink-0"
+                                        :class="st.unit === 'sd' ? 'bg-blue-500' : (st.unit === 'smp' ? 'bg-purple-500' : 'bg-amber-500')"
+                                    ></span>
+                                    <div class="truncate">
+                                        <span class="font-medium">{{ st.name }}</span>
+                                        <span class="text-[10px] text-muted-foreground ml-1.5">({{ st.unit.toUpperCase() }} &bull; {{ st.classroom }})</span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="size-4 rounded-md border flex items-center justify-center shrink-0"
+                                    :class="form.student_ids.includes(st.id) ? 'bg-primary border-primary text-primary-foreground' : 'border-border/80'"
+                                >
+                                    <Check v-if="form.student_ids.includes(st.id)" class="size-3" />
+                                </div>
+                            </div>
+
+                            <div v-if="filteredAvailableStudents.length === 0" class="p-3 text-center text-[11px] text-muted-foreground">
+                                Tidak ada siswa yang sesuai pencarian.
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-border/60">
-                        <Button type="button" variant="ghost" @click="isModalOpen = false" class="h-9 px-4 rounded-xl text-xs">
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-semibold text-foreground">
+                            Password
+                            <span v-if="editingUser" class="text-[10px] font-normal text-muted-foreground">(Kosongkan jika tidak diubah)</span>
+                        </label>
+                        <input
+                            v-model="form.password"
+                            type="password"
+                            :required="!editingUser"
+                            placeholder="Minimal 6 karakter"
+                            class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs text-foreground focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                        <div v-if="form.errors.password" class="text-[11px] text-red-500">{{ form.errors.password }}</div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-border/60">
+                        <Button type="button" variant="outline" size="sm" @click="isModalOpen = false" class="h-9 px-4 text-xs font-semibold">
                             Batal
                         </Button>
-                        <Button type="submit" :disabled="form.processing" class="h-9 px-5 rounded-xl bg-primary text-primary-foreground font-bold text-xs">
-                            {{ form.processing ? 'Menyimpan...' : 'Simpan Data Pengguna' }}
+                        <Button type="submit" size="sm" :disabled="form.processing" class="h-9 px-4 text-xs font-bold">
+                            {{ form.processing ? 'Menyimpan...' : (editingUser ? 'Simpan Perubahan' : 'Tambah Pengguna') }}
                         </Button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Modal Konfirmasi Sinkronisasi Massal Wali Murid -->
+        <div v-if="isSyncModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-card border border-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                        <Sparkles class="size-5" />
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-base font-bold text-foreground">Sinkronisasi Massal Wali Murid</h2>
+                        <p class="text-xs text-muted-foreground leading-relaxed">
+                            Hubungkan database unit SD, SMP, dan PAUD untuk membuat akun wali murid dan menautkan anak secara otomatis.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-muted/40 border border-border/70 space-y-2 text-xs text-muted-foreground">
+                    <div class="flex items-center gap-2 text-foreground font-semibold">
+                        <Layers class="size-3.5 text-primary" />
+                        <span>Alur Otomatisasi Sistem:</span>
+                    </div>
+                    <ul class="list-disc pl-5 space-y-1 text-[11px]">
+                        <li>Memindai 671 siswa SD, 170 siswa PAUD, dan 14 siswa SMP.</li>
+                        <li>Mengelompokkan keluarga berdasarkan <strong>Nomor Kartu Keluarga (KK)</strong> dan WhatsApp.</li>
+                        <li>Menautkan anak bersaudara lintas jenjang (Multi-Child) ke dalam satu akun portal wali murid.</li>
+                        <li>Password awal akun baru: <code class="px-1 py-0.5 rounded bg-muted font-bold text-foreground">anak-saleh-2026</code>.</li>
+                    </ul>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="isSyncing"
+                        @click="isSyncModalOpen = false"
+                        class="h-9 px-4 text-xs font-semibold rounded-xl cursor-pointer"
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        type="button"
+                        :disabled="isSyncing"
+                        @click="startParentSync"
+                        class="h-9 px-4 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 cursor-pointer shadow-md"
+                    >
+                        <RefreshCw class="size-3.5" :class="{ 'animate-spin': isSyncing }" />
+                        <span>{{ isSyncing ? 'Sedang Memindai...' : 'Mulai Sinkronisasi Sekarang' }}</span>
+                    </Button>
+                </div>
             </div>
         </div>
     </div>

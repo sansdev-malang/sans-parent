@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SchoolUnit;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,14 +26,20 @@ class UserController extends Controller
             abort(403, 'Akses ditolak: Manajemen pengguna hanya dapat diakses oleh Super Admin.');
         }
 
-        $query = User::query()->latest();
+        $query = User::query()
+            ->with(['students:id,name,unit,classroom,nis'])
+            ->latest();
 
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhereHas('students', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                            ->orWhere('nis', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -46,10 +53,14 @@ class UserController extends Controller
 
         $users = $query->paginate(15)->withQueryString();
         $schoolUnits = SchoolUnit::where('is_active', true)->orderBy('order')->get();
+        $availableStudents = Student::select('id', 'name', 'unit', 'classroom', 'nis')
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'schoolUnits' => $schoolUnits,
+            'availableStudents' => $availableStudents,
             'filters' => [
                 'search' => $request->input('search', ''),
                 'role' => $request->input('role', 'all'),
@@ -76,16 +87,33 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['super_admin', 'admin', 'parent'])],
             'unit' => ['nullable', 'string', 'max:30'],
             'phone' => 'nullable|string|max:30',
+            'student_ids' => 'nullable|array',
+            'student_ids.*' => 'integer|exists:students,id',
         ]);
 
         if ($validated['role'] === 'super_admin') {
             $validated['unit'] = null;
         }
 
+        $studentIds = $validated['student_ids'] ?? [];
+        unset($validated['student_ids']);
+
         $validated['password'] = Hash::make($validated['password']);
         $validated['email_verified_at'] = now();
 
-        User::create($validated);
+        $newUser = User::create($validated);
+
+        if ($newUser->isParent() && ! empty($studentIds)) {
+            $syncData = [];
+            foreach ($studentIds as $idx => $sId) {
+                $syncData[$sId] = [
+                    'relationship' => 'wali',
+                    'is_primary' => ($idx === 0),
+                ];
+            }
+            $newUser->students()->sync($syncData);
+            $newUser->update(['active_student_id' => $studentIds[0]]);
+        }
 
         return back()->with('success', 'Akun pengguna berhasil ditambahkan.');
     }
@@ -108,11 +136,16 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['super_admin', 'admin', 'parent'])],
             'unit' => ['nullable', 'string', 'max:30'],
             'phone' => 'nullable|string|max:30',
+            'student_ids' => 'nullable|array',
+            'student_ids.*' => 'integer|exists:students,id',
         ]);
 
         if ($validated['role'] === 'super_admin') {
             $validated['unit'] = null;
         }
+
+        $studentIds = $validated['student_ids'] ?? [];
+        unset($validated['student_ids']);
 
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
@@ -121,6 +154,21 @@ class UserController extends Controller
         }
 
         $user->update($validated);
+
+        if ($user->isParent()) {
+            $syncData = [];
+            foreach ($studentIds as $idx => $sId) {
+                $syncData[$sId] = [
+                    'relationship' => 'wali',
+                    'is_primary' => ($idx === 0),
+                ];
+            }
+            $user->students()->sync($syncData);
+
+            if (! empty($studentIds) && (! $user->active_student_id || ! in_array($user->active_student_id, $studentIds))) {
+                $user->update(['active_student_id' => $studentIds[0]]);
+            }
+        }
 
         return back()->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
     }

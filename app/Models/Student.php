@@ -15,6 +15,7 @@ class Student extends Model
         'unit_label',
         'nis',
         'nisn',
+        'no_kk',
         'name',
         'nickname',
         'gender',
@@ -24,6 +25,9 @@ class Student extends Model
         'birth_place',
         'photo_url',
         'status',
+        'parent_name',
+        'parent_phone',
+        'parent_email',
     ];
 
     protected function casts(): array
@@ -43,4 +47,3 @@ class Student extends Model
             ->withTimestamps();
     }
 }
-
