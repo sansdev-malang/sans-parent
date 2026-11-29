@@ -60,7 +60,26 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        // Filter Rombel spesifik
+        if ($request->filled('classroom') && $request->input('classroom') !== 'all') {
+            $classroom = $request->input('classroom');
+            $query->whereHas('students', function ($sq) use ($classroom) {
+                $sq->where('classroom', $classroom);
+            });
+        } elseif ($request->filled('level') && $request->input('level') !== 'all') {
+            // Filter Tingkat Kelas (misal "1", "2", "TK A", "KB", dll.)
+            $level = $request->input('level');
+            $query->whereHas('students', function ($sq) use ($level) {
+                $sq->where('classroom', 'like', "{$level}%");
+            });
+        }
+
+        $perPage = (int) $request->input('per_page', 15);
+        if (! in_array($perPage, [10, 15, 25, 50, 100])) {
+            $perPage = 15;
+        }
+
+        $users = $query->paginate($perPage)->withQueryString();
         $schoolUnits = SchoolUnit::where('is_active', true)->orderBy('order')->get();
         $availableStudents = Student::select('id', 'name', 'unit', 'classroom', 'nis')
             ->orderBy('name')
@@ -74,6 +93,9 @@ class UserController extends Controller
                 'search' => $request->input('search', ''),
                 'role' => $request->input('role', 'all'),
                 'unit' => $request->input('unit', 'all'),
+                'level' => $request->input('level', 'all'),
+                'classroom' => $request->input('classroom', 'all'),
+                'per_page' => $perPage,
             ],
         ]);
     }

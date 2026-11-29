@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     Users,
     UserPlus,
@@ -21,6 +21,8 @@ import {
     Check,
     Layers,
     Sparkles,
+    RotateCcw,
+    SlidersHorizontal,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import type { Auth, User } from '@/types';
@@ -56,6 +58,11 @@ interface Props {
         data: UserItem[];
         links: any[];
         total: number;
+        current_page: number;
+        last_page: number;
+        per_page: number;
+        from: number | null;
+        to: number | null;
     };
     schoolUnits: SchoolUnitOption[];
     availableStudents?: StudentSummary[];
@@ -63,6 +70,9 @@ interface Props {
         search?: string;
         role?: string;
         unit?: string;
+        level?: string;
+        classroom?: string;
+        per_page?: number;
     };
 }
 
@@ -88,9 +98,114 @@ const isSyncModalOpen = ref(false);
 const isSyncing = ref(false);
 const editingUser = ref<UserItem | null>(null);
 
+// Filter states
 const search = ref(props.filters.search || '');
 const roleFilter = ref(props.filters.role || 'all');
 const unitFilter = ref(props.filters.unit || 'all');
+const levelFilter = ref(props.filters.level || 'all');
+const classroomFilter = ref(props.filters.classroom || 'all');
+const perPageFilter = ref(Number(props.filters.per_page) || 15);
+
+// Struktur data bertingkat: Unit -> Tingkat Kelas -> Rombel
+interface LevelDefinition {
+    label: string;
+    value: string;
+    rombels: string[];
+}
+
+const unitLevelMap: Record<string, LevelDefinition[]> = {
+    sd: [
+        { label: 'Kelas 1', value: '1', rombels: ['1A Berlian', '1B Mutiara', '1C Safir', '1D Ruby'] },
+        { label: 'Kelas 2', value: '2', rombels: ['2A Giok', '2B Pirus', '2C Amethyst', '2D Opal'] },
+        { label: 'Kelas 3', value: '3', rombels: ['3A Topaz', '3B Aquamarine', '3C Obsidian', '3D Zamrud'] },
+        { label: 'Kelas 4', value: '4', rombels: ['4A Jasper', '4B Malasit', '4C Garnet', '4D Citrine', 'Kelas 4A Umar bin Khattab'] },
+        { label: 'Kelas 5', value: '5', rombels: ['5A Bacan', '5B Tourmaline', '5C Permata', '5D Agate'] },
+        { label: 'Kelas 6', value: '6', rombels: ['6A Emerald', '6B Alexandrite', '6C Oniks', '6D Kuarsa'] },
+    ],
+    paud: [
+        { label: 'TPA', value: 'TPA', rombels: ['TPA 1'] },
+        { label: 'KB', value: 'KB', rombels: ['KB A1', 'KB A2', 'KB B1', 'KB B2', 'KB B3'] },
+        { label: 'TK A', value: 'TK A', rombels: ['TK A1', 'TK A2', 'TK A3', 'TK A4'] },
+        { label: 'TK B', value: 'TK B', rombels: ['TK B1', 'TK B2', 'TK B2 Lebah Ceria', 'TK B3', 'TK B4'] },
+    ],
+    smp: [
+        { label: 'Kelas 7', value: '7', rombels: ['7 Samudra Pasai', 'Kelas 7 Bilal bin Rabah'] },
+        { label: 'Kelas 8', value: '8', rombels: ['8 Thoriq bin Ziyad'] },
+        { label: 'Kelas 9', value: '9', rombels: ['9 Shalahuddin Al-Ayyubi'] },
+    ],
+};
+
+// Cascading Level Options berdasarkan Unit
+const availableLevels = computed<LevelDefinition[]>(() => {
+    if (!unitFilter.value || unitFilter.value === 'all') {
+        return [];
+    }
+    return unitLevelMap[unitFilter.value.toLowerCase()] || [];
+});
+
+// Cascading Rombel Options berdasarkan Unit & Tingkat
+const availableRombels = computed<string[]>(() => {
+    if (!unitFilter.value || unitFilter.value === 'all') {
+        return [];
+    }
+    const levels = unitLevelMap[unitFilter.value.toLowerCase()] || [];
+    if (!levelFilter.value || levelFilter.value === 'all') {
+        return levels.flatMap((l) => l.rombels);
+    }
+    const found = levels.find((l) => l.value === levelFilter.value);
+    return found ? found.rombels : [];
+});
+
+const onUnitChange = () => {
+    levelFilter.value = 'all';
+    classroomFilter.value = 'all';
+    applyFilters();
+};
+
+const onLevelChange = () => {
+    classroomFilter.value = 'all';
+    applyFilters();
+};
+
+const onFilterChange = () => {
+    applyFilters();
+};
+
+const resetAllFilters = () => {
+    search.value = '';
+    roleFilter.value = 'all';
+    unitFilter.value = 'all';
+    levelFilter.value = 'all';
+    classroomFilter.value = 'all';
+    perPageFilter.value = 15;
+    applyFilters();
+};
+
+const isFiltered = computed(() => {
+    return (
+        search.value !== '' ||
+        roleFilter.value !== 'all' ||
+        unitFilter.value !== 'all' ||
+        levelFilter.value !== 'all' ||
+        classroomFilter.value !== 'all' ||
+        perPageFilter.value !== 15
+    );
+});
+
+const applyFilters = () => {
+    router.get(
+        '/admin/users',
+        {
+            search: search.value,
+            role: roleFilter.value,
+            unit: unitFilter.value,
+            level: levelFilter.value,
+            classroom: classroomFilter.value,
+            per_page: perPageFilter.value,
+        },
+        { preserveState: true, preserveScroll: true },
+    );
+};
 
 // Form create/edit user
 const form = useForm({
@@ -126,18 +241,6 @@ const toggleStudentSelection = (studentId: number) => {
     } else {
         form.student_ids.push(studentId);
     }
-};
-
-const onSearchOrFilter = () => {
-    router.get(
-        '/admin/users',
-        {
-            search: search.value,
-            role: roleFilter.value,
-            unit: unitFilter.value,
-        },
-        { preserveState: true, preserveScroll: true },
-    );
 };
 
 const openCreateModal = () => {
@@ -247,45 +350,115 @@ const startParentSync = () => {
             </div>
         </div>
 
-        <!-- Filter & Search Bar -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/80 shadow-2xs">
-            <div class="relative flex-1">
-                <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                    type="text"
-                    v-model="search"
-                    @keyup.enter="onSearchOrFilter"
-                    placeholder="Cari nama pengguna, email, nomor HP, atau nama siswa..."
-                    class="w-full h-9 pl-9 pr-3 rounded-xl border border-border/80 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none"
-                />
+        <!-- Toolbar Filter Lengkap & Bertingkat -->
+        <div class="space-y-3 bg-card p-4 rounded-2xl border border-border/80 shadow-2xs">
+            <!-- Baris 1: Pencarian Utama, Peran, Jumlah Baris, dan Tombol Reset -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="relative flex-1">
+                    <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                        type="text"
+                        v-model="search"
+                        @keyup.enter="applyFilters"
+                        placeholder="Cari nama pengguna, email, nomor HP, atau nama siswa..."
+                        class="w-full h-9 pl-9 pr-3 rounded-xl border border-border/80 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none"
+                    />
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                    <!-- Filter Peran (Role) -->
+                    <select
+                        v-model="roleFilter"
+                        @change="onFilterChange"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                    >
+                        <option value="all">Semua Peran</option>
+                        <option value="parent">Wali Murid</option>
+                        <option value="admin">Admin Unit</option>
+                        <option value="super_admin">Super Admin</option>
+                    </select>
+
+                    <!-- Jumlah Baris yang Ditampilkan (Per Page) -->
+                    <select
+                        v-model="perPageFilter"
+                        @change="onFilterChange"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                    >
+                        <option :value="10">10 Baris</option>
+                        <option :value="15">15 Baris</option>
+                        <option :value="25">25 Baris</option>
+                        <option :value="50">50 Baris</option>
+                        <option :value="100">100 Baris</option>
+                    </select>
+
+                    <Button type="button" variant="secondary" size="sm" @click="applyFilters" class="h-9 px-3.5 text-xs font-bold cursor-pointer">
+                        Filter
+                    </Button>
+
+                    <Button
+                        v-if="isFiltered"
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        @click="resetAllFilters"
+                        class="h-9 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer flex items-center gap-1.5"
+                    >
+                        <RotateCcw class="size-3" />
+                        <span>Reset</span>
+                    </Button>
+                </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <select
-                    v-model="roleFilter"
-                    @change="onSearchOrFilter"
-                    class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option value="all">Semua Peran</option>
-                    <option value="super_admin">Super Admin</option>
-                    <option value="admin">Admin Unit</option>
-                    <option value="parent">Wali Murid</option>
-                </select>
+            <!-- Baris 2: Filter Bertingkat (Unit -> Tingkat / Kelas -> Rombel) -->
+            <div class="pt-3 border-t border-border/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 text-xs">
+                <div class="flex items-center gap-1.5 text-muted-foreground font-semibold shrink-0">
+                    <SlidersHorizontal class="size-3.5 text-primary" />
+                    <span>Filter Bertingkat:</span>
+                </div>
 
-                <select
-                    v-model="unitFilter"
-                    @change="onSearchOrFilter"
-                    class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option value="all">Semua Unit</option>
-                    <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
-                        {{ u.short_name }}
-                    </option>
-                </select>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
+                    <!-- Dropdown 1: Unit Sekolah -->
+                    <select
+                        v-model="unitFilter"
+                        @change="onUnitChange"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                    >
+                        <option value="all">Semua Unit</option>
+                        <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
+                            {{ u.short_name }}
+                        </option>
+                    </select>
 
-                <Button type="button" variant="secondary" size="sm" @click="onSearchOrFilter" class="h-9 px-3 text-xs font-bold">
-                    Filter
-                </Button>
+                    <!-- Dropdown 2: Tingkat / Kelas (Bertingkat Tahap 1) -->
+                    <select
+                        v-model="levelFilter"
+                        @change="onLevelChange"
+                        :disabled="unitFilter === 'all'"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <option value="all">
+                            {{ unitFilter === 'all' ? 'Pilih Unit Dahulu' : 'Semua Tingkat' }}
+                        </option>
+                        <option v-for="lvl in availableLevels" :key="lvl.value" :value="lvl.value">
+                            {{ lvl.label }}
+                        </option>
+                    </select>
+
+                    <!-- Dropdown 3: Rombel Spesifik (Bertingkat Tahap 2) -->
+                    <select
+                        v-model="classroomFilter"
+                        @change="onFilterChange"
+                        :disabled="unitFilter === 'all'"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <option value="all">
+                            {{ unitFilter === 'all' ? 'Pilih Unit Dahulu' : 'Semua Rombel' }}
+                        </option>
+                        <option v-for="rmb in availableRombels" :key="rmb" :value="rmb">
+                            {{ rmb }}
+                        </option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -295,7 +468,8 @@ const startParentSync = () => {
                 <table class="w-full text-left text-xs">
                     <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         <tr>
-                            <th class="p-3.5 pl-4">Pengguna / Wali Murid</th>
+                            <th class="p-3.5 pl-4 w-12 text-center">#</th>
+                            <th class="p-3.5">Pengguna / Wali Murid</th>
                             <th class="p-3.5">Kontak</th>
                             <th class="p-3.5">Peran</th>
                             <th class="p-3.5">Nama Anak</th>
@@ -305,26 +479,30 @@ const startParentSync = () => {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
-                        <tr v-for="u in users.data" :key="u.id" class="hover:bg-muted/30 transition-colors">
-                            <td class="p-3.5 pl-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-8 h-8 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-xs">
-                                        {{ u.name.charAt(0) }}
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="font-bold text-foreground">{{ u.name }}</div>
-                                        <div class="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                                            <span class="truncate max-w-[190px]">{{ u.email }}</span>
-                                            <span v-if="u.email.endsWith('@sekolahanaksaleh.sch.id')" class="text-[9px] px-1 py-0.2 rounded bg-muted text-muted-foreground/80 font-normal shrink-0">
-                                                ID Akun
-                                            </span>
-                                        </div>
+                        <tr v-for="(u, index) in users.data" :key="u.id" class="hover:bg-muted/30 transition-colors">
+                            <!-- Nomor Urut (Menggantikan Badge Inisial) -->
+                            <td class="p-3.5 pl-4 text-center">
+                                <span class="font-mono text-xs font-bold text-muted-foreground">
+                                    {{ ((users.current_page || 1) - 1) * (users.per_page || 15) + index + 1 }}
+                                </span>
+                            </td>
+
+                            <td class="p-3.5">
+                                <div class="min-w-0 space-y-0.5">
+                                    <div class="font-bold text-foreground text-xs">{{ u.name }}</div>
+                                    <div class="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                                        <span class="truncate max-w-[200px]">{{ u.email }}</span>
+                                        <span v-if="u.email.endsWith('@sekolahanaksaleh.sch.id')" class="text-[9px] px-1 py-0.2 rounded bg-muted text-muted-foreground/80 font-normal shrink-0">
+                                            ID Akun
+                                        </span>
                                     </div>
                                 </div>
                             </td>
+
                             <td class="p-3.5 text-muted-foreground font-mono text-[11px]">
                                 {{ u.phone || '-' }}
                             </td>
+
                             <td class="p-3.5">
                                 <span
                                     v-if="u.role === 'super_admin'"
@@ -349,7 +527,7 @@ const startParentSync = () => {
                                 </span>
                             </td>
 
-                            <!-- Nama Anak (Hanya Nama Anak Bersih) -->
+                            <!-- Nama Anak (Hanya Nama Bersih Tanpa Badge Unit) -->
                             <td class="p-3.5">
                                 <template v-if="u.role === 'parent'">
                                     <div v-if="u.students && u.students.length > 0" class="space-y-1">
@@ -370,7 +548,7 @@ const startParentSync = () => {
                                 </span>
                             </td>
 
-                            <!-- Kelas -->
+                            <!-- Kelas (Tingkat & Rombel) -->
                             <td class="p-3.5">
                                 <template v-if="u.role === 'parent'">
                                     <div v-if="u.students && u.students.length > 0" class="space-y-1">
@@ -413,6 +591,7 @@ const startParentSync = () => {
                                     -
                                 </span>
                             </td>
+
                             <td class="p-3.5 pr-4 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     <Button
@@ -437,15 +616,50 @@ const startParentSync = () => {
                         </tr>
 
                         <tr v-if="users.data.length === 0">
-                            <td colspan="7" class="p-8 text-center text-muted-foreground font-semibold">
+                            <td colspan="8" class="p-8 text-center text-muted-foreground font-semibold">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <div class="p-3.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground flex items-center justify-between">
-                <span>Total: {{ users.total }} Pengguna Terdaftar</span>
+
+            <!-- Pagination Bar Lengkap -->
+            <div class="p-3.5 bg-muted/20 border-t border-border/60 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span>
+                        Menampilkan
+                        <strong class="text-foreground">{{ users.from || 0 }} - {{ users.to || 0 }}</strong>
+                        dari
+                        <strong class="text-foreground">{{ users.total }}</strong>
+                        pengguna
+                    </span>
+                    <span v-if="isFiltered" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold border border-amber-500/20">
+                        Difilter
+                    </span>
+                </div>
+
+                <!-- Pagination Page Buttons -->
+                <div v-if="users.last_page > 1" class="flex items-center gap-1 flex-wrap">
+                    <template v-for="(lnk, idx) in users.links" :key="idx">
+                        <Link
+                            v-if="lnk.url"
+                            :href="lnk.url"
+                            :class="[
+                                'px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer',
+                                lnk.active
+                                    ? 'bg-primary text-primary-foreground shadow-2xs'
+                                    : 'bg-card hover:bg-muted text-muted-foreground border border-border/60'
+                            ]"
+                            v-html="lnk.label"
+                        />
+                        <span
+                            v-else
+                            class="px-2.5 py-1 rounded-lg text-xs font-semibold text-muted-foreground/40 border border-transparent select-none"
+                            v-html="lnk.label"
+                        />
+                    </template>
+                </div>
             </div>
         </div>
 
