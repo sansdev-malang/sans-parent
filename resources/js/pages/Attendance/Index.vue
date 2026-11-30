@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    ArrowRight,
+    BarChart3,
     CalendarCheck,
+    CalendarDays,
     CheckCircle2,
+    ExternalLink,
     FileText,
     HelpCircle,
     MessageCircle,
+    Paperclip,
     ShieldCheck,
     UserCheck,
 } from '@lucide/vue';
@@ -37,7 +42,7 @@ type AttendanceSummary = {
     percentage: number;
 };
 
-type AttendanceLog = {
+type AttendanceRecord = {
     date: string;
     date_formatted: string;
     day_name: string;
@@ -46,30 +51,132 @@ type AttendanceLog = {
     recorded_by: string;
     method: string;
     note: string;
+    description: string;
+    parent_reason?: string | null;
+    teacher_note?: string | null;
+    attachment_url?: string | null;
 };
 
-type MonthOption = {
-    value: string;
+type MonthlyRecapItem = {
+    ym: string;
+    month_name: string;
+    total_days: number;
+    present: number;
+    sick: number;
+    permitted: number;
+    alpha: number;
+    percentage: number;
+};
+
+type OptionItem = {
+    value: string | number;
     label: string;
+};
+
+type AcademicYearOption = {
+    id: number;
+    name: string;
+    is_active: boolean;
 };
 
 type Props = {
     summary: AttendanceSummary;
-    logs: AttendanceLog[];
+    records?: AttendanceRecord[];
+    logs?: AttendanceRecord[];
+    monthlyRecap: MonthlyRecapItem[];
+    selectedAcademicYearId: number | string;
+    academicYears: AcademicYearOption[];
     selectedMonth: string;
-    availableMonths: MonthOption[];
+    availableMonths: OptionItem[];
+    initialTab?: string;
 };
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    records: () => [],
+    logs: () => [],
+    monthlyRecap: () => [],
+    initialTab: 'daily',
+});
 
 const page = usePage<{ auth: Auth }>();
 const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
 
+// Tab aktif: 'daily' (Presensi Harian) atau 'recap' (Rekap Bulanan)
+const activeTab = ref<'daily' | 'recap'>(props.initialTab === 'recap' ? 'recap' : 'daily');
+
+// Fallback jika backend mengirim data via records atau logs
+const attendanceList = computed(() => {
+    return props.records && props.records.length > 0 ? props.records : props.logs;
+});
+
+// Total akumulasi untuk footer tabel Rekap Bulanan
+const recapTotals = computed(() => {
+    if (!props.monthlyRecap || props.monthlyRecap.length === 0) {
+        return {
+            total_days: 0,
+            present: 0,
+            sick: 0,
+            permitted: 0,
+            alpha: 0,
+            avg_percentage: 0,
+        };
+    }
+
+    const total_days = props.monthlyRecap.reduce((sum, item) => sum + item.total_days, 0);
+    const present = props.monthlyRecap.reduce((sum, item) => sum + item.present, 0);
+    const sick = props.monthlyRecap.reduce((sum, item) => sum + item.sick, 0);
+    const permitted = props.monthlyRecap.reduce((sum, item) => sum + item.permitted, 0);
+    const alpha = props.monthlyRecap.reduce((sum, item) => sum + item.alpha, 0);
+    const avg_percentage = total_days > 0 ? Number(((present / total_days) * 100).toFixed(1)) : 0;
+
+    return {
+        total_days,
+        present,
+        sick,
+        permitted,
+        alpha,
+        avg_percentage,
+    };
+});
+
+// Event Handler: Ganti Tahun Ajaran
+const onAcademicYearChange = (event: Event) => {
+    const target = event.target as HTMLSelectElement;
+    router.get(
+        '/attendance',
+        {
+            academic_year_id: target.value,
+            month: 'all',
+            tab: activeTab.value,
+        },
+        { preserveState: true, preserveScroll: true },
+    );
+};
+
+// Event Handler: Ganti Bulan
 const onMonthChange = (event: Event) => {
     const target = event.target as HTMLSelectElement;
     router.get(
         '/attendance',
-        { month: target.value },
+        {
+            academic_year_id: props.selectedAcademicYearId,
+            month: target.value,
+            tab: activeTab.value,
+        },
+        { preserveState: true, preserveScroll: true },
+    );
+};
+
+// Aksi "Lihat Harian" dari baris Rekap Bulanan
+const viewDailyMonth = (ym: string) => {
+    activeTab.value = 'daily';
+    router.get(
+        '/attendance',
+        {
+            academic_year_id: props.selectedAcademicYearId,
+            month: ym,
+            tab: 'daily',
+        },
         { preserveState: true, preserveScroll: true },
     );
 };
@@ -79,29 +186,29 @@ const getStatusDisplay = (status: string) => {
         case 'hadir':
             return {
                 label: 'Hadir',
-                color: 'text-emerald-600 dark:text-emerald-400',
-                badgeBg: 'bg-emerald-500/15 border-emerald-500/25',
+                color: 'text-emerald-700 dark:text-emerald-300',
+                badgeBg: 'bg-emerald-500/15 border-emerald-500/30',
                 dot: 'bg-emerald-500',
             };
         case 'sakit':
             return {
                 label: 'Sakit',
-                color: 'text-amber-600 dark:text-amber-400',
-                badgeBg: 'bg-amber-500/15 border-amber-500/25',
+                color: 'text-amber-700 dark:text-amber-300',
+                badgeBg: 'bg-amber-500/15 border-amber-500/30',
                 dot: 'bg-amber-500',
             };
         case 'izin':
             return {
                 label: 'Izin',
-                color: 'text-blue-600 dark:text-blue-400',
-                badgeBg: 'bg-blue-500/15 border-blue-500/25',
+                color: 'text-blue-700 dark:text-blue-300',
+                badgeBg: 'bg-blue-500/15 border-blue-500/30',
                 dot: 'bg-blue-500',
             };
         default:
             return {
                 label: 'Alpa',
-                color: 'text-rose-600 dark:text-rose-400',
-                badgeBg: 'bg-rose-500/15 border-rose-500/25',
+                color: 'text-rose-700 dark:text-rose-300',
+                badgeBg: 'bg-rose-500/15 border-rose-500/30',
                 dot: 'bg-rose-500',
             };
     }
@@ -109,13 +216,13 @@ const getStatusDisplay = (status: string) => {
 </script>
 
 <template>
-    <Head title="Presensi Kehadiran - Portal Wali Murid" />
+    <Head title="Presensi Kehadiran Siswa - Portal Wali Murid" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
-        <!-- Header Halaman -->
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-4 border-b border-border/60 gap-3">
-            <div class="space-y-0.5">
-                <p class="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+        <!-- Header Halaman & Filter Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between pb-4 border-b border-border/60 gap-4">
+            <div class="space-y-1">
+                <p class="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold">
                     Catatan Kehadiran Siswa
                 </p>
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
@@ -128,19 +235,41 @@ const getStatusDisplay = (status: string) => {
                 </p>
             </div>
 
-            <!-- Filter Bulan -->
-            <div class="flex items-center gap-2">
-                <label for="month-select" class="text-xs text-muted-foreground sr-only">Pilih Bulan</label>
-                <select
-                    id="month-select"
-                    :value="selectedMonth"
-                    @change="onMonthChange"
-                    class="h-8.5 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-medium text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                >
-                    <option v-for="m in availableMonths" :key="m.value" :value="m.value">
-                        {{ m.label }}
-                    </option>
-                </select>
+            <!-- Filter Bar: Tahun Ajaran & Bulan -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Dropdown Tahun Ajaran -->
+                <div class="flex items-center gap-1.5">
+                    <label for="ay-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                        Tahun Ajaran:
+                    </label>
+                    <select
+                        id="ay-select"
+                        :value="selectedAcademicYearId"
+                        @change="onAcademicYearChange"
+                        class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                    >
+                        <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
+                            {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Dropdown Bulan (untuk filter presensi harian) -->
+                <div class="flex items-center gap-1.5">
+                    <label for="month-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                        Bulan:
+                    </label>
+                    <select
+                        id="month-select"
+                        :value="selectedMonth"
+                        @change="onMonthChange"
+                        class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                    >
+                        <option v-for="m in availableMonths" :key="m.value" :value="m.value">
+                            {{ m.label }}
+                        </option>
+                    </select>
+                </div>
             </div>
         </div>
 
@@ -150,7 +279,7 @@ const getStatusDisplay = (status: string) => {
             <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                 <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>Tingkat Kehadiran</span>
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                 </div>
                 <div>
                     <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.percentage }}%</span>
@@ -162,7 +291,7 @@ const getStatusDisplay = (status: string) => {
             <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                 <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>Hadir di Kelas</span>
-                    <CheckCircle2 class="h-3 w-3 text-emerald-500" />
+                    <CheckCircle2 class="h-3.5 w-3.5 text-emerald-500" />
                 </div>
                 <div>
                     <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.present }} Hari</span>
@@ -174,7 +303,7 @@ const getStatusDisplay = (status: string) => {
             <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                 <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>Izin & Sakit</span>
-                    <FileText class="h-3 w-3 text-muted-foreground" />
+                    <FileText class="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div>
                     <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.sick + summary.permitted }} Hari</span>
@@ -186,7 +315,7 @@ const getStatusDisplay = (status: string) => {
             <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                 <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
                     <span>Tanpa Keterangan</span>
-                    <ShieldCheck class="h-3 w-3 text-muted-foreground" />
+                    <ShieldCheck class="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div>
                     <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.alpha }} Hari</span>
@@ -195,127 +324,438 @@ const getStatusDisplay = (status: string) => {
             </div>
         </div>
 
-        <!-- Tabel Log Kehadiran Harian (Inputan Guru / Wali Kelas) -->
-        <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
-            <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-sm sm:text-base font-bold text-foreground">Log Presensi Siswa</h2>
-                    <p class="text-[11px] text-muted-foreground mt-0.5">
-                        Catatan kehadiran resmi yang diinput oleh wali kelas / guru sentra
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <Link href="/permits">
-                        <Button size="sm" class="rounded-xl h-8.5 text-[11px] font-semibold gap-1.5 cursor-pointer">
-                            <FileText class="h-3.5 w-3.5" />
-                            <span>Ajukan Surat Izin Digital</span>
-                        </Button>
-                    </Link>
-                    <a
-                        :href="`https://wa.me/6281234567890?text=Halo%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20mengonfirmasi%20kehadiran/izin%20ananda.`"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <Button variant="outline" size="sm" class="rounded-xl h-8.5 text-[11px] font-semibold gap-1.5 border-border/80">
-                            <MessageCircle class="h-3.5 w-3.5 text-emerald-500" />
-                            <span>WhatsApp Guru</span>
-                        </Button>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Empty State jika belum ada presensi di bulan ini -->
-            <div v-if="logs.length === 0" class="p-10 text-center space-y-3">
-                <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
-                    <CalendarCheck class="w-6 h-6 text-muted-foreground/80" />
-                </div>
-                <div class="space-y-1">
-                    <h3 class="text-sm font-bold text-foreground">Belum Ada Rekap Presensi di Bulan Ini</h3>
-                    <p class="text-xs text-muted-foreground max-w-md mx-auto">
-                        Presensi harian siswa dicatat secara manual oleh guru / wali kelas di sekolah. Data kehadiran ananda akan otomatis muncul setelah direkap oleh pihak sekolah.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Desktop View: Table -->
-            <div v-else class="hidden sm:block overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead>
-                        <tr class="border-b border-border/60 bg-muted/30 text-muted-foreground font-semibold text-[11px]">
-                            <th class="py-2.5 px-3 sm:px-4">Hari & Tanggal</th>
-                            <th class="py-2.5 px-3">Status Kehadiran</th>
-                            <th class="py-2.5 px-3">Pencatat / Verifikator</th>
-                            <th class="py-2.5 px-3 sm:px-4">Keterangan / Catatan Guru</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border/50 text-foreground">
-                        <tr
-                            v-for="log in logs"
-                            :key="log.date"
-                            class="hover:bg-muted/20 transition-colors"
-                        >
-                            <!-- Hari & Tanggal -->
-                            <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
-                                <span class="font-semibold block text-xs text-foreground">{{ log.day_name }}</span>
-                                <span class="text-muted-foreground text-[10px]">{{ log.date_formatted }}</span>
-                            </td>
-
-                            <!-- Status -->
-                            <td class="py-3 px-3 whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold" :class="getStatusDisplay(log.status).badgeBg">
-                                    <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="getStatusDisplay(log.status).dot"></span>
-                                    <span :class="getStatusDisplay(log.status).color">
-                                        {{ getStatusDisplay(log.status).label }}
-                                    </span>
-                                </div>
-                            </td>
-
-                            <!-- Guru Pencatat -->
-                            <td class="py-3 px-3 whitespace-nowrap text-xs text-foreground font-medium">
-                                <div class="flex items-center gap-1.5">
-                                    <UserCheck class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                                    <span>{{ log.recorded_by }}</span>
-                                </div>
-                            </td>
-
-                            <!-- Keterangan & Metode -->
-                            <td class="py-3 px-3 sm:px-4">
-                                <span class="block text-foreground text-xs leading-snug">{{ log.note }}</span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Mobile View: Cards -->
-            <div v-if="logs.length > 0" class="sm:hidden divide-y divide-border/50">
-                <div
-                    v-for="log in logs"
-                    :key="log.date"
-                    class="p-4 space-y-2 hover:bg-muted/20 transition-colors"
+        <!-- Tab Switcher: Presensi Harian vs Rekap Bulanan -->
+        <div class="flex items-center justify-between border-b border-border/60 pb-1">
+            <div class="flex items-center gap-1 sm:gap-2">
+                <button
+                    type="button"
+                    @click="activeTab = 'daily'"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    :class="activeTab === 'daily'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'"
                 >
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="font-bold text-xs text-foreground">{{ log.day_name }}</span>
-                            <span class="text-[11px] text-muted-foreground ml-1.5">{{ log.date_formatted }}</span>
+                    <CalendarDays class="w-4 h-4" />
+                    <span>Presensi Harian</span>
+                    <span
+                        class="px-1.5 py-0.2 rounded-full text-[10px]"
+                        :class="activeTab === 'daily' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'"
+                    >
+                        {{ attendanceList.length }}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="activeTab = 'recap'"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    :class="activeTab === 'recap'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'"
+                >
+                    <BarChart3 class="w-4 h-4" />
+                    <span>Rekap Bulanan</span>
+                    <span
+                        class="px-1.5 py-0.2 rounded-full text-[10px]"
+                        :class="activeTab === 'recap' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'"
+                    >
+                        {{ monthlyRecap.length }}
+                    </span>
+                </button>
+            </div>
+
+            <!-- Quick Action: Ajukan Surat Izin Digital -->
+            <div class="hidden sm:flex items-center gap-2">
+                <Link href="/permits">
+                    <Button size="sm" class="rounded-lg h-8 text-[11px] font-semibold gap-1.5 cursor-pointer">
+                        <FileText class="h-3.5 w-3.5" />
+                        <span>Ajukan Surat Izin Digital</span>
+                    </Button>
+                </Link>
+                <a
+                    :href="`https://wa.me/6281234567890?text=Halo%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20mengonfirmasi%20kehadiran/izin%20ananda.`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <Button variant="outline" size="sm" class="rounded-lg h-8 text-[11px] font-semibold gap-1.5 border-border/80">
+                        <MessageCircle class="h-3.5 w-3.5 text-emerald-500" />
+                        <span>WhatsApp Guru</span>
+                    </Button>
+                </a>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: PRESENSI HARIAN -->
+        <!-- ============================================================== -->
+        <div v-if="activeTab === 'daily'" class="space-y-4">
+            <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
+                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Presensi Harian Siswa</h2>
+                        <p class="text-[11px] text-muted-foreground mt-0.5">
+                            Presensi resmi kegiatan belajar yang diinput oleh wali kelas / guru sentra
+                        </p>
+                    </div>
+
+                    <div class="sm:hidden flex items-center gap-2">
+                        <Link href="/permits" class="w-full">
+                            <Button size="sm" class="w-full rounded-lg h-8 text-[11px] font-semibold gap-1.5 cursor-pointer">
+                                <FileText class="h-3.5 w-3.5" />
+                                <span>Ajukan Izin Digital</span>
+                            </Button>
+                        </Link>
+                    </div>
+                </div>
+
+                <!-- Empty State jika belum ada presensi pada filter terpilih -->
+                <div v-if="attendanceList.length === 0" class="p-10 text-center space-y-3">
+                    <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <CalendarCheck class="w-6 h-6 text-muted-foreground/80" />
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-foreground">Belum Ada Presensi Tercatat</h3>
+                        <p class="text-xs text-muted-foreground max-w-md mx-auto">
+                            Presensi harian siswa dicatat secara manual oleh guru / wali kelas di sekolah. Data kehadiran ananda akan otomatis muncul setelah direkap oleh pihak sekolah.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Desktop Table View: Presensi Harian -->
+                <div v-else class="hidden sm:block overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-border/60 bg-muted/30 text-muted-foreground font-semibold text-[11px]">
+                                <th class="py-2.5 px-4 whitespace-nowrap">Hari & Tanggal</th>
+                                <th class="py-2.5 px-3 whitespace-nowrap">Status Kehadiran</th>
+                                <th class="py-2.5 px-3 whitespace-nowrap">Pencatat / Verifikator</th>
+                                <th class="py-2.5 px-4">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border/50 text-foreground">
+                            <tr
+                                v-for="item in attendanceList"
+                                :key="item.date"
+                                class="hover:bg-muted/20 transition-colors"
+                            >
+                                <!-- Hari & Tanggal -->
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <span class="font-semibold block text-xs text-foreground">{{ item.day_name }}</span>
+                                    <span class="text-muted-foreground text-[10px]">{{ item.date_formatted }}</span>
+                                </td>
+
+                                <!-- Status -->
+                                <td class="py-3 px-3 whitespace-nowrap">
+                                    <div
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold"
+                                        :class="getStatusDisplay(item.status).badgeBg"
+                                    >
+                                        <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="getStatusDisplay(item.status).dot"></span>
+                                        <span :class="getStatusDisplay(item.status).color">
+                                            {{ getStatusDisplay(item.status).label }}
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <!-- Guru Pencatat -->
+                                <td class="py-3 px-3 whitespace-nowrap text-xs text-foreground font-medium">
+                                    <div class="flex items-center gap-1.5">
+                                        <UserCheck class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                                        <span>{{ item.recorded_by }}</span>
+                                    </div>
+                                </td>
+
+                                <!-- Keterangan & Lampiran -->
+                                <td class="py-3 px-4">
+                                    <div class="space-y-1 max-w-lg">
+                                        <!-- Keterangan Utama -->
+                                        <p class="text-xs text-foreground leading-snug">
+                                            {{ item.description || item.note || '-' }}
+                                        </p>
+
+                                        <!-- Catatan Tambahan dari Walikelas (jika ada pada approval) -->
+                                        <p
+                                            v-if="item.teacher_note && item.teacher_note !== item.description"
+                                            class="text-[11px] text-muted-foreground bg-muted/40 px-2 py-1 rounded border border-border/50 inline-block"
+                                        >
+                                            <span class="font-medium text-foreground">Catatan Walikelas:</span>
+                                            {{ item.teacher_note }}
+                                        </p>
+
+                                        <!-- Tombol / Tautan Lampiran Dokumen / Surat Dokter -->
+                                        <div v-if="item.attachment_url" class="pt-0.5">
+                                            <a
+                                                :href="item.attachment_url"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors shadow-2xs"
+                                            >
+                                                <Paperclip class="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                                <span>Lihat Surat Dokter / Lampiran</span>
+                                                <ExternalLink class="w-3 h-3 opacity-60" />
+                                            </a>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile View: Cards Presensi Harian -->
+                <div v-if="attendanceList.length > 0" class="sm:hidden divide-y divide-border/50">
+                    <div
+                        v-for="item in attendanceList"
+                        :key="item.date"
+                        class="p-4 space-y-2 hover:bg-muted/20 transition-colors"
+                    >
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs text-foreground">{{ item.day_name }}</span>
+                                <span class="text-[11px] text-muted-foreground ml-1.5">{{ item.date_formatted }}</span>
+                            </div>
+                            <div
+                                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold"
+                                :class="getStatusDisplay(item.status).badgeBg"
+                            >
+                                <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="getStatusDisplay(item.status).dot"></span>
+                                <span :class="getStatusDisplay(item.status).color">
+                                    {{ getStatusDisplay(item.status).label }}
+                                </span>
+                            </div>
                         </div>
-                        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold" :class="getStatusDisplay(log.status).badgeBg">
-                            <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="getStatusDisplay(log.status).dot"></span>
-                            <span :class="getStatusDisplay(log.status).color">
-                                {{ getStatusDisplay(log.status).label }}
+
+                        <div class="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <UserCheck class="w-3 h-3 text-muted-foreground" />
+                            <span>Pencatat: <strong class="text-foreground">{{ item.recorded_by }}</strong></span>
+                        </div>
+
+                        <!-- Keterangan Mobile -->
+                        <div class="pt-1.5 border-t border-border/40 space-y-1.5">
+                            <div class="text-[11px] text-foreground leading-snug">
+                                <span class="text-muted-foreground block text-[10px] uppercase font-semibold">Keterangan:</span>
+                                {{ item.description || item.note || '-' }}
+                            </div>
+
+                            <p
+                                v-if="item.teacher_note && item.teacher_note !== item.description"
+                                class="text-[10px] text-muted-foreground bg-muted/40 p-1.5 rounded border border-border/50"
+                            >
+                                <strong class="text-foreground">Catatan Walikelas:</strong> {{ item.teacher_note }}
+                            </p>
+
+                            <div v-if="item.attachment_url" class="pt-1">
+                                <a
+                                    :href="item.attachment_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                                >
+                                    <Paperclip class="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                    <span>Lihat Surat Dokter / Lampiran</span>
+                                    <ExternalLink class="w-3 h-3 opacity-60" />
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: REKAP BULANAN -->
+        <!-- ============================================================== -->
+        <div v-else-if="activeTab === 'recap'" class="space-y-4">
+            <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
+                <div class="p-4 sm:p-5 border-b border-border/60">
+                    <h2 class="text-sm sm:text-base font-bold text-foreground">Rekapitulasi Kehadiran Bulanan</h2>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">
+                        Ringkasan akumulasi kehadiran ananda per bulan pada tahun ajaran terpilih
+                    </p>
+                </div>
+
+                <!-- Empty State jika belum ada rekap bulanan -->
+                <div v-if="monthlyRecap.length === 0" class="p-10 text-center space-y-3">
+                    <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <BarChart3 class="w-6 h-6 text-muted-foreground/80" />
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-foreground">Belum Ada Rekap Bulanan</h3>
+                        <p class="text-xs text-muted-foreground max-w-md mx-auto">
+                            Data rekapitulasi per bulan akan otomatis terkumpul seiring guru menginput presensi harian di sekolah.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Desktop Table View: Rekap Bulanan -->
+                <div v-else class="hidden sm:block overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-border/60 bg-muted/30 text-muted-foreground font-semibold text-[11px]">
+                                <th class="py-2.5 px-4 whitespace-nowrap">Bulan & Tahun</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap">Hari Efektif</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap text-emerald-600 dark:text-emerald-400">Hadir (H)</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap text-amber-600 dark:text-amber-400">Sakit (S)</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap text-blue-600 dark:text-blue-400">Izin (I)</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap text-rose-600 dark:text-rose-400">Alpa (A)</th>
+                                <th class="py-2.5 px-3 text-center whitespace-nowrap">% Kehadiran</th>
+                                <th class="py-2.5 px-4 text-right whitespace-nowrap">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border/50 text-foreground">
+                            <tr
+                                v-for="item in monthlyRecap"
+                                :key="item.ym"
+                                class="hover:bg-muted/20 transition-colors"
+                            >
+                                <!-- Bulan -->
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <span class="font-bold text-xs text-foreground block">{{ item.month_name }}</span>
+                                    <span class="text-[10px] text-muted-foreground font-mono">{{ item.ym }}</span>
+                                </td>
+
+                                <!-- Hari Efektif -->
+                                <td class="py-3 px-3 text-center font-mono font-semibold">
+                                    {{ item.total_days }} Hari
+                                </td>
+
+                                <!-- Hadir -->
+                                <td class="py-3 px-3 text-center font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                                    {{ item.present }}
+                                </td>
+
+                                <!-- Sakit -->
+                                <td class="py-3 px-3 text-center font-mono font-semibold text-amber-600 dark:text-amber-400">
+                                    {{ item.sick }}
+                                </td>
+
+                                <!-- Izin -->
+                                <td class="py-3 px-3 text-center font-mono font-semibold text-blue-600 dark:text-blue-400">
+                                    {{ item.permitted }}
+                                </td>
+
+                                <!-- Alpa -->
+                                <td class="py-3 px-3 text-center font-mono font-semibold text-rose-600 dark:text-rose-400">
+                                    {{ item.alpha }}
+                                </td>
+
+                                <!-- % Kehadiran -->
+                                <td class="py-3 px-3 text-center">
+                                    <span
+                                        class="inline-block px-2 py-0.5 rounded-full text-xs font-bold font-mono border"
+                                        :class="item.percentage >= 90
+                                            ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+                                            : (item.percentage >= 75
+                                                ? 'bg-amber-500/15 text-amber-600 border-amber-500/30'
+                                                : 'bg-rose-500/15 text-rose-600 border-rose-500/30')"
+                                    >
+                                        {{ item.percentage }}%
+                                    </span>
+                                </td>
+
+                                <!-- Aksi: Buka Detail Harian Bulan Ini -->
+                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        @click="viewDailyMonth(item.ym)"
+                                        class="rounded-lg h-7.5 text-[11px] font-semibold gap-1.5 cursor-pointer"
+                                    >
+                                        <span>Lihat Harian</span>
+                                        <ArrowRight class="w-3 h-3" />
+                                    </Button>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                        <!-- Footer Total Akumulasi -->
+                        <tfoot class="border-t-2 border-border/80 bg-muted/40 font-bold text-foreground">
+                            <tr>
+                                <td class="py-3 px-4">
+                                    <span>Total Akumulasi</span>
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono">
+                                    {{ recapTotals.total_days }} Hari
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono text-emerald-600 dark:text-emerald-400">
+                                    {{ recapTotals.present }}
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono text-amber-600 dark:text-amber-400">
+                                    {{ recapTotals.sick }}
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono text-blue-600 dark:text-blue-400">
+                                    {{ recapTotals.permitted }}
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono text-rose-600 dark:text-rose-400">
+                                    {{ recapTotals.alpha }}
+                                </td>
+                                <td class="py-3 px-3 text-center font-mono text-xs">
+                                    {{ recapTotals.avg_percentage }}%
+                                </td>
+                                <td class="py-3 px-4 text-right text-muted-foreground text-[10px]">
+                                    Semua Bulan
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Mobile View: Cards Rekap Bulanan -->
+                <div v-if="monthlyRecap.length > 0" class="sm:hidden divide-y divide-border/50">
+                    <div
+                        v-for="item in monthlyRecap"
+                        :key="item.ym"
+                        class="p-4 space-y-2.5 hover:bg-muted/20 transition-colors"
+                    >
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs text-foreground block">{{ item.month_name }}</span>
+                                <span class="text-[10px] text-muted-foreground font-mono">{{ item.total_days }} Hari Efektif</span>
+                            </div>
+                            <span
+                                class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold font-mono border"
+                                :class="item.percentage >= 90
+                                    ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+                                    : (item.percentage >= 75
+                                        ? 'bg-amber-500/15 text-amber-600 border-amber-500/30'
+                                        : 'bg-rose-500/15 text-rose-600 border-rose-500/30')"
+                            >
+                                {{ item.percentage }}%
                             </span>
                         </div>
-                    </div>
 
-                    <div class="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <UserCheck class="w-3 h-3 text-muted-foreground" />
-                        <span>Pencatat: <strong class="text-foreground">{{ log.recorded_by }}</strong></span>
-                    </div>
+                        <!-- Stat Breakdown Badges -->
+                        <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                            <div class="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                                <span class="block text-muted-foreground text-[9px]">Hadir</span>
+                                <strong class="text-emerald-600 font-mono">{{ item.present }}</strong>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                                <span class="block text-muted-foreground text-[9px]">Sakit</span>
+                                <strong class="text-amber-600 font-mono">{{ item.sick }}</strong>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                                <span class="block text-muted-foreground text-[9px]">Izin</span>
+                                <strong class="text-blue-600 font-mono">{{ item.permitted }}</strong>
+                            </div>
+                            <div class="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20">
+                                <span class="block text-muted-foreground text-[9px]">Alpa</span>
+                                <strong class="text-rose-600 font-mono">{{ item.alpha }}</strong>
+                            </div>
+                        </div>
 
-                    <p class="text-[11px] text-foreground leading-snug pt-1 border-t border-border/40">
-                        {{ log.note }}
-                    </p>
+                        <div class="pt-1 flex justify-end">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                @click="viewDailyMonth(item.ym)"
+                                class="rounded-lg h-7 text-[11px] font-semibold gap-1 cursor-pointer w-full"
+                            >
+                                <span>Lihat Presensi Harian Bulan Ini</span>
+                                <ArrowRight class="w-3 h-3" />
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -327,7 +767,7 @@ const getStatusDisplay = (status: string) => {
                 <span>Ketentuan Presensi Siswa</span>
             </h3>
             <p class="leading-relaxed text-[11px]">
-                Presensi harian siswa dicatat dan diverifikasi secara manual oleh guru/wali kelas di masing-masing unit sekolah (PAUD, SD, SMP). Apabila ananda berhalangan hadir karena sakit atau ada keperluan izin keluarga, wali murid dapat mengajukan surat izin melalui sistem atau mengonfirmasi langsung kepada wali kelas.
+                Presensi harian siswa dicatat dan diverifikasi secara manual oleh wali kelas di masing-masing unit sekolah (PAUD, SD, SMP). Apabila ananda berhalangan hadir karena sakit atau ada keperluan izin keluarga, wali murid dapat mengajukan surat izin digital lengkap dengan lampiran berkas/surat dokter agar otomatis terdata pada presensi kelas setelah diverifikasi.
             </p>
         </div>
     </div>
