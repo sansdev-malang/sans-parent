@@ -100,7 +100,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 <p class="text-xs text-muted-foreground">
                     Rekam antropometri standar WHO & Kemenkes ananda
                     <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} ({{ activeStudent?.unit_label || activeStudent?.unit?.toUpperCase() }})
+                    &bull; {{ activeStudent?.classroom }}
                 </p>
             </div>
 

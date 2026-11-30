@@ -163,16 +163,6 @@ const handleDirectDownload = (report: ReportItem) => {
                         <h1 class="text-xl font-bold tracking-tight text-foreground">
                             Rapor Digital
                         </h1>
-                        <span
-                            :class="[
-                                'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider',
-                                unit === 'paud' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20' :
-                                unit === 'smp' ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/20' :
-                                'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
-                            ]"
-                        >
-                            {{ activeStudent?.unit_label || (unit === 'paud' ? 'PAUD Anak Saleh' : unit === 'smp' ? 'SMP Anak Saleh' : 'SD Anak Saleh') }}
-                        </span>
                     </div>
                     <p class="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                         <span>Ananda: <strong class="text-foreground font-semibold">{{ activeStudent?.name }}</strong></span>
@@ -302,11 +292,9 @@ const handleDirectDownload = (report: ReportItem) => {
                                 {{ report.description }}
                             </p>
 
-                            <!-- Meta Info: Rombel & Penanggung Jawab -->
+                            <!-- Meta Info: Rombel -->
                             <div class="flex items-center gap-3 pt-1 text-xs text-muted-foreground flex-wrap">
                                 <span>Rombel/Layanan: <strong class="text-foreground font-semibold">{{ report.classroom }}</strong></span>
-                                <span>&bull;</span>
-                                <span>Penanggung Jawab: <strong class="text-foreground font-semibold">{{ report.penanggung_jawab }}</strong></span>
                             </div>
                         </div>
                     </div>
@@ -444,8 +432,8 @@ const handleDirectDownload = (report: ReportItem) => {
                         <span class="font-bold text-primary text-right">{{ activeReportToConfirm.title }}</span>
                     </div>
                     <div class="flex justify-between py-0.5 border-b border-border/40">
-                        <span class="text-muted-foreground">Penanggung Jawab:</span>
-                        <span class="font-semibold text-foreground text-right">{{ activeReportToConfirm.penanggung_jawab }}</span>
+                        <span class="text-muted-foreground">Rombel/Layanan:</span>
+                        <span class="font-semibold text-foreground text-right">{{ activeReportToConfirm.classroom }}</span>
                     </div>
                     <div class="flex justify-between py-0.5">
                         <span class="text-muted-foreground">Periode Belajar:</span>
