@@ -219,8 +219,8 @@ const getStatusDisplay = (status: string) => {
     <Head title="Presensi Kehadiran Siswa - Portal Wali Murid" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
-        <!-- Header Halaman & Filter Bar -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between pb-4 border-b border-border/60 gap-4">
+        <!-- Header Halaman -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="space-y-1">
                 <p class="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold">
                     Catatan Kehadiran Siswa
@@ -235,41 +235,24 @@ const getStatusDisplay = (status: string) => {
                 </p>
             </div>
 
-            <!-- Filter Bar: Tahun Ajaran & Bulan -->
-            <div class="flex flex-wrap items-center gap-2.5">
-                <!-- Dropdown Tahun Ajaran -->
-                <div class="flex items-center gap-1.5">
-                    <label for="ay-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
-                        Tahun Ajaran:
-                    </label>
-                    <select
-                        id="ay-select"
-                        :value="selectedAcademicYearId"
-                        @change="onAcademicYearChange"
-                        class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                    >
-                        <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
-                            {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
-                        </option>
-                    </select>
-                </div>
-
-                <!-- Dropdown Bulan (untuk filter presensi harian) -->
-                <div class="flex items-center gap-1.5">
-                    <label for="month-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
-                        Bulan:
-                    </label>
-                    <select
-                        id="month-select"
-                        :value="selectedMonth"
-                        @change="onMonthChange"
-                        class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                    >
-                        <option v-for="m in availableMonths" :key="m.value" :value="m.value">
-                            {{ m.label }}
-                        </option>
-                    </select>
-                </div>
+            <!-- Quick Action: Ajukan Surat Izin Digital & WhatsApp Guru -->
+            <div class="flex flex-wrap items-center gap-2">
+                <Link href="/permits">
+                    <Button size="sm" class="rounded-lg h-9 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs">
+                        <FileText class="h-4 w-4" />
+                        <span>Ajukan Surat Izin Digital</span>
+                    </Button>
+                </Link>
+                <a
+                    :href="`https://wa.me/6281234567890?text=Halo%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20mengonfirmasi%20kehadiran/izin%20ananda.`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <Button variant="outline" size="sm" class="rounded-lg h-9 text-xs font-semibold gap-1.5 border-border/80">
+                        <MessageCircle class="h-4 w-4 text-emerald-500" />
+                        <span>WhatsApp Guru</span>
+                    </Button>
+                </a>
             </div>
         </div>
 
@@ -363,26 +346,6 @@ const getStatusDisplay = (status: string) => {
                     </span>
                 </button>
             </div>
-
-            <!-- Quick Action: Ajukan Surat Izin Digital -->
-            <div class="hidden sm:flex items-center gap-2">
-                <Link href="/permits">
-                    <Button size="sm" class="rounded-lg h-8 text-[11px] font-semibold gap-1.5 cursor-pointer">
-                        <FileText class="h-3.5 w-3.5" />
-                        <span>Ajukan Surat Izin Digital</span>
-                    </Button>
-                </Link>
-                <a
-                    :href="`https://wa.me/6281234567890?text=Halo%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20mengonfirmasi%20kehadiran/izin%20ananda.`"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <Button variant="outline" size="sm" class="rounded-lg h-8 text-[11px] font-semibold gap-1.5 border-border/80">
-                        <MessageCircle class="h-3.5 w-3.5 text-emerald-500" />
-                        <span>WhatsApp Guru</span>
-                    </Button>
-                </a>
-            </div>
         </div>
 
         <!-- ============================================================== -->
@@ -390,7 +353,7 @@ const getStatusDisplay = (status: string) => {
         <!-- ============================================================== -->
         <div v-if="activeTab === 'daily'" class="space-y-4">
             <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
-                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Presensi Harian Siswa</h2>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
@@ -398,13 +361,41 @@ const getStatusDisplay = (status: string) => {
                         </p>
                     </div>
 
-                    <div class="sm:hidden flex items-center gap-2">
-                        <Link href="/permits" class="w-full">
-                            <Button size="sm" class="w-full rounded-lg h-8 text-[11px] font-semibold gap-1.5 cursor-pointer">
-                                <FileText class="h-3.5 w-3.5" />
-                                <span>Ajukan Izin Digital</span>
-                            </Button>
-                        </Link>
+                    <!-- Filter Bar: Tahun Ajaran & Periode (Pojok Kanan Sejajar Judul Tabel) -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Dropdown Tahun Ajaran -->
+                        <div class="flex items-center gap-1.5">
+                            <label for="ay-select-daily" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                                Tahun Ajaran:
+                            </label>
+                            <select
+                                id="ay-select-daily"
+                                :value="selectedAcademicYearId"
+                                @change="onAcademicYearChange"
+                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                            >
+                                <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
+                                    {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Dropdown Periode (Bulan) -->
+                        <div class="flex items-center gap-1.5">
+                            <label for="month-select-daily" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                                Periode:
+                            </label>
+                            <select
+                                id="month-select-daily"
+                                :value="selectedMonth"
+                                @change="onMonthChange"
+                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                            >
+                                <option v-for="m in availableMonths" :key="m.value" :value="m.value">
+                                    {{ m.label }}
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -567,11 +558,30 @@ const getStatusDisplay = (status: string) => {
         <!-- ============================================================== -->
         <div v-else-if="activeTab === 'recap'" class="space-y-4">
             <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
-                <div class="p-4 sm:p-5 border-b border-border/60">
-                    <h2 class="text-sm sm:text-base font-bold text-foreground">Rekapitulasi Kehadiran Bulanan</h2>
-                    <p class="text-[11px] text-muted-foreground mt-0.5">
-                        Ringkasan akumulasi kehadiran ananda per bulan pada tahun ajaran terpilih
-                    </p>
+                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-foreground">Rekapitulasi Kehadiran Bulanan</h2>
+                        <p class="text-[11px] text-muted-foreground mt-0.5">
+                            Ringkasan akumulasi kehadiran ananda per bulan pada tahun ajaran terpilih
+                        </p>
+                    </div>
+
+                    <!-- Filter Bar: Tahun Ajaran (Pojok Kanan Sejajar Judul Tabel) -->
+                    <div class="flex items-center gap-1.5">
+                        <label for="ay-select-recap" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                            Tahun Ajaran:
+                        </label>
+                        <select
+                            id="ay-select-recap"
+                            :value="selectedAcademicYearId"
+                            @change="onAcademicYearChange"
+                            class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                        >
+                            <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
+                                {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
+                            </option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Empty State jika belum ada rekap bulanan -->
