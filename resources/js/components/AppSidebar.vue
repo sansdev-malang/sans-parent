@@ -245,7 +245,7 @@ const navGroups = computed<NavGroup[]>(() => {
                       ]
                     : []),
                 {
-                    title: 'Rapor Digital Resmi',
+                    title: 'Rapor Digital',
                     href: '/reports',
                     icon: GraduationCap,
                     color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',

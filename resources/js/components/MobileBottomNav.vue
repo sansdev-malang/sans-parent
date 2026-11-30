@@ -80,7 +80,7 @@ const allMenuItems = [
         onlyFor: ['paud'],
     },
     {
-        title: 'Rapor Digital Resmi',
+        title: 'Rapor Digital',
         description: 'Capaian Kurikulum Merdeka & unduh PDF',
         href: '/reports',
         icon: GraduationCap,
