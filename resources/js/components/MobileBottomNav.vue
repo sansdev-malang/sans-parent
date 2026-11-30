@@ -32,6 +32,7 @@ const handleOpenAi = () => {
 };
 
 const currentPath = computed(() => page.url);
+const activeStudent = computed(() => (page.props.auth as any)?.activeStudent);
 
 const isTabActive = (path: string) => {
     if (path === '/dashboard') {
@@ -40,7 +41,7 @@ const isTabActive = (path: string) => {
     return currentPath.value.startsWith(path);
 };
 
-const extraMenuItems = [
+const allMenuItems = [
     {
         title: 'Kantin Sehat & Saku',
         description: 'Saldo saku digital & pantauan alergi',
@@ -68,6 +69,7 @@ const extraMenuItems = [
         href: '/academics/cbt',
         icon: FileSpreadsheet,
         color: 'text-indigo-600 bg-indigo-500/15',
+        onlyFor: ['sd', 'smp'],
     },
     {
         title: 'Tumbuh Kembang (DDTK)',
@@ -75,6 +77,7 @@ const extraMenuItems = [
         href: '/growth/ddtk',
         icon: HeartPulse,
         color: 'text-rose-600 bg-rose-500/15',
+        onlyFor: ['paud'],
     },
     {
         title: 'Rapor Digital Resmi',
@@ -98,6 +101,16 @@ const extraMenuItems = [
         color: 'text-slate-600 bg-slate-500/15',
     },
 ];
+
+const extraMenuItems = computed(() => {
+    const unit = activeStudent.value?.unit;
+    return allMenuItems.filter((item) => {
+        if (item.onlyFor && !item.onlyFor.includes(unit || '')) {
+            return false;
+        }
+        return true;
+    });
+});
 
 const closeMenu = () => {
     isMenuSheetOpen.value = false;

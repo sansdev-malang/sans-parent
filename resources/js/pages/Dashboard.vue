@@ -364,8 +364,11 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     </div>
                 </div>
 
-                <!-- Evaluasi & Nilai Asesmen Terkini (CBT) -->
-                <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
+                <!-- Evaluasi & Nilai Asesmen Terkini (CBT) - Khusus SD & SMP -->
+                <div
+                    v-if="activeStudent?.unit !== 'paud'"
+                    class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs"
+                >
                     <div class="flex items-center justify-between pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">

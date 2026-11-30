@@ -15,46 +15,28 @@ class CbtResultController extends Controller
     {
         $user = $request->user();
         $student = $user->currentStudent();
+        $isPaud = ($student?->unit === 'paud');
+
+        // Untuk jenjang PAUD tidak ada ujian CBT
+        if ($isPaud) {
+            return Inertia::render('Academics/CbtScores', [
+                'isPaud' => true,
+                'scores' => [],
+                'summary' => [
+                    'average_score' => 0,
+                    'highest_score' => 0,
+                    'total_assessments' => 0,
+                    'completion_rate' => '-',
+                ],
+                'selectedType' => 'all',
+            ]);
+        }
 
         $selectedAssessment = $request->input('type', 'all');
 
-        // Nilai CBT kontekstual per unit
+        // Nilai CBT kontekstual per unit SD & SMP
         $scores = match ($student?->unit) {
-            'paud' => [
-                [
-                    'id' => 1,
-                    'subject' => 'Nilai Agama & Budi Pekerti',
-                    'assessment_type' => 'Ceklist Capaian Triwulan',
-                    'date' => '20 Oktober 2026',
-                    'score' => 95,
-                    'max_score' => 100,
-                    'class_average' => 88.5,
-                    'status' => 'Berkembang Sangat Baik (BSB)',
-                    'note' => 'Mampu melafalkan doa harian dan adab makan mandiri.',
-                ],
-                [
-                    'id' => 2,
-                    'subject' => 'Jati Diri & Motorik Kasar',
-                    'assessment_type' => 'Observasi Perkembangan',
-                    'date' => '15 Oktober 2026',
-                    'score' => 90,
-                    'max_score' => 100,
-                    'class_average' => 85.0,
-                    'status' => 'Berkembang Sesuai Harapan (BSH)',
-                    'note' => 'Keseimbangan berjalan di papan titian dan kelenturan melompat sangat baik.',
-                ],
-                [
-                    'id' => 3,
-                    'subject' => 'Dasar Literasi & Matematika Awal',
-                    'assessment_type' => 'Penilaian Portofolio Anak',
-                    'date' => '10 Oktober 2026',
-                    'score' => 92,
-                    'max_score' => 100,
-                    'class_average' => 86.0,
-                    'status' => 'Berkembang Sangat Baik (BSB)',
-                    'note' => 'Mampu mengelompokkan bentuk geometri dan mengenal simbol angka 1-10.',
-                ],
-            ],
+            'paud' => [],
             'smp' => [
                 [
                     'id' => 1,

@@ -224,12 +224,16 @@ const navGroups = computed<NavGroup[]>(() => {
                     icon: BookOpen,
                     color: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
                 },
-                {
-                    title: 'Evaluasi & Nilai CBT',
-                    href: '/academics/cbt',
-                    icon: FileSpreadsheet,
-                    color: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
-                },
+                ...(activeStudent.value?.unit !== 'paud'
+                    ? [
+                          {
+                              title: 'Evaluasi & Nilai CBT',
+                              href: '/academics/cbt',
+                              icon: FileSpreadsheet,
+                              color: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+                          },
+                      ]
+                    : []),
                 ...(activeStudent.value?.unit === 'paud'
                     ? [
                           {
