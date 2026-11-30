@@ -72,7 +72,7 @@ const allMenuItems = [
         onlyFor: ['sd', 'smp'],
     },
     {
-        title: 'Tumbuh Kembang (DDTK)',
+        title: 'Tumbuh Kembang',
         description: 'Antropometri TB/BB & kurva WHO',
         href: '/growth/ddtk',
         icon: HeartPulse,
@@ -170,18 +170,18 @@ const closeMenu = () => {
             <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Pass Gerbang</span>
         </Link>
 
-        <!-- 4. Keuangan & SPP -->
+        <!-- 4. Rapor Digital -->
         <Link
-            href="/finance"
+            href="/reports"
             class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-            :class="[isTabActive('/finance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+            :class="[isTabActive('/reports') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
             @click="closeMenu"
         >
             <div class="relative flex items-center justify-center mb-0.5">
-                <CreditCard class="w-5 h-5 transition-transform" :class="[isTabActive('/finance') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
-                <span v-if="isTabActive('/finance')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                <GraduationCap class="w-5 h-5 transition-transform" :class="[isTabActive('/reports') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                <span v-if="isTabActive('/reports')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
             </div>
-            <span>SPP</span>
+            <span>Rapor</span>
         </Link>
 
         <!-- 5. Menu Lainnya (Buka Bottom Sheet) -->

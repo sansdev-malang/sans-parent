@@ -237,7 +237,7 @@ const navGroups = computed<NavGroup[]>(() => {
                 ...(activeStudent.value?.unit === 'paud'
                     ? [
                           {
-                              title: 'Tumbuh Kembang (DDTK)',
+                              title: 'Tumbuh Kembang',
                               href: '/growth/ddtk',
                               icon: HeartPulse,
                               color: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
@@ -253,14 +253,8 @@ const navGroups = computed<NavGroup[]>(() => {
             ],
         },
         {
-            label: 'Layanan & Keuangan Siswa',
+            label: 'Layanan Siswa',
             items: [
-                {
-                    title: 'Tagihan & SPP',
-                    href: '/finance',
-                    icon: CreditCard,
-                    color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-                },
                 {
                     title: 'Kantin Sehat & Saku',
                     href: '/canteen',

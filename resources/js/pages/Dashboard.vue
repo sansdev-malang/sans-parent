@@ -146,19 +146,19 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 </div>
             </Link>
 
-            <!-- 2. Tagihan & SPP -->
+            <!-- 2. Jurnal Belajar -->
             <Link
-                href="/finance"
+                href="/academics/journal"
                 class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-blue-500/25 bg-card hover:bg-blue-500/5 hover:border-blue-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
             >
                 <div class="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
-                    <CreditCard class="w-5 h-5 stroke-[2.2]" />
+                    <BookOpen class="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div class="min-w-0">
                     <div class="text-xs font-bold text-foreground truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                        Tagihan & SPP
+                        Jurnal Belajar
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">VA & QRIS</div>
+                    <div class="text-[10px] text-muted-foreground truncate">Aktivitas kelas</div>
                 </div>
             </Link>
 
@@ -284,7 +284,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 <div class="flex items-center justify-between text-xs text-muted-foreground">
                     <span class="text-[11px] font-semibold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
                         <HeartPulse class="w-3.5 h-3.5 text-cyan-500" />
-                        Tumbuh Kembang (DDTK)
+                        Tumbuh Kembang
                     </span>
                     <span class="text-[10px] text-muted-foreground font-medium">{{ ddtk.last_check }}</span>
                 </div>

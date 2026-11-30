@@ -30,7 +30,7 @@ defineOptions({
                 href: '/dashboard',
             },
             {
-                title: 'Tumbuh Kembang (DDTK)',
+                title: 'Tumbuh Kembang',
                 href: '/growth/ddtk',
             },
         ],
@@ -85,7 +85,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 </script>
 
 <template>
-    <Head title="Tumbuh Kembang DDTK & SDIDTK - Portal Wali Murid" />
+    <Head title="Tumbuh Kembang - Portal Wali Murid" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman (Kompak & Rapi) -->
@@ -95,7 +95,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     Kesehatan & Antropometri SDIDTK Siswa
                 </p>
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                    Tumbuh Kembang (DDTK / SDIDTK)
+                    Tumbuh Kembang
                 </h1>
                 <p class="text-xs text-muted-foreground">
                     Rekam antropometri standar WHO & Kemenkes ananda

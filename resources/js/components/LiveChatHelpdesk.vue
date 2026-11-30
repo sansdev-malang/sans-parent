@@ -76,9 +76,9 @@ const quickSuggestions = [
         prompt: 'Bagaimana status presensi ananda hari ini?',
     },
     {
-        label: 'Status tagihan SPP',
-        icon: CreditCard,
-        prompt: 'Bagaimana status tagihan SPP dan riwayat pembayaran?',
+        label: 'Dokumen Rapor Digital',
+        icon: GraduationCap,
+        prompt: 'Bagaimana cara melihat dan mengunduh rapor digital ananda?',
     },
     {
         label: 'Saldo saku kantin',
