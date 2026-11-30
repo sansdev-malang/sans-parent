@@ -189,7 +189,7 @@ const getCategoryBadge = (category: string) => {
                     </h1>
                 </div>
                 <p class="text-xs sm:text-sm text-muted-foreground">
-                    Pantau status real-time, latensi ping, dan kelola kredensial koneksi ke database SIM unit (PAUD, SD, SMP), E-Rapor, CBT, dan SalehMart.
+                    Pantau status real-time, latensi ping, dan kelola kredensial koneksi ke database SIM Unit Sekolah (PAUD, SD, dan SMP Anak Saleh).
                 </p>
             </div>
 

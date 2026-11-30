@@ -69,24 +69,6 @@ class UnitDatabaseConnection extends Model
                 'category' => 'unit',
                 'database' => env('DB_PAUD_DATABASE', 'sans-paud'),
             ],
-            [
-                'unit_key' => 'rapor',
-                'name' => 'E-Rapor Digital Terpadu',
-                'category' => 'academic',
-                'database' => env('DB_RAPOR_DATABASE', 'sans-rapor'),
-            ],
-            [
-                'unit_key' => 'cbt',
-                'name' => 'Sistem Ujian Online (CBT)',
-                'category' => 'academic',
-                'database' => 'sans-cbt',
-            ],
-            [
-                'unit_key' => 'canteen',
-                'name' => 'SalehMart & Kantin Digital',
-                'category' => 'service',
-                'database' => 'salehmart',
-            ],
         ];
 
         foreach ($defaults as $item) {
