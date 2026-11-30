@@ -86,13 +86,9 @@ class FortifyServiceProvider extends ServiceProvider
                     if (! $parentUser) {
                         $parentName = $student->parent_name ?: "Wali {$student->name}";
                         $parentPhone = $student->parent_phone;
-                        $cleanPhone = preg_replace('/\D/', '', $parentPhone ?? '');
-                        $email = $cleanPhone
-                            ? "wali.{$cleanPhone}@sekolahanaksaleh.sch.id"
-                            : "wali.{$student->nis}@sekolahanaksaleh.sch.id";
-
-                        if (User::where('email', $email)->exists()) {
-                            $email = "wali.{$student->nis}." . uniqid() . "@sekolahanaksaleh.sch.id";
+                        $email = ! empty($student->parent_email) ? trim($student->parent_email) : null;
+                        if ($email && User::where('email', $email)->exists()) {
+                            $email = null;
                         }
 
                         $dobPass = $student->birth_date ? $student->birth_date->format('dmY') : 'anak-saleh-2026';

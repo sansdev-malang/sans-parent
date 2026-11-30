@@ -90,21 +90,9 @@ class ParentSyncService
                 }
             } else {
                 // Buat akun wali murid baru
-                $email = $parentInfo['email'];
-                if (empty($email) || User::where('email', $email)->exists()) {
-                    // Buat email unik berbasis nomor telepon atau NIS
-                    $cleanPhone = preg_replace('/\D/', '', $parentInfo['phone'] ?? '');
-                    if ($cleanPhone) {
-                        $email = "wali.{$cleanPhone}@sekolahanaksaleh.sch.id";
-                    } else {
-                        $firstNis = $students[0]->nis;
-                        $email = "wali.{$firstNis}@sekolahanaksaleh.sch.id";
-                    }
-                }
-
-                // Hindari duplikasi email
-                if (User::where('email', $email)->exists()) {
-                    $email = "wali." . uniqid() . "@sekolahanaksaleh.sch.id";
+                $email = ! empty($parentInfo['email']) ? trim($parentInfo['email']) : null;
+                if ($email && User::where('email', $email)->exists()) {
+                    $email = null;
                 }
 
                 $parentUser = User::create([
