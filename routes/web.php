@@ -90,6 +90,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('academics/cbt', CbtResultController::class)->name('cbt');
     Route::get('growth/ddtk', DdtkController::class)->name('growth.ddtk');
     Route::get('reports', [ReportCardController::class, 'index'])->name('reports');
+    Route::post('reports/confirm', [ReportCardController::class, 'confirm'])->name('reports.confirm');
     Route::get('reports/download', [ReportCardController::class, 'download'])->name('reports.download');
     Route::get('finance', [FinanceController::class, 'index'])->name('finance');
     Route::get('finance/receipt/{billId}', [FinanceController::class, 'downloadReceipt'])->name('finance.receipt');
