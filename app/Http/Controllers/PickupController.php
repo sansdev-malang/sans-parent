@@ -85,44 +85,6 @@ class PickupController extends Controller
             })->toArray();
         }
 
-        // Fallback riwayat contoh jika database masih baru agar tidak hampa
-        if (empty($history)) {
-            $history = [
-                [
-                    'id' => 991,
-                    'date' => now()->subDays(1)->translatedFormat('d M Y'),
-                    'pickup_time_limit' => '14:00',
-                    'method' => 'Dijemput Sendiri',
-                    'method_key' => 'self',
-                    'picker_name' => $user?->name,
-                    'vehicle_plate' => 'N 1234 AB',
-                    'notes' => 'Menunggu di area lobi depan',
-                    'status' => 'completed',
-                    'status_label' => 'Selesai Dijemput',
-                    'called_at' => '13:55 WIB',
-                    'called_by' => 'Ustadzah Evi (Piket)',
-                    'completed_at' => '14:05 WIB',
-                    'confirmed_by' => 'Ustadzah Evi (Piket)',
-                ],
-                [
-                    'id' => 992,
-                    'date' => now()->subDays(2)->translatedFormat('d M Y'),
-                    'pickup_time_limit' => '14:15',
-                    'method' => 'Ojek Online',
-                    'method_key' => 'ojol',
-                    'picker_name' => 'Bambang Supriyadi (Gojek)',
-                    'vehicle_plate' => 'N 5892 CD',
-                    'notes' => 'Driver helm hijau bawa jaket cadangan',
-                    'status' => 'completed',
-                    'status_label' => 'Selesai Dijemput',
-                    'called_at' => '14:10 WIB',
-                    'called_by' => 'Pak Joko (Satpam)',
-                    'completed_at' => '14:16 WIB',
-                    'confirmed_by' => 'Ustadzah Evi (Piket)',
-                ],
-            ];
-        }
-
         // 3. Info Kartu Digital Pass untuk Cadangan Scan di Pos Gerbang
         $passCode = 'PASS-' . strtoupper($student?->unit ?? 'PAUD') . '-' . ($student?->nis ?? '0000') . '-' . now()->format('Ymd');
         $passData = [

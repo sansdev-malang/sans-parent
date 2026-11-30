@@ -127,6 +127,18 @@ const submitPickup = () => {
     });
 };
 
+const toggleEditForm = () => {
+    if (props.todayPickup) {
+        form.pickup_method = (props.todayPickup.pickup_method as any) || 'self';
+        form.pickup_date = props.todayPickup.pickup_date || props.todayDate;
+        form.pickup_time_limit = props.todayPickup.pickup_time_limit || '14:00';
+        form.picker_name = props.todayPickup.picker_name || '';
+        form.vehicle_plate = props.todayPickup.vehicle_plate || '';
+        form.notes = props.todayPickup.notes || '';
+    }
+    isFormOpen.value = !isFormOpen.value;
+};
+
 const cancelPickup = (pickupId: number) => {
     if (confirm('Yakin ingin membatalkan rencana penjemputan ini?')) {
         router.post(`/pickup/${pickupId}/cancel`, {}, {
@@ -230,11 +242,14 @@ const methodOptions = [
                                     ? 'bg-amber-500 animate-pulse'
                                     : props.todayPickup.status === 'completed'
                                       ? 'bg-emerald-600'
-                                      : 'bg-blue-600'
+                                      : props.todayPickup.status === 'cancelled'
+                                        ? 'bg-rose-500'
+                                        : 'bg-blue-600'
                             ]"
                         >
                             <Volume2 v-if="props.todayPickup.status === 'called'" class="size-6 animate-bounce" />
                             <CheckCircle2 v-else-if="props.todayPickup.status === 'completed'" class="size-6" />
+                            <X v-else-if="props.todayPickup.status === 'cancelled'" class="size-6" />
                             <Clock v-else class="size-6" />
                         </div>
 
@@ -246,7 +261,9 @@ const methodOptions = [
                                             ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
                                             : props.todayPickup.status === 'completed'
                                               ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
-                                              : 'bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-500/30'
+                                              : props.todayPickup.status === 'cancelled'
+                                                ? 'bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-500/30'
+                                                : 'bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-500/30'
                                     ]"
                                 >
                                     {{ props.todayPickup.status_label }}
@@ -263,6 +280,9 @@ const methodOptions = [
                                 <span v-else-if="props.todayPickup.status === 'completed'">
                                     Penjemputan Telah Selesai
                                 </span>
+                                <span v-else-if="props.todayPickup.status === 'cancelled'">
+                                    Permintaan Penjemputan Dibatalkan
+                                </span>
                                 <span v-else>
                                     Menunggu di Zona Penjemputan
                                 </span>
@@ -275,6 +295,9 @@ const methodOptions = [
                                 <span v-else-if="props.todayPickup.status === 'completed'">
                                     Siswa telah dijemput secara aman pada pukul <strong>{{ props.todayPickup.completed_at }}</strong> dan dikonfirmasi langsung oleh <strong>{{ props.todayPickup.confirmed_by || 'Wali Kelas / Petugas Piket' }}</strong>.
                                 </span>
+                                <span v-else-if="props.todayPickup.status === 'cancelled'">
+                                    Permintaan penjemputan ini telah dibatalkan. Anda dapat mengajukan ulang kapan saja jika ananda dijemput kembali hari ini.
+                                </span>
                                 <span v-else>
                                     Permintaan penjemputan aktif telah diterima sistem. Petugas piket atau wali kelas dapat memanggil siswa atau mengonfirmasi langsung saat penjemput tiba.
                                 </span>
@@ -285,24 +308,34 @@ const methodOptions = [
                     <!-- Tombol Aksi Penjemputan Aktif -->
                     <div class="flex items-center gap-2 self-start md:self-auto shrink-0 pt-2 md:pt-0">
                         <Button
-                            v-if="props.todayPickup.status === 'pending'"
+                            v-if="['pending', 'called'].includes(props.todayPickup.status)"
                             type="button"
                             variant="outline"
                             size="sm"
-                            @click="isFormOpen = !isFormOpen"
-                            class="rounded-xl h-9 text-xs font-semibold cursor-pointer"
+                            @click="toggleEditForm"
+                            class="rounded-xl h-9 text-xs font-semibold cursor-pointer border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                         >
-                            {{ isFormOpen ? 'Tutup Formulir' : 'Ubah Data' }}
+                            {{ isFormOpen ? 'Tutup Formulir' : '✏️ Ubah Data' }}
                         </Button>
                         <Button
-                            v-if="props.todayPickup.status === 'pending'"
+                            v-if="['pending', 'called'].includes(props.todayPickup.status)"
                             type="button"
                             variant="ghost"
                             size="sm"
                             @click="cancelPickup(props.todayPickup.id)"
                             class="rounded-xl h-9 text-xs font-semibold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                         >
-                            Batalkan
+                            ✕ Batalkan
+                        </Button>
+                        <Button
+                            v-if="props.todayPickup.status === 'cancelled'"
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            @click="isFormOpen = true"
+                            class="rounded-xl h-9 text-xs font-semibold text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer"
+                        >
+                            + Ajukan Ulang
                         </Button>
                     </div>
                 </div>
