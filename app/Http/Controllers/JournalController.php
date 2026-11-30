@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,198 +17,261 @@ class JournalController extends Controller
     {
         $user = $request->user();
         $student = $user->currentStudent();
+        $unit = strtolower((string) ($student?->unit ?? ''));
+        $isPaud = ($unit === 'paud');
 
-        // Data jurnal sesuai jenjang ananda aktif (PAUD / SD / SMP)
-        $journals = match ($student?->unit) {
-            'paud' => [
-                [
-                    'id' => 1,
-                    'date' => 'Rabu, 28 Oktober 2026',
-                    'date_short' => '28 Okt',
-                    'theme' => 'Sentra Bahan Alam: Mengenal Karunia Air & Tanah',
-                    'teacher' => 'Ustadzah Fatimah, S.Pd.',
-                    'teacher_role' => 'Guru Sentra Bahan Alam',
-                    'activities' => [
-                        'Eksplorasi sensorik tekstur pasir basah dan kering',
-                        'Murojaah Surat Al-Fil ayat 1-5 dan Doa Sebelum Makan',
-                        'Latihan motorik kasar: Melompat dan menangkap bola warna',
-                        'Pembiasaan kemandirian: Merapikan sepatu dan mencuci tangan mandiri',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Terbimbing',
-                        'Murojaah Pagi',
-                        'Makan Sehat Mandiri',
-                    ],
-                    'note' => 'Ananda sangat ceria saat bereksperimen dengan air dan mau berbagi wadah pasir bersama teman sebangku.',
+        // Jika murid BUKAN dari unit PAUD (misal SD / SMP)
+        if (! $isPaud) {
+            return Inertia::render('Academics/Journal', [
+                'isPaud' => false,
+                'unitName' => $student?->unit_label ?: strtoupper($unit),
+                'classroomName' => $student?->classroom,
+                'journals' => [],
+                'summary' => [
+                    'total_entries_month' => 0,
+                    'prayer_habituation' => '-',
+                    'tahfidz_progress' => '-',
                 ],
-                [
-                    'id' => 2,
-                    'date' => 'Selasa, 27 Oktober 2026',
-                    'date_short' => '27 Okt',
-                    'theme' => 'Sentra Balok & Kreativitas: Rumah Impian',
-                    'teacher' => 'Ustadzah Aisyah, S.Pd.',
-                    'teacher_role' => 'Guru Sentra Balok',
-                    'activities' => [
-                        'Menyusun balok kayu geometri membentuk miniatur masjid',
-                        'Mengenal bentuk segitiga, kubus, dan lingkaran',
-                        'Mendengarkan kisah teladan Nabi Nuh AS',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Terbimbing',
-                        'Toilet Training Mandiri',
-                    ],
-                    'note' => 'Konsentrasi ananda saat merancang balok sangat baik dan fokus hingga bangunan selesai.',
-                ],
-                [
-                    'id' => 3,
-                    'date' => 'Senin, 26 Oktober 2026',
-                    'date_short' => '26 Okt',
-                    'theme' => 'Sentra Ibadah & Bahasa: Adab Berbicara Lembut',
-                    'teacher' => 'Ustadzah Fatimah, S.Pd.',
-                    'teacher_role' => 'Wali Kelas TK B2',
-                    'activities' => [
-                        'Pengenalan huruf hijaiyah Jim, Ha, Kho dengan kartu raba',
-                        'Praktik wudhu bertahap di selasar wudhu ramah anak',
-                        'Gerak dan lagu islami menyambut pagi',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Terbimbing',
+                'academicYears' => [],
+                'selectedAcademicYearId' => '',
+                'availableMonths' => [],
+                'selectedMonth' => 'all',
+            ]);
+        }
+
+        // =========================================================
+        // INTEGRASI DATA RIIL DARI UNIT PAUD (sans-paud)
+        // =========================================================
+        $paudStudent = null;
+        $classroomId = null;
+        $classroomName = null;
+
+        try {
+            $nis = $student?->nis;
+            if ($nis) {
+                $paudStudent = DB::connection('paud')->table('students')->where('nis', $nis)->first();
+            }
+
+            if (! $paudStudent && $student?->name) {
+                $paudStudent = DB::connection('paud')->table('students')
+                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->first();
+            }
+
+            if ($paudStudent) {
+                $classroomId = $paudStudent->classroom_id
+                    ?: $paudStudent->daycare_classroom_id
+                    ?: $paudStudent->tpq_classroom_id;
+            }
+
+            if ($classroomId) {
+                $classroom = DB::connection('paud')->table('classrooms')->where('id', $classroomId)->first();
+                $classroomName = $classroom?->name;
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Tahun Ajaran dari koneksi PAUD
+        $academicYears = [];
+        $selectedAcademicYearId = $request->input('academic_year_id');
+        try {
+            $rawYears = DB::connection('paud')->table('academic_years')
+                ->orderBy('start_date', 'desc')
+                ->get();
+
+            $activeYear = $rawYears->firstWhere('is_active', 1) ?? $rawYears->first();
+            if (! $selectedAcademicYearId && $activeYear) {
+                $selectedAcademicYearId = $activeYear->id;
+            }
+
+            $academicYears = $rawYears->map(fn($y) => [
+                'id' => $y->id,
+                'name' => $y->name,
+                'is_active' => (bool) $y->is_active,
+            ])->all();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Daftar Bulan yang tersedia dari jurnal kelas tersebut
+        $availableMonths = [];
+        $selectedMonth = (string) $request->input('month', 'all');
+        try {
+            $monthQuery = DB::connection('paud')->table('classroom_journals');
+            if ($classroomId) {
+                $monthQuery->where('classroom_id', $classroomId);
+            }
+            if ($selectedAcademicYearId) {
+                $monthQuery->where('academic_year_id', $selectedAcademicYearId);
+            }
+
+            $rawMonths = $monthQuery->selectRaw("DISTINCT DATE_FORMAT(date, '%Y-%m') as ym")
+                ->orderBy('ym', 'desc')
+                ->pluck('ym');
+
+            $availableMonths = collect([['value' => 'all', 'label' => 'Semua Periode']])
+                ->concat($rawMonths->map(function ($ym) {
+                    return [
+                        'value' => $ym,
+                        'label' => Carbon::parse($ym . '-01')->translatedFormat('F Y'),
+                    ];
+                }))
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Query Jurnal Riil
+        $journals = [];
+        $paudBaseUrl = rtrim(config('services.paud.url', env('PAUD_URL', 'http://sans-paud.test')), '/');
+
+        try {
+            if ($classroomId) {
+                $journalsQuery = DB::connection('paud')->table('classroom_journals')
+                    ->leftJoin('employees', 'classroom_journals.teacher_id', '=', 'employees.id')
+                    ->leftJoin('classrooms', 'classroom_journals.classroom_id', '=', 'classrooms.id')
+                    ->select(
+                        'classroom_journals.*',
+                        'employees.name as teacher_name',
+                        'employees.front_title',
+                        'employees.back_title',
+                        'employees.position as teacher_position',
+                        'classrooms.name as classroom_name'
+                    )
+                    ->where('classroom_journals.classroom_id', $classroomId);
+
+                if ($selectedAcademicYearId) {
+                    $journalsQuery->where('classroom_journals.academic_year_id', $selectedAcademicYearId);
+                }
+
+                if ($selectedMonth && $selectedMonth !== 'all') {
+                    $journalsQuery->whereRaw("DATE_FORMAT(classroom_journals.date, '%Y-%m') = ?", [$selectedMonth]);
+                }
+
+                $rawRows = $journalsQuery
+                    ->orderBy('classroom_journals.date', 'desc')
+                    ->orderBy('classroom_journals.id', 'desc')
+                    ->get();
+
+                foreach ($rawRows as $row) {
+                    // Waktu KBM
+                    $timeFormatted = null;
+                    if ($row->start_time && $row->end_time) {
+                        $st = substr((string) $row->start_time, 0, 5);
+                        $et = substr((string) $row->end_time, 0, 5);
+                        $timeFormatted = "{$st} - {$et} WIB";
+                    } elseif ($row->start_time) {
+                        $st = substr((string) $row->start_time, 0, 5);
+                        $timeFormatted = "Mulai {$st} WIB";
+                    }
+
+                    // Tema & Uraian
+                    $theme = trim((string) ($row->topic ?: 'Aktivitas Sentra & Pembelajaran Harian'));
+                    $rawCondition = trim((string) $row->class_condition);
+
+                    // Pisahkan kegiatan dan catatan jika ada
+                    $activities = [];
+                    $note = null;
+                    $lines = preg_split('/[\r\n]+/', $rawCondition);
+                    $inNoteSection = false;
+                    $noteLines = [];
+
+                    foreach ($lines as $line) {
+                        $tLine = trim($line);
+                        if (empty($tLine)) continue;
+
+                        if (stripos($tLine, 'Note:') === 0 || stripos($tLine, 'Catatan:') === 0) {
+                            $inNoteSection = true;
+                            $trimmedNote = trim(substr($tLine, strpos($tLine, ':') + 1));
+                            if (! empty($trimmedNote)) {
+                                $noteLines[] = $trimmedNote;
+                            }
+                            continue;
+                        }
+
+                        if ($inNoteSection) {
+                            $noteLines[] = ltrim($tLine, '-*• \t');
+                        } else {
+                            if (stripos($tLine, 'Topik hari ini:') === 0 && empty($row->topic)) {
+                                $theme = trim(substr($tLine, strlen('Topik hari ini:')));
+                                continue;
+                            }
+                            if (strcasecmp($tLine, 'Kegiatan:') === 0) {
+                                continue;
+                            }
+                            $activities[] = ltrim($tLine, '-*• \t');
+                        }
+                    }
+
+                    if (! empty($noteLines)) {
+                        $note = implode('; ', $noteLines);
+                    }
+
+                    // Foto Dokumentasi KBM
+                    $photoUrl = null;
+                    if ($row->attachment_photo) {
+                        $photoUrl = str_starts_with($row->attachment_photo, 'http')
+                            ? $row->attachment_photo
+                            : $paudBaseUrl . '/storage/' . $row->attachment_photo;
+                    }
+
+                    // Nama & Peran Guru
+                    $teacherFullName = $row->teacher_name
+                        ? trim(($row->front_title ? $row->front_title . ' ' : 'Ustadzah ') . $row->teacher_name . ($row->back_title ? ', ' . $row->back_title : ''))
+                        : 'Wali Kelas / Guru Sentra';
+
+                    $teacherRole = $row->classroom_name
+                        ? 'Wali Kelas ' . $row->classroom_name
+                        : ($row->teacher_position ?: 'Guru Sentra PAUD');
+
+                    // Pembiasaan Ibadah Harian
+                    $habituation = [
+                        'Senam & Jurnal Pagi',
                         'Murojaah Surat Pendek',
-                    ],
-                    'note' => 'Ananda mampu melafalkan huruf Kho dengan artikulasi makhraj yang semakin jelas.',
-                ],
-            ],
-            'smp' => [
-                [
-                    'id' => 1,
-                    'date' => 'Rabu, 28 Oktober 2026',
-                    'date_short' => '28 Okt',
-                    'theme' => 'IPA Terpadu: Hukum Newton II & Dinamika Gerak Lurus',
-                    'teacher' => 'Ustadz Danang Wicaksono, M.Si.',
-                    'teacher_role' => 'Guru Pengampu Fisika',
-                    'activities' => [
-                        'Eksperimen bidang miring menggunakan ticker timer di Laboratorium Sains',
-                        'Pengolahan data kecepatan dan percepatan pada lembar kerja digital',
-                        'Presentasi hasil uji coba hubungan gaya dan massa benda',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Berjamaah',
-                        'Sholat Dzuhur Berjamaah',
-                        'Kultum Bahasa Arab',
-                    ],
-                    'note' => 'Kerja sama ananda dalam tim eksperimen sangat kompak. Laporan praktikum dikumpulkan via SANS CBT paling lambat Jumat.',
-                ],
-                [
-                    'id' => 2,
-                    'date' => 'Selasa, 27 Oktober 2026',
-                    'date_short' => '27 Okt',
-                    'theme' => 'Matematika: Persamaan Linear Satu Variabel (PLSV)',
-                    'teacher' => 'Ustadz Fajar Sidiq, S.Pd.',
-                    'teacher_role' => 'Guru Matematika',
-                    'activities' => [
-                        'Penyelesaian soal kontekstual neraca timbangan menggunakan PLSV',
-                        'Kuis interaktif uji pemahaman aljabar 15 menit',
-                        'Pendampingan tutor sebaya untuk kelompok belajar',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Berjamaah',
-                        'Setoran Hafalan Juz 29 (Surat Al-Mulk)',
-                    ],
-                    'note' => 'Skor kuis harian ananda mencapai 95, mampu menyelesaikan variasi soal cerita dengan teliti.',
-                ],
-                [
-                    'id' => 3,
-                    'date' => 'Senin, 26 Oktober 2026',
-                    'date_short' => '26 Okt',
-                    'theme' => 'Bahasa Arab: Hiwar (Percakapan) di Perpustakaan',
-                    'teacher' => 'Ustadz Mahmud Yunus, Lc.',
-                    'teacher_role' => 'Guru Bahasa Arab',
-                    'activities' => [
-                        'Praktik percakapan dua arah meminjam kitab & referensi ilmiah',
-                        'Penambahan 15 mufradat (kosakata) baru seputar dunia literasi',
-                        'Latihan menulis insya’ qashir (paragraf pendek)',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Berjamaah',
-                        'Upacara Bendera Khidmat',
-                    ],
-                    'note' => 'Kelancaran berbicara dan intonasi hiwar ananda berkembang sangat pesat.',
-                ],
-            ],
-            default => [ // SD
-                [
-                    'id' => 1,
-                    'date' => 'Rabu, 28 Oktober 2026',
-                    'date_short' => '28 Okt',
-                    'theme' => 'IPAS: Ekosistem Rantai Makanan & Peran Dekomposer',
-                    'teacher' => 'Ustadzah Rahmawati, S.Pd.',
-                    'teacher_role' => 'Wali Kelas 4A Umar bin Khattab',
-                    'activities' => [
-                        'Membaca teks literasi sains tentang keseimbangan ekosistem sawah',
-                        'Membuat diagram rantai makanan interaktif di buku portofolio siswa',
-                        'Eksplorasi tanaman obat keluarga (TOGA) di kebun sekolah',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Berjamaah',
-                        'Sholat Dzuhur Berjamaah',
-                        'Murojaah Surat An-Naba',
-                    ],
-                    'note' => 'Ananda sangat aktif bertanya saat pembahasan peran dekomposer tanah dan mampu menjelaskan kembali kepada teman.',
-                ],
-                [
-                    'id' => 2,
-                    'date' => 'Selasa, 27 Oktober 2026',
-                    'date_short' => '27 Okt',
-                    'theme' => 'Matematika: Operasi Hitung Pecahan Campuran',
-                    'teacher' => 'Ustadzah Rahmawati, S.Pd.',
-                    'teacher_role' => 'Wali Kelas 4A',
-                    'activities' => [
-                        'Konsep penjumlahan pecahan dengan penyebut berbeda menggunakan media gambar piza',
-                        'Latihan mandiri 5 butir soal pemahaman dasar',
-                        'Game edukasi adu cepat hitung kelompok meja',
-                    ],
-                    'habituation' => [
-                        'Sholat Dhuha Berjamaah',
-                        'Literasi 15 Menit Sebelum KBM',
-                    ],
-                    'note' => 'Ananda sudah memahami cara menyamakan penyebut pecahan dengan metode KPK secara mandiri.',
-                ],
-                [
-                    'id' => 3,
-                    'date' => 'Senin, 26 Oktober 2026',
-                    'date_short' => '26 Okt',
-                    'theme' => 'PAI & Budi Pekerti: Meneladani Sifat Amanah Rasulullah SAW',
-                    'teacher' => 'Ustadz Ilham Pratama, S.Pd.I.',
-                    'teacher_role' => 'Guru Pendidikan Agama Islam',
-                    'activities' => [
-                        'Menyimak video kisah Rasulullah SAW saat berniaga ke negeri Syam',
-                        'Refleksi penerapan sifat amanah: menjaga barang milik teman dan tugas piket',
-                        'Menuliskan 3 komitmen perilaku jujur di pohon kebaikan kelas',
-                    ],
-                    'habituation' => [
-                        'Upacara Bendera',
-                        'Sholat Dhuha Berjamaah',
-                        'Zikir Pagi',
-                    ],
-                    'note' => 'Ananda terpilih menjadi petugas piket teladan hari ini, bertanggung jawab penuh membersihkan area belajar.',
-                ],
-            ],
-        };
+                        'Sholat Dhuha Terbimbing',
+                        'Makan Sehat & Mandiri',
+                    ];
+
+                    $dateCarbon = Carbon::parse($row->date);
+
+                    $journals[] = [
+                        'id' => $row->id,
+                        'date' => $dateCarbon->translatedFormat('l, d F Y'),
+                        'date_short' => $dateCarbon->translatedFormat('d M'),
+                        'time' => $timeFormatted,
+                        'theme' => $theme,
+                        'teacher' => $teacherFullName,
+                        'teacher_role' => $teacherRole,
+                        'activities' => ! empty($activities) ? $activities : [$rawCondition],
+                        'raw_condition' => $rawCondition,
+                        'habituation' => $habituation,
+                        'note' => $note,
+                        'photo_url' => $photoUrl,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $summary = [
             'total_entries_month' => count($journals),
             'prayer_habituation' => '100% Terlaksana',
-            'tahfidz_progress' => match ($student?->unit) {
-                'paud' => 'Juz 30 (Al-Fil s.d. An-Nas)',
-                'smp' => 'Juz 29 (Al-Mulk s.d. Al-Insan)',
-                default => 'Juz 30 (An-Naba s.d. Al-Insyiqaq)',
-            },
+            'tahfidz_progress' => 'Juz 30 (Murojaah Rutin Pagi)',
         ];
 
         return Inertia::render('Academics/Journal', [
+            'isPaud' => true,
+            'unitName' => 'PAUD / TK',
+            'classroomName' => $classroomName,
             'journals' => $journals,
             'summary' => $summary,
+            'selectedAcademicYearId' => $selectedAcademicYearId,
+            'academicYears' => $academicYears,
+            'selectedMonth' => $selectedMonth,
+            'availableMonths' => $availableMonths,
         ]);
     }
 }
-
