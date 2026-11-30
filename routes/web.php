@@ -95,7 +95,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('finance', [FinanceController::class, 'index'])->name('finance');
     Route::get('finance/receipt/{billId}', [FinanceController::class, 'downloadReceipt'])->name('finance.receipt');
     Route::get('pickup', [PickupController::class, 'index'])->name('pickup');
-    Route::post('pickup/delegate', [PickupController::class, 'storeDelegate'])->name('pickup.delegate');
+    Route::post('pickup', [PickupController::class, 'store'])->name('pickup.store');
+    Route::post('pickup/{id}/cancel', [PickupController::class, 'cancel'])->name('pickup.cancel');
     Route::get('canteen', [CanteenController::class, 'index'])->name('canteen');
     Route::post('canteen/limit', [CanteenController::class, 'updateLimit'])->name('canteen.limit');
     Route::post('canteen/topup', [CanteenController::class, 'topUp'])->name('canteen.topup');

@@ -10,6 +10,7 @@ import {
     GraduationCap,
     HeartPulse,
     CreditCard,
+    Car,
     UtensilsCrossed,
     QrCode,
     Bell,
@@ -262,9 +263,9 @@ const navGroups = computed<NavGroup[]>(() => {
                     color: 'bg-pink-500/15 text-pink-600 dark:text-pink-400',
                 },
                 {
-                    title: 'Kartu Jemputan Digital',
+                    title: 'Digital Pickup',
                     href: '/pickup',
-                    icon: QrCode,
+                    icon: Car,
                     color: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
                 },
                 {

@@ -7,6 +7,7 @@ import {
     BookOpen,
     Calendar,
     CalendarCheck,
+    Car,
     Check,
     Clock,
     CreditCard,
@@ -130,19 +131,19 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 
         <!-- Quick Access Hub (6 Colorful, Joyful & App-Grade Tiles) -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            <!-- 1. Smart Pass -->
+            <!-- 1. Digital Pickup -->
             <Link
                 href="/pickup"
                 class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-emerald-500/25 bg-card hover:bg-emerald-500/5 hover:border-emerald-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
             >
                 <div class="w-10 h-10 rounded-xl bg-linear-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
-                    <QrCode class="w-5 h-5 stroke-[2.2]" />
+                    <Car class="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div class="min-w-0">
                     <div class="text-xs font-bold text-foreground truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                        Smart Pass
+                        Digital Pickup
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Scan gerbang</div>
+                    <div class="text-[10px] text-muted-foreground truncate">Penjemputan siswa</div>
                 </div>
             </Link>
 

@@ -5,6 +5,7 @@ import {
     Home,
     CalendarCheck,
     QrCode,
+    Car,
     CreditCard,
     LayoutGrid,
     BookOpen,
@@ -165,9 +166,9 @@ const closeMenu = () => {
                         : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105'
                 ]"
             >
-                <QrCode class="w-6 h-6 stroke-[2.2]" />
+                <Car class="w-6 h-6 stroke-[2.2]" />
             </div>
-            <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Pass Gerbang</span>
+            <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Digital Pickup</span>
         </Link>
 
         <!-- 4. Rapor Digital -->
