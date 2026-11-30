@@ -9,6 +9,7 @@ import {
     CreditCard,
     ExternalLink,
     FileText,
+    GraduationCap,
     Headphones,
     HeartPulse,
     MessageCircle,

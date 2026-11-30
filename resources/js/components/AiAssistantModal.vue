@@ -11,6 +11,7 @@ import {
     UtensilsCrossed,
     QrCode,
     FileText,
+    GraduationCap,
     HeartPulse,
     BookOpen,
     ArrowRight,
