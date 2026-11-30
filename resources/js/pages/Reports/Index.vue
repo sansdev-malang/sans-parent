@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import {
+    AlertCircle,
     ArrowDownToLine,
     Calendar,
     CheckCircle2,
@@ -9,7 +10,6 @@ import {
     FileText,
     GraduationCap,
     Info,
-    Layers,
     ShieldCheck,
     Sparkles,
     UserCheck,
@@ -44,10 +44,10 @@ interface ReportItem {
     type_label: string;
     category: string;
     classroom: string;
-    homeroom_teacher: string;
+    penanggung_jawab: string;
     description: string;
     file_format: string;
-    file_size: string;
+    is_available: boolean;
     status: string;
     status_label: string;
     is_confirmed: boolean;
@@ -77,6 +77,7 @@ const isAgreed = ref(true);
 const isSubmitting = ref(false);
 
 const openConfirmModal = (report: ReportItem) => {
+    if (!report.is_available) return;
     activeReportToConfirm.value = report;
     isAgreed.value = true;
     showConfirmModal.value = true;
@@ -141,6 +142,7 @@ const handleConfirmAndDownload = () => {
 
 // Download langsung jika sudah dikonfirmasi
 const handleDirectDownload = (report: ReportItem) => {
+    if (!report.is_available) return;
     window.location.href = report.download_url;
 };
 </script>
@@ -148,8 +150,9 @@ const handleDirectDownload = (report: ReportItem) => {
 <template>
     <Head title="Rapor Digital - Portal Wali Murid" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full max-w-6xl mx-auto font-sans">
-        <!-- Header & Filter Utama -->
+    <!-- Tampilan Konten Full Width (w-full) tanpa batas sempit -->
+    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
+        <!-- Header Identitas Murid -->
         <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-border/60 gap-4">
             <div class="flex items-start gap-3.5">
                 <div class="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-lg shrink-0 shadow-2xs">
@@ -180,46 +183,49 @@ const handleDirectDownload = (report: ReportItem) => {
                     </p>
                 </div>
             </div>
+        </div>
 
-            <!-- Filter Tahun Ajaran -->
-            <div class="flex items-center gap-2.5 shrink-0">
-                <label for="ay-select" class="text-xs font-semibold text-muted-foreground">Tahun Ajaran:</label>
+        <!-- Baris Filter: Tab Semester (Kiri) & Filter Tahun Ajaran (Kanan Sejajar) -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-3 rounded-2xl bg-muted/30 border border-border/60">
+            <!-- Pilihan Semester (Tabs/Pills) -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 shrink-0">
+                    <Calendar class="size-3.5 text-primary" />
+                    <span>Semester:</span>
+                </span>
+                <div class="inline-flex p-1 rounded-xl bg-background border border-border/70 shadow-2xs gap-1 flex-wrap">
+                    <button
+                        v-for="s in availableSemesters"
+                        :key="s.value"
+                        type="button"
+                        @click="onSemesterChange(s.value)"
+                        :class="[
+                            'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
+                            selectedSemester === s.value
+                                ? 'bg-primary text-primary-foreground shadow-2xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                        ]"
+                    >
+                        {{ s.label }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Tahun Ajaran di Pojok Kanan Sejajar -->
+            <div class="flex items-center gap-2 shrink-0 self-start lg:self-auto">
+                <label for="ay-select" class="text-xs font-bold text-muted-foreground whitespace-nowrap">Tahun Ajaran:</label>
                 <div class="relative">
                     <select
                         id="ay-select"
                         :value="academicYear"
                         @change="onAcademicYearChange"
-                        class="h-9 rounded-xl border border-border/80 bg-card pl-3 pr-8 text-xs font-bold text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-bold text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                     >
                         <option v-for="ay in availableAcademicYears" :key="ay" :value="ay">
                             TA {{ ay }}
                         </option>
                     </select>
                 </div>
-            </div>
-        </div>
-
-        <!-- Filter Semester (Pills Selector) -->
-        <div class="space-y-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Calendar class="size-3.5 text-primary" />
-                <span>Pilih Semester:</span>
-            </span>
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                <button
-                    v-for="s in availableSemesters"
-                    :key="s.value"
-                    type="button"
-                    @click="onSemesterChange(s.value)"
-                    :class="[
-                        'px-4 py-2.5 rounded-xl text-xs font-bold transition-all text-left sm:text-center border cursor-pointer',
-                        selectedSemester === s.value
-                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                            : 'bg-card text-muted-foreground border-border/70 hover:bg-muted/40 hover:text-foreground'
-                    ]"
-                >
-                    {{ s.label }}
-                </button>
             </div>
         </div>
 
@@ -234,13 +240,13 @@ const handleDirectDownload = (report: ReportItem) => {
                         Dokumen Rapor &bull; {{ semesterLabel }} (TA {{ academicYear }})
                     </h2>
                     <p class="text-xs text-muted-foreground">
-                        Tersedia {{ reports.length }} dokumen laporan hasil belajar resmi. Silakan periksa, konfirmasi penerimaan, dan unduh berkas PDF.
+                        Tersedia informasi dokumen laporan capaian belajar ananda. Rapor yang telah diterbitkan dapat dikonfirmasi dan diunduh langsung.
                     </p>
                 </div>
             </div>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-background border border-border/80 text-foreground shrink-0 self-start sm:self-auto">
                 <Sparkles class="size-3 text-amber-500" />
-                <span>{{ reports.length }} Dokumen Tersedia</span>
+                <span>{{ reports.filter(r => r.is_available).length }} Dokumen Siap Unduh</span>
             </div>
         </div>
 
@@ -249,13 +255,25 @@ const handleDirectDownload = (report: ReportItem) => {
             <div
                 v-for="report in reports"
                 :key="report.key"
-                class="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-primary/40 space-y-4"
+                :class="[
+                    'rounded-2xl border bg-card p-4 sm:p-5 shadow-xs transition-all space-y-4',
+                    report.is_available
+                        ? 'border-border/80 hover:border-primary/40'
+                        : 'border-dashed border-border/70 bg-muted/10 opacity-95'
+                ]"
             >
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <!-- Sisi Kiri: Ikon PDF & Detail Rapor -->
                     <div class="flex items-start gap-4">
                         <!-- PDF Badge Icon -->
-                        <div class="w-12 h-14 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                        <div
+                            :class="[
+                                'w-12 h-14 rounded-xl flex flex-col items-center justify-center shrink-0 shadow-2xs border',
+                                report.is_available
+                                    ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
+                                    : 'bg-muted/40 border-border/60 text-muted-foreground'
+                            ]"
+                        >
                             <FileText class="size-6 mb-0.5" />
                             <span class="text-[9px] font-black uppercase tracking-wider">PDF</span>
                         </div>
@@ -266,8 +284,13 @@ const handleDirectDownload = (report: ReportItem) => {
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-muted text-muted-foreground uppercase tracking-wider">
                                     {{ report.category }}
                                 </span>
-                                <span class="text-[10px] font-semibold text-muted-foreground">
-                                    &bull; {{ report.file_size }}
+                                <!-- Status Ketersediaan Badge Kecil -->
+                                <span
+                                    v-if="!report.is_available"
+                                    class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                                >
+                                    <Clock class="size-2.5" />
+                                    <span>Belum Diterbitkan</span>
                                 </span>
                             </div>
 
@@ -275,29 +298,42 @@ const handleDirectDownload = (report: ReportItem) => {
                                 {{ report.title }}
                             </h3>
 
-                            <p class="text-xs text-muted-foreground leading-relaxed max-w-2xl">
+                            <p class="text-xs text-muted-foreground leading-relaxed max-w-3xl">
                                 {{ report.description }}
                             </p>
 
+                            <!-- Meta Info: Rombel & Penanggung Jawab -->
                             <div class="flex items-center gap-3 pt-1 text-xs text-muted-foreground flex-wrap">
                                 <span>Rombel/Layanan: <strong class="text-foreground font-semibold">{{ report.classroom }}</strong></span>
                                 <span>&bull;</span>
-                                <span>Pendidik: <strong class="text-foreground font-semibold">{{ report.homeroom_teacher }}</strong></span>
+                                <span>Penanggung Jawab: <strong class="text-foreground font-semibold">{{ report.penanggung_jawab }}</strong></span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Sisi Kanan: Status & Tombol Konfirmasi / Unduh -->
-                    <div class="flex flex-col sm:items-end justify-between gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                    <div class="flex flex-col sm:items-end justify-between gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40 min-w-[200px]">
                         <!-- Status Badge -->
                         <div>
+                            <!-- Jika Rapor BELUM TERSEDIA -->
                             <span
-                                v-if="report.is_confirmed"
+                                v-if="!report.is_available"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground border border-border/60"
+                            >
+                                <AlertCircle class="size-3.5 text-amber-500" />
+                                <span>Belum Tersedia</span>
+                            </span>
+
+                            <!-- Jika Rapor TERSEDIA & SUDAH DIKONFIRMASI -->
+                            <span
+                                v-else-if="report.is_confirmed"
                                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
                             >
                                 <CheckCircle2 class="size-3.5" />
                                 <span>Telah Dikonfirmasi</span>
                             </span>
+
+                            <!-- Jika Rapor TERSEDIA tapi BELUM DIKONFIRMASI -->
                             <span
                                 v-else
                                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
@@ -307,16 +343,24 @@ const handleDirectDownload = (report: ReportItem) => {
                             </span>
                         </div>
 
-                        <!-- Catatan Waktu Konfirmasi -->
-                        <p v-if="report.is_confirmed && report.confirmed_at" class="text-[11px] text-muted-foreground sm:text-right">
+                        <!-- Catatan Waktu Konfirmasi jika sudah -->
+                        <p v-if="report.is_available && report.is_confirmed && report.confirmed_at" class="text-[11px] text-muted-foreground sm:text-right">
                             Dikonfirmasi: {{ report.confirmed_at }}
                         </p>
 
                         <!-- Tombol Aksi -->
                         <div class="flex items-center gap-2">
-                            <!-- Jika belum konfirmasi -> Tombol Konfirmasi & Unduh -->
+                            <!-- KASUS 1: Rapor BELUM ADA -> TIDAK ADA TOMBOL KONFIRMASI & UNDUH -->
+                            <div
+                                v-if="!report.is_available"
+                                class="text-xs text-muted-foreground italic bg-muted/40 px-3 py-1.5 rounded-xl border border-border/50"
+                            >
+                                Menunggu pengesahan guru
+                            </div>
+
+                            <!-- KASUS 2: Rapor ADA dan BELUM Dikonfirmasi -> Tombol Konfirmasi & Unduh -->
                             <Button
-                                v-if="!report.is_confirmed"
+                                v-else-if="!report.is_confirmed"
                                 type="button"
                                 @click="openConfirmModal(report)"
                                 size="sm"
@@ -326,7 +370,7 @@ const handleDirectDownload = (report: ReportItem) => {
                                 <span>Konfirmasi & Unduh</span>
                             </Button>
 
-                            <!-- Jika sudah konfirmasi -> Tombol Unduh Langsung -->
+                            <!-- KASUS 3: Rapor ADA dan SUDAH Dikonfirmasi -> Tombol Unduh Langsung -->
                             <Button
                                 v-else
                                 type="button"
@@ -343,12 +387,12 @@ const handleDirectDownload = (report: ReportItem) => {
                 </div>
             </div>
 
-            <!-- Jika Kosong -->
+            <!-- Jika Benar-benar Kosong -->
             <div v-if="reports.length === 0" class="text-center p-8 rounded-2xl border border-dashed border-border/80 bg-card space-y-2">
                 <Info class="size-8 text-muted-foreground mx-auto" />
                 <h3 class="text-sm font-bold text-foreground">Tidak Ada Dokumen Rapor</h3>
                 <p class="text-xs text-muted-foreground">
-                    Belum ada dokumen rapor yang diterbitkan untuk periode semester ini.
+                    Belum ada dokumen rapor yang terdaftar untuk periode semester ini.
                 </p>
             </div>
         </div>
@@ -398,6 +442,10 @@ const handleDirectDownload = (report: ReportItem) => {
                     <div class="flex justify-between py-0.5 border-b border-border/40">
                         <span class="text-muted-foreground">Dokumen Rapor:</span>
                         <span class="font-bold text-primary text-right">{{ activeReportToConfirm.title }}</span>
+                    </div>
+                    <div class="flex justify-between py-0.5 border-b border-border/40">
+                        <span class="text-muted-foreground">Penanggung Jawab:</span>
+                        <span class="font-semibold text-foreground text-right">{{ activeReportToConfirm.penanggung_jawab }}</span>
                     </div>
                     <div class="flex justify-between py-0.5">
                         <span class="text-muted-foreground">Periode Belajar:</span>
