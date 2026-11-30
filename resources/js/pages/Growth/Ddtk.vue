@@ -98,9 +98,8 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     Tumbuh Kembang
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    Rekam antropometri standar WHO & Kemenkes ananda
                     <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }}
+                    &bull; {{ activeStudent?.classroom }} &bull; Rekam antropometri standar WHO & Kemenkes
                 </p>
             </div>
 
@@ -119,7 +118,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 <div class="space-y-1.5">
                     <h3 class="text-base font-bold text-foreground">Layanan DDTK Hanya Berlaku untuk Jenjang PAUD</h3>
                     <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
-                        Program Deteksi Dini Tumbuh Kembang (DDTK) dan antropometri balita diperuntukkan khusus bagi ananda pada jenjang PAUD / TK. Untuk jenjang SD dan SMP, capaian belajar dapat dipantau melalui fitur <strong>Evaluasi CBT</strong> dan <strong>Rapor Digital</strong>.
+                        Program Deteksi Dini Tumbuh Kembang (DDTK) dan antropometri balita diperuntukkan khusus bagi siswa pada jenjang PAUD. Untuk jenjang SD dan SMP, capaian belajar dapat dipantau melalui fitur <strong>Evaluasi CBT</strong> dan <strong>Rapor Digital</strong>.
                     </p>
                 </div>
                 <div class="pt-2 flex flex-wrap justify-center items-center gap-2.5">
@@ -357,7 +356,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                             <span>Standar Antropometri WHO & Kemenkes RI</span>
                         </h3>
                         <p class="leading-relaxed text-[11px]">
-                            Pencatatan antropometri dan skrining SDIDTK (Stimulasi, Deteksi, dan Intervensi Dini Tumbuh Kembang) ini dilaksanakan secara berkala oleh Wali Kelas dan Tim Pendamping PAUD bekerja sama dengan Tenaga Medis Puskesmas setempat untuk memastikan tumbuh kembang optimal ananda.
+                            Pencatatan antropometri dan skrining SDIDTK (Stimulasi, Deteksi, dan Intervensi Dini Tumbuh Kembang) ini dilaksanakan secara berkala oleh Wali Kelas dan Tim Pendamping PAUD bekerja sama dengan Tenaga Medis Puskesmas setempat untuk memastikan tumbuh kembang optimal siswa.
                         </p>
                     </div>
                 </div>

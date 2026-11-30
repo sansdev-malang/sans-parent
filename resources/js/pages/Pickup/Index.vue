@@ -126,7 +126,7 @@ const shareViaWhatsapp = () => {
                     Kartu Jemputan Digital (Smart Pass)
                 </h1>
                 <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Otorisasi penjemputan anak berbasis QR Code terverifikasi demi keamanan ananda di gerbang sekolah.
+                    Otorisasi penjemputan anak berbasis QR Code terverifikasi demi keamanan siswa di gerbang sekolah.
                 </p>
             </div>
 
@@ -271,7 +271,7 @@ const shareViaWhatsapp = () => {
                 <div class="rounded-xl border border-border/80 bg-muted/20 p-3.5 text-xs text-muted-foreground flex items-start gap-2.5">
                     <Info class="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <p class="leading-relaxed">
-                        Tunjukkan kartu QR di atas ke kamera tablet petugas satpam di gerbang penjemputan sekolah saat menjemput ananda. Status otomatis tercatat di sistem keamanan.
+                        Tunjukkan kartu QR di atas ke kamera tablet petugas satpam di gerbang penjemputan sekolah saat menjemput siswa. Status otomatis tercatat di sistem keamanan.
                     </p>
                 </div>
             </div>
@@ -286,7 +286,7 @@ const shareViaWhatsapp = () => {
                                 Penjemput Dikuasakan (Keluarga / Supir / Ojek)
                             </h2>
                             <p class="text-xs text-muted-foreground">
-                                Pihak terdaftar yang diberi izin menjemput ananda bila wali murid berhalangan.
+                                Pihak terdaftar yang diberi izin menjemput siswa bila wali murid berhalangan.
                             </p>
                         </div>
 
@@ -347,7 +347,7 @@ const shareViaWhatsapp = () => {
                                 Riwayat Tapping Gerbang (Gate Audit Log)
                             </h2>
                             <p class="text-xs text-muted-foreground">
-                                Catatan waktu keluar ananda dari pos keamanan gerbang sekolah.
+                                Catatan waktu keluar siswa dari pos keamanan gerbang sekolah.
                             </p>
                         </div>
                         <Clock class="w-4 h-4 text-muted-foreground" />

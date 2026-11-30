@@ -216,7 +216,7 @@ const submitPermit = () => {
             </div>
 
             <div v-if="props.permits.length === 0" class="p-8 text-center text-xs text-muted-foreground">
-                Belum ada riwayat surat izin yang diajukan untuk ananda.
+                Belum ada riwayat surat izin yang diajukan.
             </div>
 
             <div v-else class="divide-y divide-border/60">
@@ -298,7 +298,7 @@ const submitPermit = () => {
                         Formulir Surat Izin Digital
                     </h3>
                     <p class="text-xs text-muted-foreground mt-0.5">
-                        Ananda: {{ props.student.name }} ({{ props.student.classroom }})
+                        {{ props.student.name }} ({{ props.student.classroom }})
                     </p>
                 </div>
                 <button

@@ -165,7 +165,7 @@ const handleDirectDownload = (report: ReportItem) => {
                         </h1>
                     </div>
                     <p class="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
-                        <span>Ananda: <strong class="text-foreground font-semibold">{{ activeStudent?.name }}</strong></span>
+                        <strong class="text-foreground font-semibold">{{ activeStudent?.name }}</strong>
                         <span>&bull;</span>
                         <span>NIS: <strong class="text-foreground font-semibold">{{ activeStudent?.nis }}</strong></span>
                         <span>&bull;</span>
@@ -230,7 +230,7 @@ const handleDirectDownload = (report: ReportItem) => {
                         Dokumen Rapor &bull; {{ semesterLabel }} (TA {{ academicYear }})
                     </h2>
                     <p class="text-xs text-muted-foreground">
-                        Tersedia informasi dokumen laporan capaian belajar ananda. Rapor yang telah diterbitkan dapat dikonfirmasi dan diunduh langsung.
+                        Tersedia informasi dokumen laporan capaian belajar. Rapor yang telah diterbitkan dapat dikonfirmasi dan diunduh langsung.
                     </p>
                 </div>
             </div>
@@ -420,7 +420,7 @@ const handleDirectDownload = (report: ReportItem) => {
             <div class="space-y-3">
                 <div class="p-3.5 rounded-xl bg-muted/30 border border-border/60 space-y-2 text-xs">
                     <div class="flex justify-between py-0.5 border-b border-border/40">
-                        <span class="text-muted-foreground">Nama Ananda:</span>
+                        <span class="text-muted-foreground">Nama Siswa:</span>
                         <span class="font-bold text-foreground">{{ activeStudent?.name }}</span>
                     </div>
                     <div class="flex justify-between py-0.5 border-b border-border/40">
@@ -449,7 +449,7 @@ const handleDirectDownload = (report: ReportItem) => {
                         class="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary"
                     />
                     <span class="text-xs text-foreground/90 leading-relaxed font-medium">
-                        Saya selaku Orang Tua / Wali Murid mengonfirmasi telah menerima dan memeriksa dokumen laporan hasil belajar resmi ananda.
+                        Saya selaku Orang Tua / Wali Murid mengonfirmasi telah menerima dan memeriksa dokumen laporan hasil belajar resmi siswa.
                     </span>
                 </label>
             </div>

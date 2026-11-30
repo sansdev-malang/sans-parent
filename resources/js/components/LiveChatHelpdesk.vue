@@ -55,14 +55,14 @@ const getTimeString = () => {
 };
 
 const getInitialGreeting = (): ChatMessage => {
-    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'ananda';
+    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'siswa';
     const unitName = activeStudent.value?.unit_label || 'Sekolah Alam Anak Saleh';
 
     return {
         id: 'init-1',
         sender: 'bot',
         timestamp: getTimeString(),
-        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSelamat datang di **Live Chat Helpdesk ${unitName}**.\nAda yang bisa kami bantu terkait informasi ananda **${studentName}**, presensi harian, SPP, kantin, atau layanan sekolah hari ini?`,
+        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSelamat datang di **Live Chat Helpdesk ${unitName}**.\nAda yang bisa kami bantu terkait informasi **${studentName}**, presensi harian, kantin, atau layanan sekolah hari ini?`,
     };
 };
 
@@ -73,17 +73,17 @@ const quickSuggestions = [
     {
         label: 'Presensi hari ini',
         icon: CalendarCheck,
-        prompt: 'Bagaimana status presensi ananda hari ini?',
+        prompt: 'Bagaimana status presensi siswa hari ini?',
     },
     {
         label: 'Dokumen Rapor Digital',
         icon: GraduationCap,
-        prompt: 'Bagaimana cara melihat dan mengunduh rapor digital ananda?',
+        prompt: 'Bagaimana cara melihat dan mengunduh rapor digital?',
     },
     {
         label: 'Saldo saku kantin',
         icon: UtensilsCrossed,
-        prompt: 'Berapa saldo kantin ananda dan apakah ada peringatan alergi?',
+        prompt: 'Berapa saldo kantin dan apakah ada peringatan alergi?',
     },
     {
         label: 'Smart Pass penjemputan',

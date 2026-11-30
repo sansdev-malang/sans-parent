@@ -88,9 +88,8 @@ const onTypeChange = (type: string) => {
                     Nilai & Asesmen CBT
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    Transparansi asesmen ananda
                     <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} ({{ activeStudent?.unit_label || activeStudent?.unit?.toUpperCase() }})
+                    &bull; {{ activeStudent?.classroom }} &bull; Transparansi asesmen belajar
                 </p>
             </div>
 
@@ -129,7 +128,7 @@ const onTypeChange = (type: string) => {
                 <div class="space-y-1.5">
                     <h3 class="text-base font-bold text-foreground">Asesmen CBT Hanya Berlaku untuk Jenjang SD dan SMP</h3>
                     <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
-                        Sistem Ujian Online (CBT) saat ini hanya diperuntukkan bagi jenjang SD dan SMP. Untuk ananda pada jenjang PAUD / TK, pemantauan belajar dan perkembangan dapat dipantau melalui fitur <strong>Tumbuh Kembang (DDTK)</strong> dan <strong>Jurnal Belajar Kelas</strong>.
+                        Sistem Ujian Online (CBT) saat ini hanya diperuntukkan bagi jenjang SD dan SMP. Untuk jenjang PAUD, pemantauan belajar dan perkembangan dapat dipantau melalui fitur <strong>Tumbuh Kembang</strong> dan <strong>Jurnal Belajar Kelas</strong>.
                     </p>
                 </div>
                 <div class="pt-2 flex flex-wrap justify-center items-center gap-2.5">

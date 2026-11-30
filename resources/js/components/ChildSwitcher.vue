@@ -176,7 +176,7 @@ const submitLinkChild = () => {
                             <Link2 class="size-4.5" />
                         </div>
                         <div>
-                            <h2 class="text-sm sm:text-base font-bold text-foreground">Hubungkan Profil Ananda</h2>
+                            <h2 class="text-sm sm:text-base font-bold text-foreground">Hubungkan Profil Anak</h2>
                             <p class="text-[11px] text-muted-foreground">Tautkan akun Anda dengan data siswa di database sekolah</p>
                         </div>
                     </div>
@@ -215,7 +215,7 @@ const submitLinkChild = () => {
 
                     <div class="p-3 rounded-xl bg-primary/5 border border-primary/20 text-[11px] text-muted-foreground flex items-start gap-2">
                         <ShieldCheck class="size-4 text-primary shrink-0 mt-0.5" />
-                        <span>Sistem otomatis mencari ananda di jenjang PAUD, SD, maupun SMP dan langsung menghubungkannya ke menu dropdown Anda.</span>
+                        <span>Sistem otomatis mencari data di jenjang PAUD, SD, maupun SMP dan langsung menghubungkannya ke menu dropdown Anda.</span>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-2">
@@ -234,7 +234,7 @@ const submitLinkChild = () => {
                             :disabled="linkForm.processing"
                             class="h-9 px-4 text-xs font-bold rounded-xl bg-primary text-primary-foreground cursor-pointer shadow-xs"
                         >
-                            {{ linkForm.processing ? 'Menghubungkan...' : 'Hubungkan Ananda' }}
+                            {{ linkForm.processing ? 'Menghubungkan...' : 'Hubungkan Siswa' }}
                         </Button>
                     </div>
                 </form>

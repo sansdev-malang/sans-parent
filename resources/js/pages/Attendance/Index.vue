@@ -229,9 +229,8 @@ const getStatusDisplay = (status: string) => {
                     Presensi & Kehadiran Kelas
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    Rekapitulasi kehadiran ananda
                     <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} ({{ activeStudent?.unit_label || activeStudent?.unit?.toUpperCase() }})
+                    &bull; {{ activeStudent?.classroom }} &bull; Rekapitulasi presensi kehadiran kelas
                 </p>
             </div>
 
@@ -407,7 +406,7 @@ const getStatusDisplay = (status: string) => {
                     <div class="space-y-1">
                         <h3 class="text-sm font-bold text-foreground">Belum Ada Presensi Tercatat</h3>
                         <p class="text-xs text-muted-foreground max-w-md mx-auto">
-                            Presensi harian siswa dicatat secara manual oleh guru / wali kelas di sekolah. Data kehadiran ananda akan otomatis muncul setelah direkap oleh pihak sekolah.
+                            Presensi harian siswa dicatat secara manual oleh guru / wali kelas di sekolah. Data kehadiran akan otomatis muncul setelah direkap oleh pihak sekolah.
                         </p>
                     </div>
                 </div>
@@ -562,7 +561,7 @@ const getStatusDisplay = (status: string) => {
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-foreground">Rekapitulasi Kehadiran Bulanan</h2>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
-                            Ringkasan akumulasi kehadiran ananda per bulan pada tahun ajaran terpilih
+                            Ringkasan akumulasi kehadiran per bulan pada tahun ajaran terpilih
                         </p>
                     </div>
 
@@ -777,7 +776,7 @@ const getStatusDisplay = (status: string) => {
                 <span>Ketentuan Presensi Siswa</span>
             </h3>
             <p class="leading-relaxed text-[11px]">
-                Presensi harian siswa dicatat dan diverifikasi secara manual oleh wali kelas di masing-masing unit sekolah (PAUD, SD, SMP). Apabila ananda berhalangan hadir karena sakit atau ada keperluan izin keluarga, wali murid dapat mengajukan surat izin digital lengkap dengan lampiran berkas/surat dokter agar otomatis terdata pada presensi kelas setelah diverifikasi.
+                Presensi harian siswa dicatat dan diverifikasi secara manual oleh wali kelas di masing-masing unit sekolah (PAUD, SD, SMP). Apabila siswa berhalangan hadir karena sakit atau ada keperluan izin keluarga, wali murid dapat mengajukan surat izin digital lengkap dengan lampiran berkas/surat dokter agar otomatis terdata pada presensi kelas setelah diverifikasi.
             </p>
         </div>
     </div>

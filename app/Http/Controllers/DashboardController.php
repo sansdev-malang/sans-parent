@@ -190,7 +190,7 @@ class DashboardController extends Controller
                         'theme' => $rawJournal->topic ?: 'Sentra Pembelajaran & Karakter Tematik',
                         'teacher' => $teacherName,
                         'activities' => $activities,
-                        'note' => 'Alhamdulillah ananda mengikuti kegiatan dengan ceria dan mandiri.',
+                        'note' => 'Alhamdulillah siswa mengikuti kegiatan dengan ceria dan mandiri.',
                     ];
                 }
             } catch (\Throwable $e) {
@@ -233,7 +233,7 @@ class DashboardController extends Controller
                         'Literasi sains: Peran dekomposer dalam tanah dan lingkungan',
                         'Sholat Dhuha berjamaah dan pembiasaan adab Qurani',
                     ],
-                    'note' => 'Ananda sangat aktif bertanya dan berdiskusi bersama teman sekelompok.',
+                    'note' => 'Siswa sangat aktif bertanya dan berdiskusi bersama teman sekelompok.',
                 ];
             }
         }

@@ -141,9 +141,8 @@ const onMonthChange = (event: Event) => {
                     Jurnal Kelas & KBM
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    Memantau kegiatan belajar ananda
                     <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} ({{ activeStudent?.unit_label || activeStudent?.unit?.toUpperCase() }})
+                    &bull; {{ activeStudent?.classroom }} &bull; Aktivitas kegiatan belajar kelas
                 </p>
             </div>
 
@@ -245,7 +244,7 @@ const onMonthChange = (event: Event) => {
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Jurnal Pembelajaran Harian</h2>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
-                            Catatan resmi kegiatan belajar sentra dan perkembangan kelas ananda
+                            Catatan resmi kegiatan belajar sentra dan perkembangan kelas
                             <span v-if="classroomName" class="font-semibold text-foreground">({{ classroomName }})</span>
                         </p>
                     </div>

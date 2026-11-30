@@ -131,7 +131,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                     Kantin Sehat & Dompet Saku (SANS Pay)
                 </h1>
                 <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Pantau asupan gizi jajanan ananda di sekolah, kendalikan batas saku harian, dan catat pantangan alergi.
+                    Pantau asupan gizi jajanan siswa di sekolah, kendalikan batas saku harian, dan catat pantangan alergi.
                 </p>
             </div>
 
@@ -243,7 +243,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                             {{ props.cardInfo.allergies || 'Tidak ada pantangan alergi tercatat.' }}
                         </div>
                         <p class="text-[10px] text-amber-800/80 dark:text-amber-300/80 pt-0.5">
-                            Peringatan ini otomatis berkedip di monitor kasir kantin saat kartu ananda di-tap.
+                            Peringatan ini otomatis berkedip di monitor kasir kantin saat kartu siswa di-tap.
                         </p>
                     </div>
                 </div>
@@ -312,7 +312,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                         Riwayat Transaksi Jajan & Top Up
                     </h2>
                     <p class="text-xs text-muted-foreground">
-                        Rincian menu yang dibeli ananda di setiap sesi istirahat sekolah.
+                        Rincian menu yang dibeli di setiap sesi istirahat sekolah.
                     </p>
                 </div>
                 <Store class="w-4 h-4 text-muted-foreground" />
@@ -407,7 +407,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                         Isi Ulang Saldo Kartu Kantin
                     </h3>
                     <p class="text-xs text-muted-foreground mt-0.5">
-                        Saldo masuk secara instan ke kartu RFID ananda.
+                        Saldo masuk secara instan ke kartu RFID siswa.
                     </p>
                 </div>
                 <button
@@ -485,7 +485,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                         Pengaturan Batas & Catatan Alergi
                     </h3>
                     <p class="text-xs text-muted-foreground mt-0.5">
-                        Kontrol keamanan pengeluaran dan kesehatan ananda.
+                        Kontrol keamanan pengeluaran dan kesehatan siswa.
                     </p>
                 </div>
                 <button
@@ -523,7 +523,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                         class="h-8.5 text-xs"
                     />
                     <p class="text-[10px] text-muted-foreground">
-                        Tercatat di monitor POS kasir setiap stan kantin saat ananda melakukan pembayaran.
+                        Tercatat di monitor POS kasir setiap stan kantin saat melakukan pembayaran.
                     </p>
                 </div>
 

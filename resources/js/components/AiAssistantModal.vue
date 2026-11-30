@@ -56,14 +56,14 @@ const getTimeString = () => {
 };
 
 const getInitialGreeting = (): ChatMessage => {
-    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'ananda';
+    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'siswa';
     const unitName = activeStudent.value?.unit_label || 'Sekolah Anak Saleh';
 
     return {
         id: 'init-1',
         sender: 'ai',
         timestamp: getTimeString(),
-        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSaya **SANS AI**, asisten digital cerdas Yayasan Pendidikan Anak Saleh Malang. Saya siap membantu Ayah/Bunda memantau perkembangan ananda **${studentName}** (${unitName}), cek informasi presensi, pembayaran SPP, saku kantin, maupun panduan parenting islami. Ada yang bisa saya bantu hari ini?`,
+        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSaya **SANS AI**, asisten digital cerdas Yayasan Pendidikan Anak Saleh Malang. Saya siap membantu Ayah/Bunda memantau perkembangan **${studentName}** (${unitName}), cek informasi presensi, saku kantin, maupun panduan parenting islami. Ada yang bisa saya bantu hari ini?`,
     };
 };
 
@@ -74,17 +74,17 @@ const quickSuggestions = [
     {
         label: 'Presensi hari ini',
         icon: CalendarCheck,
-        prompt: 'Bagaimana status presensi ananda hari ini?',
+        prompt: 'Bagaimana status presensi siswa hari ini?',
     },
     {
         label: 'Dokumen Rapor Digital',
         icon: GraduationCap,
-        prompt: 'Bagaimana cara melihat dan mengunduh rapor digital ananda?',
+        prompt: 'Bagaimana cara melihat dan mengunduh rapor digital?',
     },
     {
         label: 'Saldo saku & alergi kantin',
         icon: UtensilsCrossed,
-        prompt: 'Berapa saldo kantin ananda dan apakah ada peringatan alergi?',
+        prompt: 'Berapa saldo kantin dan apakah ada peringatan alergi?',
     },
     {
         label: 'Smart Pass penjemputan',

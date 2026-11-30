@@ -192,7 +192,7 @@ class ReportCardController extends Controller
                         ? ($isMid
                             ? 'Laporan hasil observasi capaian tengah semester (Nilai Agama & Budi Pekerti, Jati Diri, serta Dasar-dasar Literasi dan STEAM).'
                             : 'Dokumen resmi capaian hasil belajar akhir semester Kurikulum Merdeka PAUD dan Projek Penguatan Profil Pelajar Pancasila (P5).')
-                        : 'Dokumen laporan capaian belajar ananda untuk periode ini belum diinput / belum diterbitkan oleh wali kelas.',
+                        : 'Dokumen laporan capaian belajar untuk periode ini belum diinput / belum diterbitkan oleh wali kelas.',
                     'file_format' => 'Dokumen PDF Resmi',
                     'is_available' => $isRegAvailable,
                     'status' => $isRegAvailable ? 'ready' : 'not_available',
@@ -346,7 +346,7 @@ class ReportCardController extends Controller
                         'penanggung_jawab' => $coachName,
                         'description' => $isEkstraAvailable
                             ? 'Rekapitulasi aktivitas bakat dan minat, rekap presensi kehadiran per sesi, evaluasi indikator capaian, dan catatan motivasi pembina.'
-                            : 'Penilaian kegiatan ekstrakurikuler minat & bakat ananda belum diinput oleh pembina / pelatih.',
+                            : 'Penilaian kegiatan ekstrakurikuler minat & bakat belum diinput oleh pembina / pelatih.',
                         'file_format' => 'Dokumen PDF Resmi',
                         'is_available' => $isEkstraAvailable,
                         'status' => $isEkstraAvailable ? 'ready' : 'not_available',
@@ -414,7 +414,7 @@ class ReportCardController extends Controller
                 'penanggung_jawab' => $gpqTeacher,
                 'description' => $isMengajiAvailable
                     ? 'Laporan evaluasi tartil membaca Al-Qur\'an metode Bilqolam (tajwid, fashahah, lagu), target capaian hafalan juz 30, serta tathbiq ibadah dan adab harian.'
-                    : 'Penilaian tartil membaca Al-Qur\'an Bilqolam dan capaian tahfizh ananda belum diinput oleh pembimbing halaqah.',
+                    : 'Penilaian tartil membaca Al-Qur\'an Bilqolam dan capaian tahfizh belum diinput oleh pembimbing halaqah.',
                 'file_format' => 'Dokumen PDF Resmi',
                 'is_available' => $isMengajiAvailable,
                 'status' => $isMengajiAvailable ? 'ready' : 'not_available',
@@ -481,7 +481,7 @@ class ReportCardController extends Controller
             default => 'Rapor Digital',
         };
 
-        return back()->with('success', "Alhamdulillah, dokumen {$reportTitle} ananda untuk {$validated['semester']} berhasil dikonfirmasi penerimaannya oleh orang tua.");
+        return back()->with('success', "Alhamdulillah, dokumen {$reportTitle} untuk {$validated['semester']} berhasil dikonfirmasi penerimaannya oleh orang tua.");
     }
 
     /**

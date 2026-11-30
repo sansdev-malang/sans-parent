@@ -443,7 +443,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     <div>
                         <h3 class="text-xs sm:text-sm font-bold text-foreground">Konsultasi & Kontak Sekolah</h3>
                         <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                            Butuh koordinasi perkembangan ananda atau konsultasi akademik dengan wali kelas?
+                            Butuh koordinasi perkembangan belajar atau konsultasi akademik dengan wali kelas?
                         </p>
                     </div>
 
