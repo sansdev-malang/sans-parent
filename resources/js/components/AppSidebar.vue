@@ -10,6 +10,7 @@ import {
     GraduationCap,
     HeartPulse,
     CreditCard,
+    Car,
     UtensilsCrossed,
     QrCode,
     Bell,

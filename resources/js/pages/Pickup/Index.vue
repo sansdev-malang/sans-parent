@@ -220,7 +220,7 @@ const methodOptions = [
         </div>
 
         <!-- STATUS PENJEMPUTAN HARI INI -->
-        <div v-if="props.todayPickup && props.todayPickup.status !== 'cancelled'" class="space-y-4">
+        <div v-if="props.todayPickup" class="space-y-4">
             <!-- Banner Status Realtime -->
             <div
                 class="rounded-3xl border p-5 sm:p-6 shadow-sm transition-all relative overflow-hidden"
