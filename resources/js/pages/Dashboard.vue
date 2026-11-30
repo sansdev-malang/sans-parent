@@ -37,10 +37,12 @@ defineOptions({
 
 type Attendance = {
     date: string;
-    status: 'hadir' | 'sakit' | 'izin' | 'alpha';
-    time_in: string;
-    time_out?: string | null;
+    status: 'hadir' | 'sakit' | 'izin' | 'alpha' | 'pending' | 'unrecorded';
+    status_label: string;
+    recorded_by: string;
     note: string;
+    last_recorded_date?: string | null;
+    last_recorded_status?: string | null;
 };
 
 type Journal = {
@@ -227,24 +229,54 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 
         <!-- Quick Metric Cards (Vibrant Status & Accents - DDTK khusus PAUD) -->
         <div :class="activeStudent?.unit === 'paud' && ddtk ? 'grid grid-cols-1 sm:grid-cols-3 gap-3.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'">
-            <!-- 1. Presensi Hari Ini -->
-            <div class="rounded-2xl border border-emerald-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-emerald-500/40 transition-colors">
+            <!-- 1. Presensi Hari Ini (Pencatatan Manual Guru / Wali Kelas) -->
+            <div
+                class="rounded-2xl border p-4 bg-card shadow-xs space-y-2 hover:border-emerald-500/40 transition-colors flex flex-col justify-between"
+                :class="{
+                    'border-emerald-500/30': todayAttendance.status === 'hadir',
+                    'border-amber-500/30': ['pending', 'sakit'].includes(todayAttendance.status),
+                    'border-blue-500/30': todayAttendance.status === 'izin',
+                    'border-rose-500/30': todayAttendance.status === 'alpha',
+                    'border-border/80': todayAttendance.status === 'unrecorded',
+                }"
+            >
                 <div class="flex items-center justify-between text-xs text-muted-foreground">
-                    <span class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Presensi Hari Ini
+                    <span class="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                        <span
+                            class="h-2 w-2 rounded-full"
+                            :class="{
+                                'bg-emerald-500 animate-pulse': todayAttendance.status === 'hadir',
+                                'bg-amber-500': ['pending', 'sakit'].includes(todayAttendance.status),
+                                'bg-blue-500': todayAttendance.status === 'izin',
+                                'bg-rose-500': todayAttendance.status === 'alpha',
+                                'bg-slate-400': todayAttendance.status === 'unrecorded',
+                            }"
+                        ></span>
+                        Presensi Kehadiran
                     </span>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        Hadir Tepat Waktu
+                    <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                        :class="{
+                            'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': todayAttendance.status === 'hadir',
+                            'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': ['pending', 'sakit'].includes(todayAttendance.status),
+                            'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20': todayAttendance.status === 'izin',
+                            'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': todayAttendance.status === 'alpha',
+                            'bg-muted text-muted-foreground border-border': todayAttendance.status === 'unrecorded',
+                        }"
+                    >
+                        {{ todayAttendance.status_label }}
                     </span>
                 </div>
                 <div>
-                    <span class="text-2xl font-extrabold tracking-tight text-foreground font-mono">{{ todayAttendance.time_in }}</span>
+                    <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground block">
+                        {{ todayAttendance.status === 'hadir' ? 'Hadir di Sekolah' : todayAttendance.status_label }}
+                    </span>
                     <p class="text-[11px] text-muted-foreground mt-0.5">{{ todayAttendance.date }}</p>
                 </div>
-                <p class="text-[11px] text-muted-foreground truncate border-t border-border/40 pt-2">
-                    {{ todayAttendance.note }}
-                </p>
+                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
+                    <span class="truncate">{{ todayAttendance.note }}</span>
+                    <span class="shrink-0 text-[10px] font-medium text-muted-foreground/80">{{ todayAttendance.recorded_by }}</span>
+                </div>
             </div>
 
             <!-- 2. Tumbuh Kembang DDTK (Hanya untuk PAUD) -->

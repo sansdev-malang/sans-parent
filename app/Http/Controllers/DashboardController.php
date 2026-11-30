@@ -31,35 +31,90 @@ class DashboardController extends Controller
             }
         }
 
-        // 1. Data Presensi Kehadiran Siswa
+        // 1. Data Presensi Kehadiran Siswa (Manual Input oleh Guru / Wali Kelas)
         $todayAttendance = [
             'date' => now()->translatedFormat('l, d F Y'),
-            'status' => 'hadir',
-            'time_in' => '06:48 WIB',
-            'time_out' => null,
-            'note' => 'Presensi harian tercatat aktif via Gerbang Sekolah',
+            'status' => 'unrecorded',
+            'status_label' => 'Manual (Wali Kelas)',
+            'recorded_by' => 'Wali Kelas',
+            'note' => 'Presensi harian dicatat manual oleh wali kelas di sekolah.',
+            'last_recorded_date' => null,
+            'last_recorded_status' => null,
         ];
 
-        if ($unit === 'paud' && $unitStudent) {
+        if ($unitStudent) {
             try {
-                $rawAtt = DB::connection('paud')->table('student_attendances')
+                $todayDate = now()->format('Y-m-d');
+                $rawTodayAtt = DB::connection($unit)->table('student_attendances')
+                    ->where('student_id', $unitStudent->id)
+                    ->where('date', $todayDate)
+                    ->first();
+
+                // Ambil presensi terakhir yang pernah diinput
+                $rawLatestAtt = DB::connection($unit)->table('student_attendances')
                     ->where('student_id', $unitStudent->id)
                     ->orderBy('date', 'desc')
                     ->first();
-                if ($rawAtt) {
-                    $statusKey = match (strtoupper((string) $rawAtt->status)) {
+
+                $teacherName = null;
+                $recordedById = $rawTodayAtt?->recorded_by ?? $rawLatestAtt?->recorded_by;
+                if ($recordedById) {
+                    $teacherRow = DB::connection($unit)->table('employees')->where('id', $recordedById)->first();
+                    $teacherName = $teacherRow?->name;
+                }
+
+                if ($rawTodayAtt) {
+                    $statusKey = match (strtoupper((string) $rawTodayAtt->status)) {
                         'H' => 'hadir',
                         'I' => 'izin',
                         'S' => 'sakit',
                         'A' => 'alpha',
                         default => 'hadir',
                     };
+                    $statusLabel = match (strtoupper((string) $rawTodayAtt->status)) {
+                        'H' => 'Hadir di Sekolah',
+                        'I' => 'Izin',
+                        'S' => 'Sakit',
+                        'A' => 'Alpa (Tanpa Keterangan)',
+                        default => 'Hadir',
+                    };
+
                     $todayAttendance = [
-                        'date' => Carbon::parse($rawAtt->date)->translatedFormat('l, d F Y'),
+                        'date' => Carbon::parse($rawTodayAtt->date)->translatedFormat('l, d F Y'),
                         'status' => $statusKey,
-                        'time_in' => '07:15 WIB',
-                        'time_out' => null,
-                        'note' => $rawAtt->notes ?: 'Tercatat presensi resmi sentra kelas',
+                        'status_label' => $statusLabel,
+                        'recorded_by' => $teacherName ? 'Ustadz/ah ' . $teacherName : 'Wali Kelas',
+                        'note' => $rawTodayAtt->notes ?: 'Tercatat hadir dalam kegiatan belajar',
+                        'last_recorded_date' => Carbon::parse($rawTodayAtt->date)->translatedFormat('d M Y'),
+                        'last_recorded_status' => $statusLabel,
+                    ];
+                } elseif ($rawLatestAtt) {
+                    $lastStatusLabel = match (strtoupper((string) $rawLatestAtt->status)) {
+                        'H' => 'Hadir',
+                        'I' => 'Izin',
+                        'S' => 'Sakit',
+                        'A' => 'Alpa',
+                        default => 'Hadir',
+                    };
+
+                    $todayAttendance = [
+                        'date' => now()->translatedFormat('l, d F Y'),
+                        'status' => 'pending',
+                        'status_label' => 'Menunggu Rekap Guru',
+                        'recorded_by' => $teacherName ? 'Wali Kelas: ' . $teacherName : 'Wali Kelas',
+                        'note' => 'Terakhir dicatat: ' . Carbon::parse($rawLatestAtt->date)->translatedFormat('d F Y') . ' (' . $lastStatusLabel . ')',
+                        'last_recorded_date' => Carbon::parse($rawLatestAtt->date)->translatedFormat('d M Y'),
+                        'last_recorded_status' => $lastStatusLabel,
+                    ];
+                } else {
+                    $todayAttendance = [
+                        'date' => now()->translatedFormat('l, d F Y'),
+                        'status' => 'unrecorded',
+                        'status_label' => 'Manual (Wali Kelas)',
+                        'recorded_by' => 'Wali Kelas',
+                        'note' => 'Presensi harian dicatat manual oleh wali kelas di sekolah',
+                        'last_recorded_date' => null,
+                        'last_recorded_status' => null,
                     ];
                 }
             } catch (\Throwable $e) {
