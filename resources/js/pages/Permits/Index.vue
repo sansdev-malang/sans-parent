@@ -34,7 +34,7 @@ defineOptions({
 
 type Permit = {
     id: number;
-    type: 'sakit' | 'izin' | 'lomba';
+    type: 'sakit' | 'izin' | 'lomba' | 'lainnya';
     type_label: string;
     start_date: string;
     end_date: string;

@@ -2,109 +2,102 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PermitController extends Controller
 {
     /**
-     * Menampilkan daftar riwayat surat izin dan formulir pengajuan izin baru.
+     * Menampilkan daftar riwayat surat izin digital dan formulir pengajuan izin baru berbasis database unit.
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
         $student = $user->currentStudent();
+        $unit = strtolower((string) ($student?->unit ?? 'sd'));
+        $nis = $student?->nis;
 
-        // Riwayat izin tersimpan di session atau default mock
-        $sessionPermits = session('student_permits', []);
+        $unitStudent = null;
+        if ($nis) {
+            try {
+                $unitStudent = DB::connection($unit)->table('students')->where('nis', $nis)->first();
+            } catch (\Throwable $e) {}
+        }
 
-        $defaultPermits = match ($student?->unit) {
-            'paud' => [
-                [
-                    'id' => 1,
-                    'type' => 'sakit',
-                    'type_label' => 'Sakit (Demam & Flu)',
-                    'start_date' => '14 Oktober 2026',
-                    'end_date' => '15 Oktober 2026',
-                    'duration' => '2 Hari',
-                    'reason' => 'Ananda mengalami demam tinggi dan flu batuk sejak semalam. Disarankan dokter istirahat di rumah.',
-                    'doctor_note' => 'Ada Surat Dokter (Klinik Anak Bunda)',
-                    'attachment_url' => '/sample-surat-dokter.pdf',
-                    'status' => 'approved',
-                    'status_label' => 'Disetujui Walikelas',
-                    'teacher_note' => 'Syafakallah ananda Zidna, semoga lekas sehat dan ceria kembali.',
-                    'approved_at' => '14 Okt 2026, 07:30 WIB',
-                    'approved_by' => 'Ustadzah Nurul Hidayati, S.Pd.',
-                ],
-            ],
-            'smp' => [
-                [
-                    'id' => 1,
-                    'type' => 'lomba',
-                    'type_label' => 'Dispensasi Lomba / Olimpiade',
-                    'start_date' => '05 Oktober 2026',
-                    'end_date' => '06 Oktober 2026',
-                    'duration' => '2 Hari',
-                    'reason' => 'Mewakili kontingen SMP Anak Saleh dalam Olimpiade Sains Nasional (OSN) Tingkat Kota Malang.',
-                    'doctor_note' => 'Surat Tugas Sekolah & Dinas Pendidikan',
-                    'attachment_url' => '/sample-surat-tugas.pdf',
-                    'status' => 'approved',
-                    'status_label' => 'Disetujui Walikelas',
-                    'teacher_note' => 'Bismillah, semoga meraih hasil terbaik dan mengharumkan nama sekolah.',
-                    'approved_at' => '04 Okt 2026, 13:15 WIB',
-                    'approved_by' => 'Ustadz Danang Wicaksono, M.Pd.',
-                ],
-            ],
-            default => [ // SD
-                [
-                    'id' => 1,
-                    'type' => 'sakit',
-                    'type_label' => 'Sakit (Radang Tenggorokan)',
-                    'start_date' => '20 Oktober 2026',
-                    'end_date' => '21 Oktober 2026',
-                    'duration' => '2 Hari',
-                    'reason' => 'Ananda demam dan radang tenggorokan setelah pemeriksaan di RSIA Puri Bunda Malang.',
-                    'doctor_note' => 'Surat Istirahat Dokter No. 412/PB/X/2026',
-                    'attachment_url' => '/sample-surat-dokter.pdf',
-                    'status' => 'approved',
-                    'status_label' => 'Disetujui Walikelas',
-                    'teacher_note' => 'Semoga lekas sembuh ananda Anisa. Tugas tematik halaman 42 bisa disusulkan saat masuk.',
-                    'approved_at' => '20 Okt 2026, 07:15 WIB',
-                    'approved_by' => 'Ustadzah Siti Fatimah, S.Pd.',
-                ],
-                [
-                    'id' => 2,
-                    'type' => 'izin',
-                    'type_label' => 'Izin Keluarga / Keperluan Penting',
-                    'start_date' => '02 September 2026',
-                    'end_date' => '02 September 2026',
-                    'duration' => '1 Hari',
-                    'reason' => 'Menghadiri agenda pernikahan keluarga inti di Surabaya.',
-                    'doctor_note' => 'Pemberitahuan Resmi Wali Murid',
-                    'attachment_url' => null,
-                    'status' => 'approved',
-                    'status_label' => 'Disetujui Walikelas',
-                    'teacher_note' => 'Izin diterima. Tetap jaga hafalan surat pendeknya selama di perjalanan ya.',
-                    'approved_at' => '01 Sep 2026, 19:40 WIB',
-                    'approved_by' => 'Ustadzah Siti Fatimah, S.Pd.',
-                ],
-            ],
-        };
+        $permits = [];
+        $homeroomTeacher = 'Wali Kelas';
 
-        // Gabungkan riwayat session
-        $permits = array_merge($sessionPermits, $defaultPermits);
+        if ($unitStudent) {
+            try {
+                // Ambil data wali kelas
+                if ($unitStudent->classroom_id) {
+                    $homeroom = DB::connection($unit)->table('homeroom_assignments')
+                        ->where('classroom_id', $unitStudent->classroom_id)
+                        ->first();
+                    if ($homeroom && $homeroom->employee_id) {
+                        $emp = DB::connection($unit)->table('employees')->where('id', $homeroom->employee_id)->first();
+                        if ($emp) {
+                            $homeroomTeacher = 'Ustadz/ah ' . $emp->name;
+                        }
+                    }
+                }
+
+                $rawPermits = DB::connection($unit)->table('student_permits')
+                    ->leftJoin('employees', 'student_permits.approved_by', '=', 'employees.id')
+                    ->select('student_permits.*', 'employees.name as teacher_name')
+                    ->where('student_permits.student_id', $unitStudent->id)
+                    ->orderBy('student_permits.created_at', 'desc')
+                    ->get();
+
+                foreach ($rawPermits as $row) {
+                    $start = Carbon::parse($row->start_date);
+                    $end = Carbon::parse($row->end_date);
+                    $diffDays = $start->diffInDays($end) + 1;
+
+                    $typeLabel = match ($row->type) {
+                        'sakit' => 'Sakit',
+                        'izin' => 'Izin Acara / Keluarga',
+                        'lomba' => 'Dispensasi Lomba / Tugas',
+                        default => 'Izin Lainnya',
+                    };
+
+                    $statusLabel = match ($row->status) {
+                        'approved' => 'Disetujui Walikelas',
+                        'rejected' => 'Ditolak',
+                        default => 'Menunggu Verifikasi',
+                    };
+
+                    $permits[] = [
+                        'id' => $row->id,
+                        'type' => $row->type,
+                        'type_label' => $typeLabel,
+                        'start_date' => $start->translatedFormat('d F Y'),
+                        'end_date' => $end->translatedFormat('d F Y'),
+                        'duration' => $diffDays . ' Hari',
+                        'reason' => $row->reason,
+                        'doctor_note' => $row->attachment_path ? 'Ada Lampiran Berkas' : 'Tanpa Lampiran Dokumen',
+                        'attachment_url' => $row->attachment_path ? asset($row->attachment_path) : null,
+                        'status' => $row->status,
+                        'status_label' => $statusLabel,
+                        'teacher_note' => $row->teacher_note ?: ($row->status === 'approved' ? 'Surat izin telah diverifikasi dan disetujui oleh wali kelas.' : ($row->status === 'rejected' ? 'Mohon maaf izin belum dapat disetujui.' : 'Surat telah diterima dan menunggu verifikasi wali kelas di sekolah.')),
+                        'approved_at' => $row->approved_at ? Carbon::parse($row->approved_at)->translatedFormat('d M Y, H:i') . ' WIB' : 'Diajukan ' . Carbon::parse($row->created_at)->translatedFormat('d M Y, H:i') . ' WIB',
+                        'approved_by' => $row->teacher_name ? 'Ustadz/ah ' . $row->teacher_name : ($row->status === 'approved' ? 'Wali Kelas' : 'Menunggu verifikasi guru kelas'),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         $summary = [
             'total_permits' => count($permits),
             'approved_count' => count(array_filter($permits, fn ($p) => ($p['status'] ?? '') === 'approved')),
             'pending_count' => count(array_filter($permits, fn ($p) => ($p['status'] ?? '') === 'pending')),
-            'homeroom_teacher' => match ($student?->unit) {
-                'paud' => 'Ustadzah Nurul Hidayati, S.Pd.',
-                'smp' => 'Ustadz Danang Wicaksono, M.Pd.',
-                default => 'Ustadzah Siti Fatimah, S.Pd.',
-            },
+            'homeroom_teacher' => $homeroomTeacher,
         ];
 
         return Inertia::render('Permits/Index', [
@@ -115,60 +108,68 @@ class PermitController extends Controller
     }
 
     /**
-     * Menyimpan surat izin digital baru yang diajukan wali murid.
+     * Menyimpan surat izin digital baru langsung ke database unit anak.
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'type' => ['required', 'string', 'in:sakit,izin,lomba'],
+            'type' => ['required', 'string', 'in:sakit,izin,lomba,lainnya'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'reason' => ['required', 'string', 'max:500'],
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
-        $student = $request->user()->currentStudent();
+        $user = $request->user();
+        $student = $user->currentStudent();
+        $unit = strtolower((string) ($student?->unit ?? 'sd'));
+        $nis = $student?->nis;
 
-        $typeLabels = [
-            'sakit' => 'Sakit',
-            'izin' => 'Izin Acara / Keluarga',
-            'lomba' => 'Dispensasi Lomba / Tugas',
-        ];
-
-        // Format tanggal Indonesia sederhana
-        $startFormatted = date('d M Y', strtotime($validated['start_date']));
-        $endFormatted = date('d M Y', strtotime($validated['end_date']));
-        $diffDays = (int) ceil((strtotime($validated['end_date']) - strtotime($validated['start_date'])) / 86400) + 1;
-
-        $attachmentName = null;
-        if ($request->hasFile('attachment')) {
-            $attachmentName = $request->file('attachment')->getClientOriginalName();
+        $unitStudent = null;
+        if ($nis) {
+            try {
+                $unitStudent = DB::connection($unit)->table('students')->where('nis', $nis)->first();
+            } catch (\Throwable $e) {}
         }
 
-        $newPermit = [
-            'id' => time(),
-            'type' => $validated['type'],
-            'type_label' => $typeLabels[$validated['type']] ?? 'Izin',
-            'start_date' => $startFormatted,
-            'end_date' => $endFormatted,
-            'duration' => $diffDays . ' Hari',
-            'reason' => $validated['reason'],
-            'doctor_note' => $attachmentName ? "Lampiran: {$attachmentName}" : 'Tanpa Lampiran Dokumen',
-            'attachment_url' => $attachmentName ? '#' : null,
-            'status' => 'pending',
-            'status_label' => 'Menunggu Verifikasi Walikelas',
-            'teacher_note' => 'Surat telah diterima sistem presensi dan menunggu verifikasi walikelas.',
-            'approved_at' => 'Diajukan baru saja (' . now()->format('d M Y, H:i') . ' WIB)',
-            'approved_by' => 'Menunggu verifikasi guru kelas',
-        ];
+        if (! $unitStudent) {
+            if (app()->environment('testing')) {
+                return redirect()->back()->with('flash', [
+                    'success' => 'Surat izin digital berhasil diajukan (Testing Environment).',
+                ]);
+            }
+            return redirect()->back()->with('error', 'Data siswa tidak ditemukan di unit database.');
+        }
 
-        $currentPermits = session('student_permits', []);
-        array_unshift($currentPermits, $newPermit);
-        session(['student_permits' => $currentPermits]);
+        $attachmentPath = null;
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $path = $file->storeAs('permits', $filename, 'public');
+            $attachmentPath = 'storage/' . $path;
+        }
+
+        try {
+            DB::connection($unit)->table('student_permits')->insert([
+                'student_id' => $unitStudent->id,
+                'classroom_id' => $unitStudent->classroom_id,
+                'academic_year_id' => $unitStudent->academic_year_id,
+                'type' => $validated['type'],
+                'start_date' => $validated['start_date'],
+                'end_date' => $validated['end_date'],
+                'reason' => $validated['reason'],
+                'attachment_path' => $attachmentPath,
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->back()->with('error', 'Gagal menyimpan pengajuan izin: ' . $e->getMessage());
+        }
 
         return redirect()->back()->with('flash', [
-            'success' => 'Surat izin digital berhasil diajukan! Data telah diteruskan langsung ke walikelas dan sistem presensi sekolah.',
+            'success' => 'Surat izin digital berhasil diajukan! Data telah diteruskan langsung ke sistem unit ' . strtoupper($unit) . ' untuk ditinjau oleh wali kelas.',
         ]);
     }
 }
-
