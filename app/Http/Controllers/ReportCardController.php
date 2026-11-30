@@ -85,8 +85,12 @@ class ReportCardController extends Controller
             $unitStudent = null;
             try {
                 $unitStudent = DB::connection('paud')->table('students')
-                    ->where('nis', $nis)
-                    ->orWhere('nisn', $student?->nisn)
+                    ->where(function ($q) use ($nis, $student) {
+                        $q->where('nis', $nis);
+                        if (! empty($student?->nisn)) {
+                            $q->orWhere('nisn', $student->nisn);
+                        }
+                    })
                     ->first();
 
                 if (! $unitStudent && $student?->name) {
@@ -103,12 +107,29 @@ class ReportCardController extends Controller
             $cTpq = null;
 
             if ($unitStudent) {
+                // Deteksi rombel utama berdasarkan sub_unit & jenjang_id
                 if (! empty($unitStudent->classroom_id)) {
-                    $cReg = DB::connection('paud')->table('classrooms')->where('id', $unitStudent->classroom_id)->first();
+                    $c = DB::connection('paud')->table('classrooms')->where('id', $unitStudent->classroom_id)->first();
+                    if ($c) {
+                        if ($c->jenjang_id == 3 || strtoupper($c->sub_unit ?? '') === 'DAYCARE') {
+                            $cDay = $c;
+                        } elseif ($c->jenjang_id == 4 || strtoupper($c->sub_unit ?? '') === 'TPQ') {
+                            $cTpq = $c;
+                        } else {
+                            $cReg = $c;
+                        }
+                    }
                 }
+
+                // Deteksi rombel daycare tambahan jika ada
                 if (! empty($unitStudent->daycare_classroom_id)) {
-                    $cDay = DB::connection('paud')->table('classrooms')->where('id', $unitStudent->daycare_classroom_id)->first();
+                    $cDayCandidate = DB::connection('paud')->table('classrooms')->where('id', $unitStudent->daycare_classroom_id)->first();
+                    if ($cDayCandidate) {
+                        $cDay = $cDayCandidate;
+                    }
                 }
+
+                // Deteksi rombel TPQ jika ada
                 if (! empty($unitStudent->tpq_classroom_id) || (bool) $unitStudent->is_tpq) {
                     $cTpqId = $unitStudent->tpq_classroom_id ?: 23;
                     $cTpq = DB::connection('paud')->table('classrooms')->where('id', $cTpqId)->first();
@@ -126,74 +147,77 @@ class ReportCardController extends Controller
                 }
             };
 
-            $regClassName = $cReg?->name ?? ($student?->classroom ?? 'TK');
-            $regTeacherName = $getTeacherName($cReg?->homeroom_teacher_id, 'Wali Kelas ' . $regClassName);
             $isMid = in_array($selectedSemester, ['PTS-1', 'PTS-2']);
 
-            // --- RAPOR 1: Rapor Reguler (TK / KB) ---
-            $regNarrative = null;
-            try {
-                $regNarrative = DB::table('sans-rapor.paud_narratives')
-                    ->where('student_id', $unitStudentId)
-                    ->where('semester', $selectedSemester)
-                    ->first();
-            } catch (\Throwable $e) {}
+            // --- RAPOR 1: Rapor Reguler (Hanya untuk anak yang terdaftar di kelas TK / KB) ---
+            if ($cReg) {
+                $regClassName = $cReg->name;
+                $regTeacherName = $getTeacherName($cReg->homeroom_teacher_id, 'Wali Kelas ' . $regClassName);
 
-            // Cek apakah data rapor benar-benar sudah diisi/disahkan
-            $isRegAvailable = ! empty($regNarrative) && (
-                ! empty($regNarrative->element_religion) ||
-                ! empty($regNarrative->element_identity) ||
-                ! empty($regNarrative->teacher_reflection) ||
-                $regNarrative->status === 'approved'
-            );
-
-            $regReviewer = null;
-            if ($regNarrative && ! empty($regNarrative->reviewed_by)) {
+                $regNarrative = null;
                 try {
-                    $uRapor = DB::table('sans-rapor.users')->find($regNarrative->reviewed_by);
-                    $regReviewer = $uRapor?->name;
+                    $regNarrative = DB::table('sans-rapor.paud_narratives')
+                        ->where('student_id', $unitStudentId)
+                        ->where('semester', $selectedSemester)
+                        ->first();
                 } catch (\Throwable $e) {}
+
+                // Cek apakah data rapor benar-benar sudah diisi/disahkan
+                $isRegAvailable = ! empty($regNarrative) && (
+                    ! empty($regNarrative->element_religion) ||
+                    ! empty($regNarrative->element_identity) ||
+                    ! empty($regNarrative->teacher_reflection) ||
+                    $regNarrative->status === 'approved'
+                );
+
+                $regReviewer = null;
+                if ($regNarrative && ! empty($regNarrative->reviewed_by)) {
+                    try {
+                        $uRapor = DB::table('sans-rapor.users')->find($regNarrative->reviewed_by);
+                        $regReviewer = $uRapor?->name;
+                    } catch (\Throwable $e) {}
+                }
+                $regPenanggungJawab = $regReviewer ?: $regTeacherName;
+
+                $regKey = 'reguler';
+                $isConfirmed = isset($confirmations[$regKey]);
+                $reports[] = [
+                    'key' => $regKey,
+                    'title' => $isMid ? "Laporan Perkembangan Tengah Semester ({$regClassName})" : "Rapor Capaian Belajar ({$regClassName})",
+                    'type_label' => 'Rapor Reguler',
+                    'category' => 'Kurikulum Merdeka PAUD',
+                    'classroom' => $regClassName,
+                    'penanggung_jawab' => $regPenanggungJawab,
+                    'description' => $isRegAvailable
+                        ? ($isMid
+                            ? 'Laporan hasil observasi capaian tengah semester (Nilai Agama & Budi Pekerti, Jati Diri, serta Dasar-dasar Literasi dan STEAM).'
+                            : 'Dokumen resmi capaian hasil belajar akhir semester Kurikulum Merdeka PAUD dan Projek Penguatan Profil Pelajar Pancasila (P5).')
+                        : 'Dokumen laporan capaian belajar ananda untuk periode ini belum diinput / belum diterbitkan oleh wali kelas.',
+                    'file_format' => 'Dokumen PDF Resmi',
+                    'is_available' => $isRegAvailable,
+                    'status' => $isRegAvailable ? 'ready' : 'not_available',
+                    'status_label' => $isRegAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
+                    'is_confirmed' => $isConfirmed,
+                    'confirmed_at' => $isConfirmed ? $confirmations[$regKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                    'download_url' => route('reports.download', [
+                        'academic_year' => $selectedAcademicYear,
+                        'semester' => $selectedSemester,
+                        'report_key' => $regKey,
+                        'classroom_id' => $cReg->id,
+                    ]),
+                ];
             }
-            $regPenanggungJawab = $regReviewer ?: $regTeacherName;
 
-            $regKey = 'reguler';
-            $isConfirmed = isset($confirmations[$regKey]);
-            $reports[] = [
-                'key' => $regKey,
-                'title' => $isMid ? "Laporan Perkembangan Tengah Semester ({$regClassName})" : "Rapor Capaian Belajar ({$regClassName})",
-                'type_label' => 'Rapor Reguler',
-                'category' => 'Kurikulum Merdeka PAUD',
-                'classroom' => $regClassName,
-                'penanggung_jawab' => $regPenanggungJawab,
-                'description' => $isRegAvailable
-                    ? ($isMid
-                        ? 'Laporan hasil observasi capaian tengah semester (Nilai Agama & Budi Pekerti, Jati Diri, serta Dasar-dasar Literasi dan STEAM).'
-                        : 'Dokumen resmi capaian hasil belajar akhir semester Kurikulum Merdeka PAUD dan Projek Penguatan Profil Pelajar Pancasila (P5).')
-                    : 'Dokumen laporan capaian belajar ananda untuk periode ini belum diinput / belum diterbitkan oleh wali kelas.',
-                'file_format' => 'Dokumen PDF Resmi',
-                'is_available' => $isRegAvailable,
-                'status' => $isRegAvailable ? 'ready' : 'not_available',
-                'status_label' => $isRegAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
-                'is_confirmed' => $isConfirmed,
-                'confirmed_at' => $isConfirmed ? $confirmations[$regKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
-                'download_url' => route('reports.download', [
-                    'academic_year' => $selectedAcademicYear,
-                    'semester' => $selectedSemester,
-                    'report_key' => $regKey,
-                    'classroom_id' => $cReg?->id ?? 1,
-                ]),
-            ];
-
-            // --- RAPOR 2: Rapor Daycare / TPA (Jika terdaftar) ---
-            if ($cDay || ! empty($unitStudent?->daycare_classroom_id)) {
-                $dayClassName = $cDay?->name ?? 'TPA Daycare';
-                $dayTeacherName = $getTeacherName($cDay?->homeroom_teacher_id, 'Pendidik Pengasuh ' . $dayClassName);
+            // --- RAPOR 2: Rapor Daycare / TPA (Jika terdaftar di Daycare) ---
+            if ($cDay) {
+                $dayClassName = $cDay->name;
+                $dayTeacherName = $getTeacherName($cDay->homeroom_teacher_id, 'Pendidik Pengasuh ' . $dayClassName);
 
                 $dayNarrative = null;
                 try {
                     $dayNarrative = DB::table('sans-rapor.paud_narratives')
                         ->where('student_id', $unitStudentId)
-                        ->where('classroom_id', $cDay?->id)
+                        ->where('classroom_id', $cDay->id)
                         ->where('semester', $selectedSemester)
                         ->first();
                 } catch (\Throwable $e) {}
@@ -226,20 +250,20 @@ class ReportCardController extends Controller
                         'academic_year' => $selectedAcademicYear,
                         'semester' => $selectedSemester,
                         'report_key' => $dayKey,
-                        'classroom_id' => $cDay?->id ?? 20,
+                        'classroom_id' => $cDay->id,
                     ]),
                 ];
             }
 
-            // --- RAPOR 3: Rapor TPQ (Jika terdaftar) ---
-            if ($cTpq || ! empty($unitStudent?->tpq_classroom_id) || (bool) $unitStudent?->is_tpq) {
-                $tpqTeacherName = $getTeacherName($cTpq?->homeroom_teacher_id, 'Ustadz / Ustadzah Pembimbing TPQ');
+            // --- RAPOR 3: Rapor TPQ (Jika terdaftar di TPQ) ---
+            if ($cTpq) {
+                $tpqTeacherName = $getTeacherName($cTpq->homeroom_teacher_id, 'Ustadz / Ustadzah Pembimbing TPQ');
 
                 $tpqNarrative = null;
                 try {
                     $tpqNarrative = DB::table('sans-rapor.paud_narratives')
                         ->where('student_id', $unitStudentId)
-                        ->where('classroom_id', $cTpq?->id)
+                        ->where('classroom_id', $cTpq->id)
                         ->where('semester', $selectedSemester)
                         ->first();
                 } catch (\Throwable $e) {}
@@ -271,61 +295,71 @@ class ReportCardController extends Controller
                         'academic_year' => $selectedAcademicYear,
                         'semester' => $selectedSemester,
                         'report_key' => $tpqKey,
-                        'classroom_id' => $cTpq?->id ?? 23,
+                        'classroom_id' => $cTpq->id,
                     ]),
                 ];
             }
 
-            // --- RAPOR 4: Rapor Ekstrakurikuler (HANYA PADA SEMESTER AKHIR: PAS-1 & PAT-2) ---
+            // --- RAPOR 4: Rapor Ekstrakurikuler (Hanya untuk anak TK/KB atau yang memiliki keikutsertaan ekskul di semester akhir) ---
             if (! $isMid) {
                 $extraRecord = null;
+                $isEnrolledInExtra = false;
+
                 try {
                     $extraRecord = DB::table('sans-rapor.paud_extracurricular_assessments')
                         ->where('student_id', $unitStudentId)
                         ->where('semester', $selectedSemester)
                         ->first();
+
+                    $extraMemberCount = DB::table('sans-rapor.paud_extracurricular_members')
+                        ->where('student_id', $unitStudentId)
+                        ->count();
+
+                    $isEnrolledInExtra = ! empty($extraRecord) || $extraMemberCount > 0;
                 } catch (\Throwable $e) {}
 
-                // Tersedia jika ada record dan nilainya sudah diisi atau pdf terlampir
-                $isEkstraAvailable = ! empty($extraRecord) && (
-                    ! empty($extraRecord->indicator_grades) ||
-                    ! empty($extraRecord->teacher_advice) ||
-                    ! empty($extraRecord->pdf_path)
-                );
+                // Rapor ekskul muncul jika murid adalah siswa TK/KB reguler ATAU terdaftar di kegiatan ekskul
+                if ($cReg || $isEnrolledInExtra) {
+                    $isEkstraAvailable = ! empty($extraRecord) && (
+                        ! empty($extraRecord->indicator_grades) ||
+                        ! empty($extraRecord->teacher_advice) ||
+                        ! empty($extraRecord->pdf_path)
+                    );
 
-                $coachName = $extraRecord?->coach_name;
-                if (! $coachName && $extraRecord?->activity_id) {
-                    try {
-                        $act = DB::table('sans-rapor.paud_extracurricular_activities')->find($extraRecord->activity_id);
-                        $coachName = $act?->coordinator_name;
-                    } catch (\Throwable $e) {}
+                    $coachName = $extraRecord?->coach_name;
+                    if (! $coachName && $extraRecord?->activity_id) {
+                        try {
+                            $act = DB::table('sans-rapor.paud_extracurricular_activities')->find($extraRecord->activity_id);
+                            $coachName = $act?->coordinator_name;
+                        } catch (\Throwable $e) {}
+                    }
+                    $coachName = $coachName ?: 'Koordinator & Pembina Ekstrakurikuler';
+
+                    $ekstraKey = 'ekstra';
+                    $isConfirmedEkstra = isset($confirmations[$ekstraKey]);
+                    $reports[] = [
+                        'key' => $ekstraKey,
+                        'title' => 'Rapor Ekstrakurikuler (Bakat & Minat)',
+                        'type_label' => 'Rapor Ekstrakurikuler',
+                        'category' => 'Pengembangan Minat & Bakat',
+                        'classroom' => 'Kegiatan Ekstrakurikuler',
+                        'penanggung_jawab' => $coachName,
+                        'description' => $isEkstraAvailable
+                            ? 'Rekapitulasi aktivitas bakat dan minat, rekap presensi kehadiran per sesi, evaluasi indikator capaian, dan catatan motivasi pembina.'
+                            : 'Penilaian kegiatan ekstrakurikuler minat & bakat ananda belum diinput oleh pembina / pelatih.',
+                        'file_format' => 'Dokumen PDF Resmi',
+                        'is_available' => $isEkstraAvailable,
+                        'status' => $isEkstraAvailable ? 'ready' : 'not_available',
+                        'status_label' => $isEkstraAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
+                        'is_confirmed' => $isConfirmedEkstra,
+                        'confirmed_at' => $isConfirmedEkstra ? $confirmations[$ekstraKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                        'download_url' => route('reports.download', [
+                            'academic_year' => $selectedAcademicYear,
+                            'semester' => $selectedSemester,
+                            'report_key' => $ekstraKey,
+                        ]),
+                    ];
                 }
-                $coachName = $coachName ?: 'Koordinator & Pembina Ekstrakurikuler';
-
-                $ekstraKey = 'ekstra';
-                $isConfirmedEkstra = isset($confirmations[$ekstraKey]);
-                $reports[] = [
-                    'key' => $ekstraKey,
-                    'title' => 'Rapor Ekstrakurikuler (Bakat & Minat)',
-                    'type_label' => 'Rapor Ekstrakurikuler',
-                    'category' => 'Pengembangan Minat & Bakat',
-                    'classroom' => 'Kegiatan Ekstrakurikuler',
-                    'penanggung_jawab' => $coachName,
-                    'description' => $isEkstraAvailable
-                        ? 'Rekapitulasi aktivitas bakat dan minat, rekap presensi kehadiran per sesi, evaluasi indikator capaian, dan catatan motivasi pembina.'
-                        : 'Penilaian kegiatan ekstrakurikuler minat & bakat ananda belum diinput oleh pembina / pelatih.',
-                    'file_format' => 'Dokumen PDF Resmi',
-                    'is_available' => $isEkstraAvailable,
-                    'status' => $isEkstraAvailable ? 'ready' : 'not_available',
-                    'status_label' => $isEkstraAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
-                    'is_confirmed' => $isConfirmedEkstra,
-                    'confirmed_at' => $isConfirmedEkstra ? $confirmations[$ekstraKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
-                    'download_url' => route('reports.download', [
-                        'academic_year' => $selectedAcademicYear,
-                        'semester' => $selectedSemester,
-                        'report_key' => $ekstraKey,
-                    ]),
-                ];
             }
 
         } else {
@@ -333,8 +367,12 @@ class ReportCardController extends Controller
             $unitStudent = null;
             try {
                 $unitStudent = DB::connection($unit)->table('students')
-                    ->where('nis', $nis)
-                    ->orWhere('nisn', $student?->nisn)
+                    ->where(function ($q) use ($nis, $student) {
+                        $q->where('nis', $nis);
+                        if (! empty($student?->nisn)) {
+                            $q->orWhere('nisn', $student->nisn);
+                        }
+                    })
                     ->first();
             } catch (\Throwable $e) {}
 

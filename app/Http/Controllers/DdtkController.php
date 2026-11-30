@@ -57,8 +57,12 @@ class DdtkController extends Controller
 
         try {
             $unitStudent = DB::connection('paud')->table('students')
-                ->where('nis', $student?->nis)
-                ->orWhere('nisn', $student?->nisn)
+                ->where(function ($q) use ($student) {
+                    $q->where('nis', $student?->nis);
+                    if (! empty($student?->nisn)) {
+                        $q->orWhere('nisn', $student->nisn);
+                    }
+                })
                 ->first();
 
             if (! $unitStudent && $student?->name) {
