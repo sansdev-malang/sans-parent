@@ -5,7 +5,6 @@ import {
     Home,
     CalendarCheck,
     QrCode,
-    Car,
     CreditCard,
     LayoutGrid,
     BookOpen,

@@ -7,7 +7,6 @@ import {
     BookOpen,
     Calendar,
     CalendarCheck,
-    Car,
     Check,
     Clock,
     CreditCard,
