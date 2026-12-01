@@ -404,6 +404,10 @@ class JournalController extends Controller
             return back()->with('error', 'Fitur feedback mingguan hanya tersedia untuk unit PAUD.');
         }
 
+        if ($student->isAlumni()) {
+            return back()->with('error', 'Siswa sudah berstatus Alumni/Lulus, catatan jurnal ditampilkan dalam mode arsip.');
+        }
+
         $validated = $request->validate([
             'feedback_id' => 'required|integer',
             'parent_feedback' => 'required|string|max:1500',

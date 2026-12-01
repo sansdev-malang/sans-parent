@@ -163,7 +163,7 @@ class FamilySampleSeeder extends Seeder
                         'smp' => '081234567893',
                     },
                     'contact_email' => "layanan-{$u}@sekolahanaksaleh.sch.id",
-                    'announcement_banner' => "Selamat datang di Portal Resmi Wali Murid {$u} Anak Saleh. Pantau perkembangan putra-putri Anda secara berkala.",
+                    'announcement_banner' => null,
                     'is_maintenance' => false,
                 ]
             );

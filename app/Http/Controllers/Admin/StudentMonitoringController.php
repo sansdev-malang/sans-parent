@@ -33,6 +33,7 @@ class StudentMonitoringController extends Controller
         $search = trim((string) $request->input('search', ''));
         $classroom = trim((string) $request->input('classroom', ''));
         $accountStatus = trim((string) $request->input('account_status', 'all'));
+        $studentStatus = trim((string) $request->input('student_status', 'all'));
         $perPage = (int) $request->input('per_page', 20);
         if (! in_array($perPage, [10, 20, 50, 100])) {
             $perPage = 20;
@@ -72,6 +73,11 @@ class StudentMonitoringController extends Controller
             $query->doesntHave('parents');
         }
 
+        // Filter Status Siswa (Aktif / Lulus / Mutasi)
+        if (in_array($studentStatus, ['active', 'graduated', 'moved'], true)) {
+            $query->where('status', $studentStatus);
+        }
+
         // Sorting
         $query->orderBy('unit', 'asc')
             ->orderBy('classroom', 'asc')
@@ -104,11 +110,16 @@ class StudentMonitoringController extends Controller
                 'gender' => $st->gender ?? 'L',
                 'classroom' => $st->classroom ?: '-',
                 'unit' => $st->unit,
+                'sub_unit' => $st->sub_unit,
                 'unit_label' => match ($st->unit) {
                     'paud' => 'PAUD Anak Saleh',
                     'smp' => 'SMP Anak Saleh',
                     default => 'SD Anak Saleh',
                 },
+                'status' => $st->status ?: 'active',
+                'status_label' => $st->status_label,
+                'graduation_year' => $st->graduation_year,
+                'continued_school' => $st->continued_school,
                 'birth_date' => $birthDateFormatted,
                 'birth_date_raw' => $birthDateRaw,
                 'parent_name' => $st->parent_name ?: ($parentUser?->name ?: '-'),
@@ -167,6 +178,7 @@ class StudentMonitoringController extends Controller
                 'unit' => $selectedUnit,
                 'classroom' => $classroom,
                 'account_status' => $accountStatus,
+                'student_status' => $studentStatus,
                 'per_page' => $perPage,
             ],
         ]);
@@ -373,10 +385,33 @@ class StudentMonitoringController extends Controller
             ]);
         }
 
-        // Pasangkan ke user admin sebagai active student preview
-        $user->students()->syncWithoutDetaching([$student->id => ['relationship' => 'wali', 'is_primary' => true]]);
-        $user->update(['active_student_id' => $student->id]);
+        // Bersihkan sisa penautan permanen pada akun admin (jika ada dari versi lama)
+        if ($user->active_student_id !== null) {
+            $user->update(['active_student_id' => null]);
+        }
+        $user->students()->detach();
 
-        return redirect()->route('reports')->with('success', "Sedang dalam Mode Pratinjau Portal untuk ananda {$student->name} ({$student->nis})");
+        // Simpan target impersonate di session agar tidak mencemari data akun admin
+        $request->session()->put('impersonating_student_id', $student->id);
+
+        return redirect()->route('dashboard')->with('success', "Mode Impersonate aktif: melihat Portal Wali Murid ananda {$student->name} ({$student->nis}).");
+    }
+
+    /**
+     * Keluar dari Mode Impersonate dan kembali ke halaman Data Siswa & Akun Wali.
+     */
+    public function stopImpersonate(Request $request): RedirectResponse
+    {
+        $request->session()->forget('impersonating_student_id');
+
+        $user = $request->user();
+        if ($user && $user->isAdmin()) {
+            if ($user->active_student_id !== null) {
+                $user->update(['active_student_id' => null]);
+            }
+            $user->students()->detach();
+        }
+
+        return redirect()->route('admin.students')->with('success', 'Keluar dari Mode Impersonate, kembali ke Panel Admin.');
     }
 }

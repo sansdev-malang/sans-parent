@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
-    CheckCircle2,
     Eye,
     EyeOff,
     Lock,
-    Mail,
     MessageCircle,
-    Phone,
-    ShieldCheck,
     Sparkles,
     UserCheck,
 } from '@lucide/vue';
@@ -21,15 +17,42 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 
 defineProps<{
     status?: string;
-    canResetPassword?: boolean;
 }>();
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
 const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
+const helpdeskContacts = computed<HelpdeskContactItem[]>(() => (page.props as any).helpdeskContacts || []);
+
+const loginHelpdeskContacts = computed(() => {
+    const selected = helpdeskContacts.value.filter((c) => c.show_on_login && c.is_active && c.whatsapp);
+    if (selected.length > 0) {
+        return selected.map((c) => ({
+            id: c.id,
+            label: `${c.name}: ${c.whatsapp}`,
+            href: buildWhatsappUrl(c.whatsapp, `Halo ${c.name}, saya butuh bantuan terkait akun Portal Wali Murid.`),
+        }));
+    }
+
+    if (settings.value.helpdesk_whatsapp) {
+        return [
+            {
+                id: 'primary',
+                label: `WhatsApp Helpdesk: ${settings.value.helpdesk_whatsapp}`,
+                href: buildWhatsappUrl(
+                    settings.value.helpdesk_whatsapp,
+                    'Halo Admin Sekolah Anak Saleh, saya butuh bantuan terkait akun Portal Wali Murid.',
+                ),
+            },
+        ];
+    }
+
+    return [];
+});
 
 const gradientMap: Record<string, { classes: string; glow1: string; glow2: string }> = {
     emerald: {
@@ -93,7 +116,6 @@ interface DemoAccount {
     badge: string;
     badgeClass: string;
     login: string;
-    phone: string;
     studentInfo: string;
     password?: string;
 }
@@ -104,7 +126,6 @@ const demoAccounts: DemoAccount[] = [
         badge: 'Multi-Anak (3 Unit)',
         badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
         login: '1966',
-        phone: 'NIS: 1966',
         studentInfo: '3 Anak: SD (1966), SMP (26875009), PAUD (26873005)',
         password: '04122017',
     },
@@ -113,7 +134,6 @@ const demoAccounts: DemoAccount[] = [
         badge: 'PAUD',
         badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
         login: '20230109',
-        phone: 'NIS: 20230109',
         studentInfo: 'Ananda: Zidna Ilma (TK B2 Lebah Ceria)',
         password: '03112019',
     },
@@ -122,7 +142,6 @@ const demoAccounts: DemoAccount[] = [
         badge: 'SD',
         badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
         login: '20210401',
-        phone: 'NIS: 20210401',
         studentInfo: 'Ananda: Anisa Nur Fadilah (4A Umar bin Khattab)',
         password: '12052015',
     },
@@ -131,13 +150,13 @@ const demoAccounts: DemoAccount[] = [
         badge: 'SMP',
         badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
         login: '20240715',
-        phone: 'NIS: 20240715',
         studentInfo: 'Ananda: M. Farhan Al-Ghifari (7 Bilal bin Rabah)',
         password: '20082012',
     },
 ];
 
 const selectedDemo = ref<string | null>(null);
+const showDemoAccounts = computed(() => settings.value.show_demo_accounts !== false);
 
 const fillDemoAccount = (acc: DemoAccount) => {
     selectedDemo.value = acc.login;
@@ -246,7 +265,44 @@ const fillDemoAccount = (acc: DemoAccount) => {
         </div>
 
         <!-- Sisi Kanan: Formulir Login Modern (Split Screen Desktop & Mobile) -->
-        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative bg-background min-h-screen lg:min-h-0">
+        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-background to-emerald-50/40 dark:from-background dark:via-background dark:to-emerald-950/15 min-h-screen lg:min-h-0">
+            <!-- Latar Belakang Emboss & Watermark SAANS / Logo Sekolah -->
+            <div class="pointer-events-none select-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+                <!-- Soft Ambient Radial Tint -->
+                <div class="absolute -top-28 -right-28 w-80 h-80 rounded-full bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] blur-3xl"></div>
+                <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-teal-500/[0.06] dark:bg-teal-500/[0.07] blur-3xl"></div>
+
+                <!-- Fine Dot Grid Texture -->
+                <div
+                    class="absolute inset-0 opacity-[0.35] dark:opacity-[0.14]"
+                    style="background-image: radial-gradient(circle, rgba(16, 185, 129, 0.14) 1px, transparent 1px); background-size: 24px 24px;"
+                ></div>
+
+                <!-- Large Watermark Logo (dari Branding / Sidebar) di Sudut Kanan Bawah -->
+                <div class="absolute -right-12 -bottom-12 sm:-right-10 sm:-bottom-10 w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center opacity-[0.055] dark:opacity-[0.065] -rotate-12">
+                    <img
+                        v-if="settings.app_favicon || settings.app_logo || settings.login_logo"
+                        :src="settings.app_favicon || settings.app_logo || settings.login_logo"
+                        alt=""
+                        class="w-full h-full object-contain grayscale contrast-125"
+                    />
+                    <div
+                        v-else
+                        class="w-60 h-60 rounded-[3rem] border-[6px] border-emerald-700/60 dark:border-emerald-300/60 flex items-center justify-center text-7xl font-black tracking-tighter text-emerald-800 dark:text-emerald-200"
+                    >
+                        {{ (settings.app_logo_text || settings.app_short_name || 'SA').substring(0, 2).toUpperCase() }}
+                    </div>
+                </div>
+
+                <!-- Diagonal Emboss Typography "SAANS" -->
+                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-6 -rotate-12 opacity-100">
+                    <span
+                        class="text-[5.5rem] sm:text-[6.5rem] font-black tracking-[0.22em] leading-none text-slate-900/[0.032] dark:text-white/[0.035] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)] dark:drop-shadow-none"
+                    >
+                        {{ settings.app_logo_text || settings.app_short_name || 'SAANS' }}
+                    </span>
+                </div>
+            </div>
             <!-- Header Minimalis Hero Modern (Khusus Tampilan Mobile / Layar Kecil) -->
             <div class="block lg:hidden relative overflow-hidden bg-slate-950 text-white rounded-b-3xl shadow-lg border-b border-white/10">
                 <!-- Dynamic Background: Video / Gambar / Gradient -->
@@ -334,12 +390,12 @@ const fillDemoAccount = (acc: DemoAccount) => {
             </div>
 
             <!-- Top Right Theme Toggle (Khusus Desktop / Layar Lebar) -->
-            <div class="hidden lg:flex items-center justify-end p-8 lg:p-12 pb-0 w-full">
+            <div class="relative z-10 hidden lg:flex items-center justify-end p-8 lg:p-12 pb-0 w-full">
                 <ThemeToggle />
             </div>
 
             <!-- Login Box Container: Desain Sleek, Modern & Elegan -->
-            <div class="w-full max-w-md mx-auto my-auto px-6 py-8 sm:py-10 space-y-7">
+            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-6 py-8 sm:py-10 space-y-7">
                 <!-- Session Status Flash Alert -->
                 <div
                     v-if="status"
@@ -358,13 +414,12 @@ const fillDemoAccount = (acc: DemoAccount) => {
                     </p>
                 </div>
 
-                <!-- Formulir Login Cerdas (NIS/NISN + Tanggal Lahir Siswa, atau Email/Password Admin) -->
+                <!-- Formulir Login -->
                 <form @submit.prevent="submit" class="space-y-4">
                     <!-- NIS / NISN / Email Input -->
                     <div class="space-y-1.5">
-                        <Label for="email" class="text-xs font-bold text-foreground flex items-center justify-between">
-                            <span>NIS / NISN Siswa (atau Email Admin)</span>
-                            <span class="text-[10px] font-normal text-muted-foreground">NIS / NISN / No. HP / Email</span>
+                        <Label for="email" class="text-xs font-semibold text-foreground">
+                            NIS / NISN atau Email
                         </Label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground/70">
@@ -376,30 +431,18 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 v-model="form.email"
                                 required
                                 autofocus
-                                placeholder="Masukkan NIS atau NISN ananda (contoh: 1966)"
+                                placeholder="Masukkan NIS / NISN atau email"
                                 class="h-12 pl-10 pr-4 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
                             />
                         </div>
-                        <p class="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                            <CheckCircle2 class="size-3 text-emerald-500 shrink-0" />
-                            <span>Wali murid cukup memasukkan NIS atau NISN ananda.</span>
-                        </p>
                         <InputError :message="form.errors.email" />
                     </div>
 
-                    <!-- Password Input with Show/Hide Toggle (Tanggal Lahir DDMMYYYY) -->
+                    <!-- Password Input with Show/Hide Toggle -->
                     <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <Label for="password" class="text-xs font-bold text-foreground">
-                                Kata Sandi (Tanggal Lahir Anak)
-                            </Label>
-                            <Link
-                                href="/forgot-password"
-                                class="text-xs font-semibold text-primary hover:underline transition-colors"
-                            >
-                                Lupa kata sandi?
-                            </Link>
-                        </div>
+                        <Label for="password" class="text-xs font-semibold text-foreground">
+                            Kata Sandi
+                        </Label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground/70">
                                 <Lock class="size-4" />
@@ -409,7 +452,7 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 :type="showPassword ? 'text' : 'password'"
                                 v-model="form.password"
                                 required
-                                placeholder="Format: DDMMYYYY (contoh: 04122017)"
+                                placeholder="Tanggal lahir anak (DDMMYYYY)"
                                 class="h-12 pl-10 pr-11 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
                             />
                             <button
@@ -423,10 +466,6 @@ const fillDemoAccount = (acc: DemoAccount) => {
                                 <Eye v-else class="size-4" />
                             </button>
                         </div>
-                        <p class="text-[11px] text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                            <Sparkles class="size-3 text-emerald-500 shrink-0" />
-                            <span>Password default: tanggal lahir anak 8 digit angka tanpa spasi.</span>
-                        </p>
                         <InputError :message="form.errors.password" />
                     </div>
 
@@ -452,8 +491,8 @@ const fillDemoAccount = (acc: DemoAccount) => {
                     </Button>
                 </form>
 
-                <!-- Shortcut Akun Riil Wali Murid (Multi-Anak & Masing-Masing Unit) -->
-                <div class="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2.5">
+                <!-- Shortcut Akun Riil Wali Murid (Dikontrol dari Switch Pengaturan Modul Portal) -->
+                <div v-if="showDemoAccounts" class="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2.5">
                     <div class="flex items-center justify-between text-xs">
                         <span class="font-bold text-foreground flex items-center gap-1.5">
                             <Sparkles class="size-3.5 text-primary" />
@@ -505,24 +544,28 @@ const fillDemoAccount = (acc: DemoAccount) => {
                 </div>
 
                 <!-- Bantuan Layanan & WhatsApp Helpdesk -->
-                <div class="pt-2 border-t border-border/60 text-center space-y-2">
+                <div v-if="loginHelpdeskContacts.length > 0" class="pt-4 border-t border-border/60 text-center space-y-2.5">
                     <p class="text-xs text-muted-foreground">
-                        Kendala akses akun atau perubahan nomor WhatsApp?
+                        Butuh bantuan akses akun?
                     </p>
-                    <a
-                        :href="'https://wa.me/' + (settings.helpdesk_whatsapp ? settings.helpdesk_whatsapp.replace(/[^0-9]/g, '') : '6281234567890') + '?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20akun%20Portal%20Wali%20Murid'"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors"
-                    >
-                        <MessageCircle class="size-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>WhatsApp Helpdesk: {{ settings.helpdesk_whatsapp || '081234567890' }}</span>
-                    </a>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <a
+                            v-for="contact in loginHelpdeskContacts"
+                            :key="contact.id"
+                            :href="contact.href || '#'"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors"
+                        >
+                            <MessageCircle class="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>{{ contact.label }}</span>
+                        </a>
+                    </div>
                 </div>
             </div>
 
             <!-- Footer Bawah Sisi Kanan -->
-            <div class="text-center text-[11px] text-muted-foreground p-6 pt-2">
+            <div class="relative z-10 text-center text-[11px] text-muted-foreground p-6 pt-2">
                 {{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}
             </div>
         </div>

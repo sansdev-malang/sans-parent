@@ -40,6 +40,16 @@ const handleOpenAi = () => {
 
 const currentPath = computed(() => page.url);
 const activeStudent = computed(() => (page.props.auth as any)?.activeStudent);
+const isAdmin = computed(() => Boolean((page.props.auth as any)?.isAdmin));
+const isImpersonating = computed(() => Boolean((page.props.auth as any)?.isImpersonating));
+const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
+const portalFeatures = computed<Record<string, boolean> | null>(() => (page.props.auth as any)?.portalFeatures || null);
+const showMobileNav = computed(() => !isAdmin.value || isImpersonating.value);
+const dailyOperationalKeys = new Set(['pickup', 'permits', 'canteen']);
+const isFeatureActive = (key: string) => {
+    if (isAlumni.value && dailyOperationalKeys.has(key)) return false;
+    return !portalFeatures.value ? true : portalFeatures.value[key] !== false;
+};
 
 const isTabActive = (path: string) => {
     if (path === '/dashboard') {
@@ -53,6 +63,7 @@ const allMenuItems = [
         title: 'Kantin Sehat & Saku',
         description: 'Saldo saku digital & pantauan alergi',
         href: '/canteen',
+        featureKey: 'canteen',
         icon: UtensilsCrossed,
         color: 'text-pink-600 bg-pink-500/15',
     },
@@ -60,6 +71,7 @@ const allMenuItems = [
         title: 'Surat Izin Digital',
         description: 'Pengajuan izin sakit & keperluan',
         href: '/permits',
+        featureKey: 'permits',
         icon: FileText,
         color: 'text-amber-600 bg-amber-500/15',
     },
@@ -67,21 +79,25 @@ const allMenuItems = [
         title: 'Jurnal Belajar Kelas',
         description: 'Aktivitas harian, pembiasaan & catatan guru',
         href: '/academics/journal',
+        featureKey: 'journal',
         icon: BookOpen,
         color: 'text-blue-600 bg-blue-500/15',
+        onlyFor: ['paud'],
     },
     {
         title: 'Evaluasi & Nilai CBT',
         description: 'Nilai STS, SAS & grafik rata-rata kelas',
         href: '/academics/cbt',
+        featureKey: 'cbt',
         icon: FileSpreadsheet,
         color: 'text-indigo-600 bg-indigo-500/15',
-        onlyFor: ['sd', 'smp'],
+        onlyForNonPaud: true,
     },
     {
         title: 'Tumbuh Kembang',
         description: 'Antropometri TB/BB & kurva WHO',
         href: '/growth/ddtk',
+        featureKey: 'ddtk',
         icon: HeartPulse,
         color: 'text-rose-600 bg-rose-500/15',
         onlyFor: ['paud'],
@@ -90,6 +106,7 @@ const allMenuItems = [
         title: 'Rapor Digital',
         description: 'Capaian Kurikulum Merdeka & unduh PDF',
         href: '/reports',
+        featureKey: 'reports',
         icon: GraduationCap,
         color: 'text-purple-600 bg-purple-500/15',
     },
@@ -97,6 +114,7 @@ const allMenuItems = [
         title: 'Buku Induk Siswa',
         description: 'Lembar pokok data murid resmi & unduh PDF',
         href: '/student/dossier',
+        featureKey: 'dossier',
         icon: FileText,
         color: 'text-emerald-600 bg-emerald-500/15',
     },
@@ -104,6 +122,7 @@ const allMenuItems = [
         title: 'Pengumuman',
         description: 'Surat edaran resmi & info kegiatan',
         href: '/announcements',
+        featureKey: 'announcements',
         icon: Bell,
         color: 'text-amber-600 bg-amber-500/15',
     },
@@ -117,9 +136,15 @@ const allMenuItems = [
 ];
 
 const extraMenuItems = computed(() => {
-    const unit = activeStudent.value?.unit;
-    return allMenuItems.filter((item) => {
-        if (item.onlyFor && !item.onlyFor.includes(unit || '')) {
+    const unit = (activeStudent.value?.unit || '').toLowerCase();
+    return allMenuItems.filter((item: any) => {
+        if (item.featureKey && !isFeatureActive(item.featureKey)) {
+            return false;
+        }
+        if (item.onlyFor && !item.onlyFor.includes(unit)) {
+            return false;
+        }
+        if (item.onlyForNonPaud && unit === 'paud') {
             return false;
         }
         return true;
@@ -132,6 +157,7 @@ const closeMenu = () => {
 </script>
 
 <template>
+    <template v-if="showMobileNav">
     <!-- Native App Bottom Navigation Bar -->
     <nav
         aria-label="Navigasi Bawah Layar Mobile"
@@ -153,6 +179,7 @@ const closeMenu = () => {
 
         <!-- 2. Presensi -->
         <Link
+            v-if="isFeatureActive('attendance')"
             href="/attendance"
             class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
             :class="[isTabActive('/attendance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
@@ -167,6 +194,7 @@ const closeMenu = () => {
 
         <!-- 3. Smart Pass (Vibrant Center Action Button) -->
         <Link
+            v-if="isFeatureActive('pickup')"
             href="/pickup"
             class="flex flex-col items-center justify-center flex-1 py-0.5 px-1 transition-all group -mt-5"
             @click="closeMenu"
@@ -186,6 +214,7 @@ const closeMenu = () => {
 
         <!-- 4. Rapor Digital -->
         <Link
+            v-if="isFeatureActive('reports')"
             href="/reports"
             class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
             :class="[isTabActive('/reports') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
@@ -304,4 +333,5 @@ const closeMenu = () => {
             </div>
         </div>
     </div>
+    </template>
 </template>

@@ -16,6 +16,7 @@ import {
     UserCheck,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 import type { Auth, Student } from '@/types';
 
 defineOptions({
@@ -100,6 +101,17 @@ const props = withDefaults(defineProps<Props>(), {
 
 const page = usePage<{ auth: Auth }>();
 const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+
+const unitAttendanceWaUrl = computed(() => {
+    const unit = (activeStudent.value?.unit || '').toLowerCase();
+    const contacts: HelpdeskContactItem[] = (page.props as any).helpdeskContacts || [];
+    const matched = contacts.find((c) => c.is_active && c.unit === unit) || contacts.find((c) => c.is_active && c.unit === 'all');
+    const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
+    return buildWhatsappUrl(
+        phone,
+        `Halo Ustadz/Ustadzah, saya wali murid dari ${activeStudent.value?.name || ''} ingin mengonfirmasi kehadiran/izin ananda.`,
+    );
+});
 
 // Tab aktif: 'daily' (Presensi Harian) atau 'recap' (Rekap Bulanan)
 const activeTab = ref<'daily' | 'recap'>(props.initialTab === 'recap' ? 'recap' : 'daily');
@@ -243,13 +255,14 @@ const getStatusDisplay = (status: string) => {
                     </Button>
                 </Link>
                 <a
-                    :href="`https://wa.me/6281234567890?text=Halo%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20mengonfirmasi%20kehadiran/izin%20ananda.`"
+                    v-if="unitAttendanceWaUrl"
+                    :href="unitAttendanceWaUrl"
                     target="_blank"
                     rel="noopener noreferrer"
                 >
                     <Button variant="outline" size="sm" class="rounded-lg h-9 text-xs font-semibold gap-1.5 border-border/80">
                         <MessageCircle class="h-4 w-4 text-emerald-500" />
-                        <span>WhatsApp Guru</span>
+                        <span>WhatsApp Sekolah</span>
                     </Button>
                 </a>
             </div>

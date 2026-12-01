@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronDown, UserPlus, Link2, AlertCircle, ShieldCheck } from '@lucide/vue';
-import type { Auth, Student } from '@/types';
+import { Check, ChevronDown, UserPlus, Link2, AlertCircle, ShieldCheck, GraduationCap } from '@lucide/vue';
+import type { Auth, Student, StudentEnrollment } from '@/types';
 
 const page = usePage<{ auth: Auth }>();
 
@@ -41,12 +41,20 @@ const getInitials = (name?: string) => {
         .toUpperCase();
 };
 
-const switchStudent = (student: Student) => {
+const switchStudent = (student: { id: number }) => {
     if (activeStudent.value?.id === student.id) return;
     router.post(`/switch-student/${student.id}`, {}, {
         preserveScroll: true,
     });
 };
+
+const isGroupSelected = (student: Student) => {
+    if (!activeStudent.value) return false;
+    if (activeStudent.value.id === student.id) return true;
+    return Boolean(student.enrollments?.some((e) => e.id === activeStudent.value?.id));
+};
+
+const activeEnrollments = computed<StudentEnrollment[]>(() => activeStudent.value?.enrollments || []);
 
 const submitLinkChild = () => {
     linkForm.post('/link-child', {
@@ -76,9 +84,15 @@ const submitLinkChild = () => {
                             </AvatarFallback>
                         </Avatar>
 
-                        <div class="flex items-center text-left leading-none">
+                        <div class="flex items-center text-left leading-none gap-1.5">
                             <span class="text-xs sm:text-sm font-semibold max-w-[100px] sm:max-w-[130px] truncate">
                                 {{ activeStudent?.nickname || (activeStudent?.name ? activeStudent.name.split(' ')[0] : 'Pilih Anak') }}
+                            </span>
+                            <span
+                                v-if="activeStudent?.is_alumni"
+                                class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0"
+                            >
+                                Alumni
                             </span>
                         </div>
 
@@ -101,7 +115,7 @@ const submitLinkChild = () => {
                             :key="student.id"
                             @click="switchStudent(student)"
                             class="flex items-center justify-between p-2 rounded-xl cursor-pointer transition-colors"
-                            :class="[activeStudent?.id === student.id ? 'bg-muted font-medium' : 'hover:bg-muted/60']"
+                            :class="[isGroupSelected(student) ? 'bg-muted font-medium' : 'hover:bg-muted/60']"
                         >
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <Avatar class="h-8 w-8 rounded-full ring-1 ring-border text-xs shrink-0">
@@ -116,6 +130,12 @@ const submitLinkChild = () => {
                                         <span class="text-[10px] text-muted-foreground font-normal shrink-0">
                                             ({{ student.unit?.toUpperCase() }})
                                         </span>
+                                        <span
+                                            v-if="student.is_alumni"
+                                            class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0"
+                                        >
+                                            Alumni
+                                        </span>
                                     </div>
                                     <span class="text-[11px] text-muted-foreground truncate">
                                         {{ student.classroom }} &bull; NIS: {{ student.nis }}
@@ -123,9 +143,38 @@ const submitLinkChild = () => {
                                 </div>
                             </div>
 
-                            <Check v-if="activeStudent?.id === student.id" class="h-4 w-4 text-foreground shrink-0 ml-2" />
+                            <Check v-if="isGroupSelected(student)" class="h-4 w-4 text-foreground shrink-0 ml-2" />
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
+
+                    <!-- Switcher Jenjang untuk Anak yang Punya Riwayat Lintas Unit (KB/TK -> SD -> SMP) -->
+                    <template v-if="activeEnrollments.length > 1">
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel class="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
+                            <GraduationCap class="h-3.5 w-3.5 text-primary" />
+                            <span>Jenjang & Arsip Anak Ini</span>
+                        </DropdownMenuLabel>
+                        <DropdownMenuGroup class="space-y-1">
+                            <DropdownMenuItem
+                                v-for="enr in activeEnrollments"
+                                :key="enr.id"
+                                @click="switchStudent(enr)"
+                                class="flex items-center justify-between px-2.5 py-1.5 rounded-xl cursor-pointer text-xs"
+                                :class="[activeStudent?.id === enr.id ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-muted/60']"
+                            >
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="uppercase font-bold">{{ enr.unit }}</span>
+                                        <span class="truncate text-muted-foreground font-normal">{{ enr.classroom }}</span>
+                                    </div>
+                                    <span class="text-[10px] text-muted-foreground">
+                                        {{ enr.is_alumni ? `Arsip (${enr.status_label})` : 'Jenjang Aktif' }} &bull; TA {{ enr.academic_year }}
+                                    </span>
+                                </div>
+                                <Check v-if="activeStudent?.id === enr.id" class="h-3.5 w-3.5 text-primary shrink-0 ml-2" />
+                            </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                    </template>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

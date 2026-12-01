@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SchoolUnit;
+use App\Models\Student;
+use App\Models\SystemSetting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +33,7 @@ class StudentDossierController extends Controller
             ]);
         }
 
+        $student->syncFromUnitDatabase();
         $unit = strtolower((string) ($student->unit ?? 'sd'));
         $unitStudent = null;
         $classroom = null;
@@ -86,6 +91,10 @@ class StudentDossierController extends Controller
 
         if (! $student || empty($student->nis)) {
             return back()->with('error', 'Data siswa tidak valid.');
+        }
+
+        if ($student->isAlumni()) {
+            return back()->with('error', "Buku Induk dalam Mode Arsip (status: {$student->status_label}) dan tidak dapat diubah oleh wali murid.");
         }
 
         $unit = strtolower((string) ($student->unit ?? 'sd'));
@@ -158,27 +167,89 @@ class StudentDossierController extends Controller
         ]);
 
         try {
-            // Upload Foto jika ada
+            // Upload Foto jika ada (simpan ke storage portal + mirror ke storage unit terkait agar terbaca di kedua aplikasi)
             if ($request->hasFile('photo')) {
                 $file = $request->file('photo');
-                $filename = 'photo_' . $student->nis . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $path = $file->storeAs('student_photos', $filename, 'public');
+                $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $student->nis);
+                $filename = 'photo_' . $safeNis . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $path = $file->storeAs('students/photos', $filename, 'public');
                 $validated['student_photo_url'] = '/storage/' . $path;
+
+                Student::mirrorFileToUnitStorage($unit, $path, Storage::disk('public')->path($path));
             }
             unset($validated['photo']);
 
-            // Filter field null/empty string jika diperlukan
-            $updateData = array_filter($validated, fn($val) => $val !== null);
-            $updateData['updated_at'] = now();
+            // Petakan kolom agar kompatibel dengan schema unit (PAUD / SD / SMP)
+            $unitCols = Schema::connection($unit)->getColumnListing('students');
+            $unitColSet = array_flip($unitCols);
+
+            $rawUpdate = array_filter($validated, fn($val) => $val !== null);
+            $unitUpdate = [];
+
+            $aliases = [
+                'birth_certificate_no' => 'no_akta',
+                'child_number' => 'child_order',
+                'special_needs_type' => 'special_needs',
+                'village' => 'kelurahan',
+                'district' => 'kecamatan',
+            ];
+
+            $existingUnitStudent = null;
+            if ($unit === 'paud') {
+                $existingUnitStudent = DB::connection($unit)->table('students')->where('nis', $student->nis)->first();
+            }
+
+            $extraFamily = [];
+            $extraHealth = [];
+
+            foreach ($rawUpdate as $field => $value) {
+                if (isset($unitColSet[$field])) {
+                    $unitUpdate[$field] = $value;
+                    continue;
+                }
+
+                $altField = $aliases[$field] ?? null;
+                if ($altField && isset($unitColSet[$altField])) {
+                    $unitUpdate[$altField] = $value;
+                    continue;
+                }
+
+                if ($field === 'home_language' && isset($unitColSet['family_data'])) {
+                    $extraFamily['home_language'] = $value;
+                } elseif (in_array($field, ['frequent_disease', 'severe_disease_history'], true) && isset($unitColSet['health_habits'])) {
+                    $extraHealth[$field] = $value;
+                }
+            }
+
+            if (! empty($extraFamily) && isset($unitColSet['family_data'])) {
+                $baseFamily = is_string($existingUnitStudent?->family_data ?? null)
+                    ? (json_decode((string) $existingUnitStudent->family_data, true) ?: [])
+                    : [];
+                $unitUpdate['family_data'] = json_encode(array_merge($baseFamily, $extraFamily));
+            }
+
+            if (! empty($extraHealth) && isset($unitColSet['health_habits'])) {
+                $baseHealth = is_string($existingUnitStudent?->health_habits ?? null)
+                    ? (json_decode((string) $existingUnitStudent->health_habits, true) ?: [])
+                    : [];
+                $unitUpdate['health_habits'] = json_encode(array_merge($baseHealth, $extraHealth));
+            }
+
+            if (isset($unitColSet['photo_url']) && isset($rawUpdate['student_photo_url'])) {
+                $unitUpdate['photo_url'] = $rawUpdate['student_photo_url'];
+            }
+
+            $unitUpdate['updated_at'] = now();
 
             // 1. Simpan ke Database Unit Sekolah
             DB::connection($unit)->table('students')
                 ->where('nis', $student->nis)
-                ->update($updateData);
+                ->update($unitUpdate);
 
             // 2. Sinkronkan juga field terkait di tabel students lokal sans-parent
             $localSyncData = [];
             if (isset($validated['nickname'])) $localSyncData['nickname'] = $validated['nickname'];
+            if (isset($validated['nik'])) $localSyncData['nik'] = $validated['nik'];
             if (isset($validated['nisn'])) $localSyncData['nisn'] = $validated['nisn'];
             if (isset($validated['no_kk'])) $localSyncData['no_kk'] = $validated['no_kk'];
             if (isset($validated['gender'])) $localSyncData['gender'] = $validated['gender'];
@@ -192,6 +263,11 @@ class StudentDossierController extends Controller
                 $localSyncData['parent_phone'] = $validated['father_phone'] ?: ($validated['mother_phone'] ?? $student->parent_phone);
             }
 
+            $newNik = $localSyncData['nik'] ?? $student->nik;
+            $newNisn = $localSyncData['nisn'] ?? $student->nisn;
+            $newBirthDate = $localSyncData['birth_date'] ?? $student->birth_date?->format('Y-m-d');
+            $localSyncData['person_key'] = Student::buildPersonKey($newNik, $newNisn, (string) $student->name, $newBirthDate);
+
             if (!empty($localSyncData)) {
                 $student->update($localSyncData);
             }
@@ -204,46 +280,80 @@ class StudentDossierController extends Controller
     }
 
     /**
-     * Menyusun data identitas sekolah dan alamat kop resmi.
+     * Menyusun data identitas sekolah dan alamat kop resmi dari SystemSetting, SchoolUnit, dan setting unit live.
      */
     protected function resolveSchoolInfo(string $unit, $student): array
     {
         $isPaud = ($unit === 'paud');
-        $isSmp = ($unit === 'smp');
+        $system = SystemSetting::getSettings();
+        $schoolUnit = SchoolUnit::where('slug', $unit)->first();
 
-        $schoolName = match ($unit) {
+        $unitSettings = [];
+        try {
+            if (Schema::connection($unit)->hasTable('settings')) {
+                $unitSettings = DB::connection($unit)->table('settings')
+                    ->whereIn('key', ['app_name', 'unit_name', 'app_logo', 'app_address', 'app_phone', 'app_email'])
+                    ->pluck('value', 'key')
+                    ->toArray();
+            }
+        } catch (\Throwable) {
+        }
+
+        $defaultSchoolName = match ($unit) {
             'paud' => 'KB-TK & Daycare Anak Saleh Malang',
             'smp' => 'SMP Anak Saleh Malang',
             default => 'SD Anak Saleh Malang',
         };
 
-        $address = $isPaud
-            ? 'Jl. Candi Panggung Indah No. 1-3, Mojolangu, Kec. Lowokwaru, Kota Malang, Jawa Timur 65142'
-            : 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143';
+        $schoolName = $schoolUnit?->name
+            ?: ($unitSettings['unit_name'] ?? null)
+            ?: $defaultSchoolName;
 
-        $phone = $isPaud ? '(0341) 404848' : '(0341) 491410';
-        $website = 'www.sekolahanaksaleh.sch.id';
-        $email = match ($unit) {
-            'paud' => 'paud@sekolahanaksaleh.sch.id',
-            'smp' => 'smp@sekolahanaksaleh.sch.id',
-            default => 'sd@sekolahanaksaleh.sch.id',
-        };
+        $address = $schoolUnit?->address
+            ?: ($unitSettings['app_address'] ?? null)
+            ?: ($isPaud
+                ? 'Jl. Candi Panggung Indah No. 1-3, Mojolangu, Kec. Lowokwaru, Kota Malang, Jawa Timur 65142'
+                : 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143');
 
-        // Cek logo yayasan
-        $logoUrl = asset('branding/logo_yayasan.png');
-        if (! file_exists(public_path('branding/logo_yayasan.png'))) {
-            $logoUrl = asset('apple-touch-icon.png');
-        }
+        $phone = $schoolUnit?->phone
+            ?: ($unitSettings['app_phone'] ?? null)
+            ?: ($isPaud ? '(0341) 404848' : '(0341) 491410');
+
+        $email = $schoolUnit?->email
+            ?: ($unitSettings['app_email'] ?? null)
+            ?: match ($unit) {
+                'paud' => 'paud@sekolahanaksaleh.sch.id',
+                'smp' => 'smp@sekolahanaksaleh.sch.id',
+                default => 'sd@sekolahanaksaleh.sch.id',
+            };
+
+        $website = $system->foundation_website
+            ? preg_replace('#^https?://#', '', (string) $system->foundation_website)
+            : 'www.sekolahanaksaleh.sch.id';
+
+        $unitLogoUrl = Student::resolveMediaUrl(
+            $schoolUnit?->logo_url ?: ($unitSettings['app_logo'] ?? null),
+            $unit
+        );
+
+        $foundationLogoRaw = $system->foundation_logo ?: ($system->app_logo ?: null);
+        $foundationLogoUrl = $foundationLogoRaw
+            ? Student::resolveMediaUrl((string) $foundationLogoRaw, $unit)
+            : (file_exists(public_path('branding/logo_yayasan.png'))
+                ? asset('branding/logo_yayasan.png')
+                : asset('apple-touch-icon.png'));
 
         return [
-            'foundation' => 'Yayasan Pendidikan Anak Saleh Malang',
+            'foundation' => $system->foundation_name ?: 'Yayasan Pendidikan Anak Saleh Malang',
             'school_name' => $schoolName,
             'unit_code' => strtoupper($unit),
             'address' => $address,
             'phone' => $phone,
             'website' => $website,
             'email' => $email,
-            'logo_url' => $logoUrl,
+            'logo_url' => $unitLogoUrl ?: $foundationLogoUrl,
+            'foundation_logo_url' => $foundationLogoUrl,
+            'unit_logo_url' => $unitLogoUrl,
         ];
     }
 
@@ -252,18 +362,18 @@ class StudentDossierController extends Controller
      */
     protected function buildDossierData($st, $parentStudent, $classroom, $academicYear): array
     {
-        // Pas Foto Siswa
-        $photoUrl = null;
-        if (! empty($st?->student_photo_url)) {
-            $url = $st->student_photo_url;
-            if (filter_var($url, FILTER_VALIDATE_URL)) {
-                $photoUrl = $url;
-            } elseif (file_exists(public_path(ltrim($url, '/')))) {
-                $photoUrl = asset(ltrim($url, '/'));
-            } else {
-                $photoUrl = url(ltrim($url, '/'));
-            }
-        }
+        $unit = strtolower((string) ($parentStudent?->unit ?? 'sd'));
+
+        // Pas Foto Siswa (resolusi lintas storage portal & unit + eksternal SPMB)
+        $rawPhoto = $st?->student_photo_url ?? ($st?->photo_url ?? ($parentStudent?->photo_url ?? null));
+        $photoUrl = Student::resolveMediaUrl($rawPhoto ? (string) $rawPhoto : null, $unit);
+
+        $familyData = is_string($st?->family_data ?? null)
+            ? (json_decode((string) $st->family_data, true) ?: [])
+            : [];
+        $healthHabits = is_string($st?->health_habits ?? null)
+            ? (json_decode((string) $st->health_habits, true) ?: [])
+            : [];
 
         $birthDateFormatted = '-';
         if (! empty($st?->birth_date)) {
@@ -286,32 +396,36 @@ class StudentDossierController extends Controller
             } catch (\Throwable $e) {}
         }
 
-        $classroomFullName = $classroom?->full_name ?? ($classroom?->name ?? ($parentStudent?->classroom ?? '-'));
-        $academicYearName = $academicYear?->name ?? '2026/2027';
+        $classroomFullName = $classroom
+            ? Student::formatClassroomName($classroom, $unit)
+            : ($parentStudent?->classroom ?: '-');
+        $academicYearName = $academicYear?->name ?? ($parentStudent?->academic_year ?: '2026/2027');
 
         return [
             // Identitas Pokok
             'full_name' => $st?->full_name ?? $parentStudent?->name ?? '-',
             'nickname' => $st?->nickname ?? $parentStudent?->nickname ?? '-',
-            'gender' => $st?->gender ?? '-',
-            'gender_label' => ($st?->gender === 'L' || $st?->gender === 'LAKI-LAKI') ? 'Laki-laki (L)' : (($st?->gender === 'P' || $st?->gender === 'PEREMPUAN') ? 'Perempuan (P)' : '-'),
+            'gender' => $st?->gender ?? $parentStudent?->gender ?? '-',
+            'gender_label' => (in_array(strtoupper((string) ($st?->gender ?? $parentStudent?->gender ?? '')), ['L', 'LAKI-LAKI'], true))
+                ? 'Laki-laki (L)'
+                : ((in_array(strtoupper((string) ($st?->gender ?? $parentStudent?->gender ?? '')), ['P', 'PEREMPUAN'], true)) ? 'Perempuan (P)' : '-'),
             'nis' => $st?->nis ?? $parentStudent?->nis ?? '-',
-            'nisn' => $st?->nisn ?? '-',
-            'nik' => $st?->nik ?? '-',
-            'no_kk' => $st?->no_kk ?? '-',
-            'birth_certificate_no' => $st?->birth_certificate_no ?? '-',
-            'birth_place' => $st?->birth_place ?? '-',
-            'birth_date' => $st?->birth_date ?? null,
+            'nisn' => $st?->nisn ?? $parentStudent?->nisn ?? '-',
+            'nik' => $st?->nik ?? $parentStudent?->nik ?? '-',
+            'no_kk' => $st?->no_kk ?? $parentStudent?->no_kk ?? '-',
+            'birth_certificate_no' => $st?->birth_certificate_no ?? ($st?->no_akta ?? '-'),
+            'birth_place' => $st?->birth_place ?? $parentStudent?->birth_place ?? '-',
+            'birth_date' => $st?->birth_date ?? ($parentStudent?->birth_date?->format('Y-m-d')),
             'birth_date_formatted' => $birthDateFormatted,
             'religion' => $st?->religion ?? 'Islam',
             'citizenship' => $st?->citizenship ?? 'Indonesia (WNI)',
             'student_type' => $st?->student_type ?? 'REGULER',
-            'special_needs_type' => $st?->special_needs_type ?? 'Tidak Ada (Reguler)',
-            'special_needs_notes' => $st?->special_needs_notes ?? '-',
-            'child_number' => $st?->child_number ?? 1,
+            'special_needs_type' => $st?->special_needs_type ?? ($st?->special_needs ?? 'Tidak Ada (Reguler)'),
+            'special_needs_notes' => $st?->special_needs_notes ?? ($st?->special_needs_detail ?? '-'),
+            'child_number' => $st?->child_number ?? ($st?->child_order ?? 1),
             'siblings_count' => $st?->siblings_count ?? 1,
-            'home_language' => $st?->home_language ?? 'Bahasa Indonesia',
-            'ethnic_group' => $st?->ethnic_group ?? 'Jawa',
+            'home_language' => $st?->home_language ?? ($familyData['home_language'] ?? 'Bahasa Indonesia'),
+            'ethnic_group' => $st?->ethnic_group ?? ($familyData['ethnic_group'] ?? 'Jawa'),
             'photo_url' => $photoUrl,
 
             // Akademik & Rombel
@@ -329,16 +443,16 @@ class StudentDossierController extends Controller
             'height_num' => $st?->height ?? '',
             'skin_color' => $st?->skin_color ?? '-',
             'hair_type' => $st?->hair_type ?? '-',
-            'frequent_disease' => $st?->frequent_disease ?? 'Tidak ada riwayat penyakit berat',
-            'severe_disease_history' => $st?->severe_disease_history ?? '-',
+            'frequent_disease' => $st?->frequent_disease ?? ($healthHabits['frequent_disease'] ?? 'Tidak ada riwayat penyakit berat'),
+            'severe_disease_history' => $st?->severe_disease_history ?? ($healthHabits['severe_disease_history'] ?? '-'),
 
             // Domisili
             'address' => $st?->address ?? '-',
             'rt' => $st?->rt ?? '-',
             'rw' => $st?->rw ?? '-',
             'dusun' => $st?->dusun ?? '-',
-            'village' => $st?->village ?? '-',
-            'district' => $st?->district ?? '-',
+            'village' => $st?->village ?? ($st?->kelurahan ?? '-'),
+            'district' => $st?->district ?? ($st?->kecamatan ?? '-'),
             'city' => $st?->city ?? 'Malang',
             'province' => $st?->province ?? 'Jawa Timur',
             'postal_code' => $st?->postal_code ?? '-',

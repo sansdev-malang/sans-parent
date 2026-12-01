@@ -21,6 +21,7 @@ import {
     Calendar,
     Filter,
     Sparkles,
+    Layers,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 
@@ -33,7 +34,12 @@ interface StudentRow {
     gender: string;
     classroom: string;
     unit: string;
+    sub_unit?: string | null;
     unit_label: string;
+    status?: string;
+    status_label?: string;
+    graduation_year?: string | null;
+    continued_school?: string | null;
     birth_date: string;
     birth_date_raw: string;
     parent_name: string;
@@ -78,6 +84,7 @@ interface Props {
         unit?: string | null;
         classroom?: string | null;
         account_status?: string | null;
+        student_status?: string | null;
         per_page?: number | null;
     };
 }
@@ -97,11 +104,30 @@ const search = ref(props.filters.search || '');
 const currentUnit = ref(props.filters.unit || props.selectedUnit || 'all');
 const currentClassroom = ref(props.filters.classroom || 'all');
 const accountStatus = ref(props.filters.account_status || 'all');
+const studentStatus = ref(props.filters.student_status || 'all');
 const perPage = ref(props.filters.per_page || 20);
 
 const isTableLoading = ref(false);
 const processingId = ref<number | null>(null);
 const isBulkProcessing = ref(false);
+const isSyncModalOpen = ref(false);
+const isSyncing = ref(false);
+
+const startUnitSync = () => {
+    isSyncing.value = true;
+    router.post(
+        '/admin/users/sync-parents',
+        {},
+        {
+            onSuccess: () => {
+                isSyncModalOpen.value = false;
+            },
+            onFinish: () => {
+                isSyncing.value = false;
+            },
+        },
+    );
+};
 
 // Daftar pilihan rombel bertingkat sesuai unit yang dipilih
 const availableClassrooms = computed(() => {
@@ -155,6 +181,7 @@ const applyFilters = () => {
             classroom: currentClassroom.value !== 'all' ? currentClassroom.value : undefined,
             search: search.value ? search.value : undefined,
             account_status: accountStatus.value !== 'all' ? accountStatus.value : undefined,
+            student_status: studentStatus.value !== 'all' ? studentStatus.value : undefined,
             per_page: perPage.value,
         },
         { preserveState: true, preserveScroll: true },
@@ -270,7 +297,7 @@ const previewAsStudent = (st: StudentRow) => {
                     </h1>
                 </div>
                 <p class="text-xs sm:text-sm text-muted-foreground">
-                    Pantau siswa yang belum punya akun, buat akun wali instan (login NIS & tanggal lahir), dan pratinjau portal.
+                    Sinkronisasi data siswa lintas unit, buat & reset akun wali murid (login NIS & tanggal lahir), serta Impersonate Portal.
                 </p>
             </div>
 
@@ -292,6 +319,17 @@ const previewAsStudent = (st: StudentRow) => {
                 </div>
 
                 <Button
+                    v-if="isSuperAdmin"
+                    type="button"
+                    variant="outline"
+                    @click="isSyncModalOpen = true"
+                    class="h-9 px-3.5 rounded-xl border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                    <RefreshCw class="size-3.5" :class="{ 'animate-spin': isSyncing }" />
+                    <span>Sinkronkan Data Unit</span>
+                </Button>
+
+                <Button
                     type="button"
                     @click="createBulkAccounts"
                     :disabled="isBulkProcessing || stats.without_account === 0"
@@ -306,7 +344,7 @@ const previewAsStudent = (st: StudentRow) => {
         <!-- Filter Bar Terintegrasi (1 Baris Modern Sesuai Permintaan) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 bg-card p-3 rounded-2xl border border-border/80 shadow-2xs items-center">
             <!-- 1. Live Search dengan Ikon X -->
-            <div class="lg:col-span-4 relative">
+            <div class="lg:col-span-3 relative">
                 <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                     type="text"
@@ -353,26 +391,40 @@ const previewAsStudent = (st: StudentRow) => {
                 </select>
             </div>
 
-            <!-- 4. Filter Status Akun Wali -->
+            <!-- 4. Filter Status Siswa (Aktif / Lulus / Mutasi) -->
+            <div class="lg:col-span-2">
+                <select
+                    v-model="studentStatus"
+                    @change="applyFilters"
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                >
+                    <option value="all">Semua Status Siswa</option>
+                    <option value="active">Siswa Aktif</option>
+                    <option value="graduated">Lulus / Alumni</option>
+                    <option value="moved">Mutasi / Pindah</option>
+                </select>
+            </div>
+
+            <!-- 5. Filter Status Akun Wali -->
             <div class="lg:col-span-2">
                 <select
                     v-model="accountStatus"
                     @change="applyFilters"
                     class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
                 >
-                    <option value="all">Semua Status Akun</option>
+                    <option value="all">Semua Akun</option>
                     <option value="registered">Sudah Punya Akun</option>
                     <option value="unregistered">Belum Punya Akun</option>
                 </select>
             </div>
 
-            <!-- 5. Jumlah Baris per Halaman -->
-            <div class="lg:col-span-2 flex items-center justify-end gap-2">
-                <span class="text-[11px] text-muted-foreground shrink-0 font-medium">Baris:</span>
+            <!-- 6. Jumlah Baris per Halaman -->
+            <div class="lg:col-span-1 flex items-center justify-end gap-1.5">
                 <select
                     v-model="perPage"
                     @change="applyFilters"
-                    class="w-full max-w-[80px] h-9 rounded-xl border border-border/80 bg-background px-2.5 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
+                    title="Baris per halaman"
+                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-2 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
                 >
                     <option :value="10">10</option>
                     <option :value="20">20</option>
@@ -439,7 +491,7 @@ const previewAsStudent = (st: StudentRow) => {
 
                             <!-- Identitas Siswa -->
                             <td class="p-3.5">
-                                <div class="font-bold text-foreground text-sm flex items-center gap-1.5">
+                                <div class="font-bold text-foreground text-sm flex flex-wrap items-center gap-1.5">
                                     <span>{{ st.name }}</span>
                                     <span
                                         :class="[
@@ -449,6 +501,21 @@ const previewAsStudent = (st: StudentRow) => {
                                     >
                                         {{ st.gender }}
                                     </span>
+                                    <span
+                                        v-if="st.status === 'graduated'"
+                                        class="text-[9px] px-1.5 py-0.2 rounded font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                    >
+                                        Lulus / Alumni
+                                    </span>
+                                    <span
+                                        v-else-if="st.status === 'moved'"
+                                        class="text-[9px] px-1.5 py-0.2 rounded font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                    >
+                                        Mutasi / Pindah
+                                    </span>
+                                </div>
+                                <div v-if="st.continued_school" class="text-[10px] text-amber-700 dark:text-amber-300 font-medium mt-0.5">
+                                    Lanjut ke: {{ st.continued_school }}
                                 </div>
                                 <div class="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
                                     <span>NIS: <strong class="text-foreground">{{ st.nis }}</strong></span>
@@ -495,7 +562,7 @@ const previewAsStudent = (st: StudentRow) => {
                                         {{ st.parent_user?.name }}
                                     </div>
                                     <div class="text-[9px] text-muted-foreground/80 font-mono truncate max-w-[170px]">
-                                        Login: {{ st.nis }} / {{ st.parent_user?.email }}
+                                        Login: {{ st.nis }}{{ st.parent_user?.email ? ' / ' + st.parent_user.email : (st.parent_user?.phone ? ' / ' + st.parent_user.phone : '') }}
                                     </div>
                                 </div>
                                 <div v-else>
@@ -538,17 +605,17 @@ const previewAsStudent = (st: StudentRow) => {
                                         <span>Reset Sandi</span>
                                     </Button>
 
-                                    <!-- Tombol Pratinjau Portal -->
+                                    <!-- Tombol Impersonate Portal -->
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant="secondary"
                                         @click="previewAsStudent(st)"
-                                        title="Pratinjau langsung isi portal orang tua"
+                                        title="Masuk ke Portal Wali Murid (Impersonate) sebagai siswa ini"
                                         class="h-8 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                                     >
                                         <Eye class="size-3" />
-                                        <span>Portal</span>
+                                        <span>Impersonate</span>
                                     </Button>
                                 </div>
                             </td>
@@ -593,6 +660,56 @@ const previewAsStudent = (st: StudentRow) => {
                             v-html="lnk.label"
                         />
                     </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Konfirmasi Sinkronisasi Data Unit -->
+        <div v-if="isSyncModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-card border border-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 flex items-center justify-center shrink-0">
+                        <Sparkles class="size-5" />
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-base font-bold text-foreground">Sinkronisasi Data Siswa & Wali Unit</h2>
+                        <p class="text-xs text-muted-foreground leading-relaxed">
+                            Tarik data siswa aktif terbaru dari database unit PAUD, SD, dan SMP sekaligus menautkan akun wali murid secara otomatis.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-muted/40 border border-border/70 space-y-2 text-xs text-muted-foreground">
+                    <div class="flex items-center gap-2 text-foreground font-semibold">
+                        <Layers class="size-3.5 text-primary" />
+                        <span>Proses Sinkronisasi:</span>
+                    </div>
+                    <ul class="list-disc pl-5 space-y-1 text-[11px]">
+                        <li>Memindai seluruh siswa aktif pada koneksi database unit PAUD, SD, dan SMP.</li>
+                        <li>Mengelompokkan keluarga berdasarkan <strong>Nomor Kartu Keluarga (KK)</strong> dan nomor WhatsApp orang tua.</li>
+                        <li>Menautkan saudara kandung lintas jenjang (Multi-Child) ke dalam satu akun wali murid.</li>
+                    </ul>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :disabled="isSyncing"
+                        @click="isSyncModalOpen = false"
+                        class="h-9 px-4 text-xs font-semibold rounded-xl cursor-pointer"
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        type="button"
+                        :disabled="isSyncing"
+                        @click="startUnitSync"
+                        class="h-9 px-4 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 cursor-pointer shadow-md"
+                    >
+                        <RefreshCw class="size-3.5" :class="{ 'animate-spin': isSyncing }" />
+                        <span>{{ isSyncing ? 'Sedang Menyinkronkan...' : 'Mulai Sinkronisasi' }}</span>
+                    </Button>
                 </div>
             </div>
         </div>

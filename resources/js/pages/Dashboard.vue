@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
+    AlertTriangle,
     ArrowDownToLine,
     ArrowUpRight,
     Bell,
@@ -15,6 +16,7 @@ import {
     FileText,
     GraduationCap,
     HeartPulse,
+    History,
     MessageCircle,
     Phone,
     Radio,
@@ -22,7 +24,7 @@ import {
 } from '@lucide/vue';
 import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue';
 import { dashboard } from '@/routes';
-import type { Auth } from '@/types';
+import type { Auth, StudentEnrollment } from '@/types';
 
 defineOptions({
     layout: {
@@ -50,9 +52,16 @@ type StudentProfile = {
     nisn: string | null;
     unit: string;
     unit_label: string;
+    sub_unit?: string | null;
     academic_year: string;
     photo_url: string | null;
     classrooms: ClassroomInfo[];
+    status?: string;
+    status_label?: string;
+    is_alumni?: boolean;
+    graduation_year?: string | null;
+    diploma_number?: string | null;
+    continued_school?: string | null;
     dossier_completeness: number;
     dossier_missing: number;
 };
@@ -161,6 +170,23 @@ type SchoolContact = {
     wa_url: string | null;
 };
 
+type AcademicTimelineItem = {
+    id: string;
+    enrollment_id: number;
+    unit: string;
+    unit_label: string;
+    sub_unit?: string | null;
+    academic_year: string;
+    grade_level?: string | null;
+    classroom_name: string;
+    homeroom_teacher_name?: string | null;
+    status: string;
+    status_label: string;
+    start_date?: string | null;
+    end_date?: string | null;
+    notes?: string | null;
+};
+
 type Props = {
     studentProfile: StudentProfile;
     todayPickup: TodayPickup | null;
@@ -174,6 +200,7 @@ type Props = {
     announcements: Announcement[];
     upcomingHolidays: Holiday[];
     homeroomContacts: HomeroomContact[];
+    academicTimeline?: AcademicTimelineItem[];
     schoolContact: SchoolContact;
 };
 
@@ -182,6 +209,23 @@ const props = defineProps<Props>();
 const page = usePage<{ auth: Auth }>();
 const user = computed(() => page.props.auth?.user);
 const isPaud = computed(() => props.studentProfile.unit === 'paud');
+const isAlumni = computed(() => Boolean(props.studentProfile.is_alumni || page.props.auth?.isAlumni));
+const activeStudent = computed(() => page.props.auth?.activeStudent);
+const activeEnrollments = computed<StudentEnrollment[]>(() => activeStudent.value?.enrollments || []);
+const portalFeatures = computed(() => page.props.auth?.portalFeatures || null);
+const portalMaintenance = computed(() => Boolean(page.props.auth?.portalMaintenance));
+
+const dailyOperationalKeys = new Set(['pickup', 'permits', 'canteen']);
+const isFeatureActive = (key: string) => {
+    if (isAlumni.value && dailyOperationalKeys.has(key)) return false;
+    if (!portalFeatures.value) return true;
+    return portalFeatures.value[key] !== false;
+};
+
+const switchEnrollment = (enrollmentId: number) => {
+    if (activeStudent.value?.id === enrollmentId) return;
+    router.post(`/switch-student/${enrollmentId}`);
+};
 
 // Selected PAUD journal tab (when student has multi-rombel like KB A1 + TPA 1)
 const selectedJournalIdx = ref(0);
@@ -208,135 +252,147 @@ const studentInitials = computed(() => {
         .join('');
 });
 
-// Contextual Quick Access Tiles per unit
+// Contextual Quick Access Tiles per unit & modul aktif
 const quickTiles = computed(() => {
-    if (isPaud.value) {
-        return [
-            {
-                title: 'Digital Pickup',
-                subtitle: 'Penjemputan siswa',
-                href: '/pickup',
-                icon: Car,
-                gradient: 'from-emerald-500 to-teal-600',
-                shadow: 'shadow-emerald-500/25',
-                border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
-                hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-            },
-            {
-                title: 'Jurnal Belajar',
-                subtitle: 'Aktivitas sentra',
-                href: '/academics/journal',
-                icon: BookOpen,
-                gradient: 'from-blue-500 to-indigo-600',
-                shadow: 'shadow-blue-500/25',
-                border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
-                hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
-            },
-            {
-                title: 'Tumbuh Kembang',
-                subtitle: 'Rekam DDTK anak',
-                href: '/growth/ddtk',
-                icon: HeartPulse,
-                gradient: 'from-rose-500 to-pink-600',
-                shadow: 'shadow-rose-500/25',
-                border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
-                hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
-            },
-            {
-                title: 'Surat Izin',
-                subtitle: 'Izin sakit online',
-                href: '/permits',
-                icon: FileCheck2,
-                gradient: 'from-amber-500 to-orange-500',
-                shadow: 'shadow-amber-500/25',
-                border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
-                hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
-            },
-            {
-                title: 'Rapor Digital',
-                subtitle: 'Laporan belajar',
-                href: '/reports',
-                icon: GraduationCap,
-                gradient: 'from-purple-500 to-violet-600',
-                shadow: 'shadow-purple-500/25',
-                border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
-                hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
-            },
-            {
-                title: 'Buku Induk',
-                subtitle: 'Profil & Dapodik',
-                href: '/student/dossier',
-                icon: FileText,
-                gradient: 'from-cyan-500 to-teal-500',
-                shadow: 'shadow-cyan-500/25',
-                border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
-                hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-            },
-        ];
-    }
+    const tiles = isPaud.value
+        ? [
+              {
+                  featureKey: 'pickup',
+                  title: 'Digital Pickup',
+                  subtitle: 'Penjemputan siswa',
+                  href: '/pickup',
+                  icon: Car,
+                  gradient: 'from-emerald-500 to-teal-600',
+                  shadow: 'shadow-emerald-500/25',
+                  border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
+                  hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+              },
+              {
+                  featureKey: 'journal',
+                  title: 'Jurnal Belajar',
+                  subtitle: 'Aktivitas sentra',
+                  href: '/academics/journal',
+                  icon: BookOpen,
+                  gradient: 'from-blue-500 to-indigo-600',
+                  shadow: 'shadow-blue-500/25',
+                  border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
+                  hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
+              },
+              {
+                  featureKey: 'ddtk',
+                  title: 'Tumbuh Kembang',
+                  subtitle: 'Rekam DDTK anak',
+                  href: '/growth/ddtk',
+                  icon: HeartPulse,
+                  gradient: 'from-rose-500 to-pink-600',
+                  shadow: 'shadow-rose-500/25',
+                  border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
+                  hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
+              },
+              {
+                  featureKey: 'permits',
+                  title: 'Surat Izin',
+                  subtitle: 'Izin sakit online',
+                  href: '/permits',
+                  icon: FileCheck2,
+                  gradient: 'from-amber-500 to-orange-500',
+                  shadow: 'shadow-amber-500/25',
+                  border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
+                  hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
+              },
+              {
+                  featureKey: 'reports',
+                  title: 'Rapor Digital',
+                  subtitle: 'Laporan belajar',
+                  href: '/reports',
+                  icon: GraduationCap,
+                  gradient: 'from-purple-500 to-violet-600',
+                  shadow: 'shadow-purple-500/25',
+                  border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
+                  hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
+              },
+              {
+                  featureKey: 'dossier',
+                  title: 'Buku Induk',
+                  subtitle: 'Profil & Dapodik',
+                  href: '/student/dossier',
+                  icon: FileText,
+                  gradient: 'from-cyan-500 to-teal-500',
+                  shadow: 'shadow-cyan-500/25',
+                  border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
+                  hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
+              },
+          ]
+        : [
+              {
+                  featureKey: 'pickup',
+                  title: 'Digital Pickup',
+                  subtitle: 'Penjemputan siswa',
+                  href: '/pickup',
+                  icon: Car,
+                  gradient: 'from-emerald-500 to-teal-600',
+                  shadow: 'shadow-emerald-500/25',
+                  border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
+                  hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+              },
+              {
+                  featureKey: 'attendance',
+                  title: 'Presensi',
+                  subtitle: 'Rekap kehadiran',
+                  href: '/attendance',
+                  icon: CalendarCheck,
+                  gradient: 'from-cyan-500 to-teal-500',
+                  shadow: 'shadow-cyan-500/25',
+                  border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
+                  hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
+              },
+              {
+                  featureKey: 'cbt',
+                  title: 'Nilai CBT',
+                  subtitle: 'Hasil asesmen',
+                  href: '/academics/cbt',
+                  icon: FileSpreadsheet,
+                  gradient: 'from-blue-500 to-indigo-600',
+                  shadow: 'shadow-blue-500/25',
+                  border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
+                  hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
+              },
+              {
+                  featureKey: 'permits',
+                  title: 'Surat Izin',
+                  subtitle: 'Izin sakit online',
+                  href: '/permits',
+                  icon: FileCheck2,
+                  gradient: 'from-amber-500 to-orange-500',
+                  shadow: 'shadow-amber-500/25',
+                  border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
+                  hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
+              },
+              {
+                  featureKey: 'reports',
+                  title: 'Rapor Digital',
+                  subtitle: 'Dokumen semester',
+                  href: '/reports',
+                  icon: GraduationCap,
+                  gradient: 'from-purple-500 to-violet-600',
+                  shadow: 'shadow-purple-500/25',
+                  border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
+                  hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
+              },
+              {
+                  featureKey: 'dossier',
+                  title: 'Buku Induk',
+                  subtitle: 'Profil & Dapodik',
+                  href: '/student/dossier',
+                  icon: FileText,
+                  gradient: 'from-rose-500 to-pink-600',
+                  shadow: 'shadow-rose-500/25',
+                  border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
+                  hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
+              },
+          ];
 
-    return [
-        {
-            title: 'Digital Pickup',
-            subtitle: 'Penjemputan siswa',
-            href: '/pickup',
-            icon: Car,
-            gradient: 'from-emerald-500 to-teal-600',
-            shadow: 'shadow-emerald-500/25',
-            border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
-            hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-        },
-        {
-            title: 'Presensi',
-            subtitle: 'Rekap kehadiran',
-            href: '/attendance',
-            icon: CalendarCheck,
-            gradient: 'from-cyan-500 to-teal-500',
-            shadow: 'shadow-cyan-500/25',
-            border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
-            hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-        },
-        {
-            title: 'Nilai CBT',
-            subtitle: 'Hasil asesmen',
-            href: '/academics/cbt',
-            icon: FileSpreadsheet,
-            gradient: 'from-blue-500 to-indigo-600',
-            shadow: 'shadow-blue-500/25',
-            border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
-            hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
-        },
-        {
-            title: 'Surat Izin',
-            subtitle: 'Izin sakit online',
-            href: '/permits',
-            icon: FileCheck2,
-            gradient: 'from-amber-500 to-orange-500',
-            shadow: 'shadow-amber-500/25',
-            border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
-            hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
-        },
-        {
-            title: 'Rapor Digital',
-            subtitle: 'Dokumen semester',
-            href: '/reports',
-            icon: GraduationCap,
-            gradient: 'from-purple-500 to-violet-600',
-            shadow: 'shadow-purple-500/25',
-            border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
-            hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
-        },
-        {
-            title: 'Buku Induk',
-            subtitle: 'Profil & Dapodik',
-            href: '/student/dossier',
-            icon: FileText,
-            gradient: 'from-rose-500 to-pink-600',
-            shadow: 'shadow-rose-500/25',
-            border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
-            hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
-        },
-    ];
+    return tiles.filter((tile) => isFeatureActive(tile.featureKey));
 });
 
 // Live polling for todayPickup every 10 seconds when user is on dashboard
@@ -346,8 +402,6 @@ onMounted(() => {
         if (document.visibilityState === 'visible') {
             router.reload({
                 only: ['todayPickup'],
-                preserveScroll: true,
-                preserveState: true,
             });
         }
     }, 10000);
@@ -364,6 +418,55 @@ onUnmounted(() => {
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- PWA Install Banner -->
         <PwaInstallPrompt />
+
+        <!-- Status Pemeliharaan Sistem Unit (jika diaktifkan di Pengaturan Portal) -->
+        <div
+            v-if="portalMaintenance"
+            class="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3.5 sm:px-4 flex items-start gap-3 shadow-xs"
+        >
+            <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+                <AlertTriangle class="w-4 h-4" />
+            </div>
+            <div class="text-xs space-y-0.5">
+                <p class="font-bold text-rose-800 dark:text-rose-200">
+                    Portal {{ studentProfile.unit_label }} Sedang Dalam Pemeliharaan
+                </p>
+                <p class="text-rose-700/90 dark:text-rose-300/90 leading-relaxed">
+                    Sebagian layanan atau data sedang dalam proses pembaruan sementara oleh admin sekolah.
+                </p>
+            </div>
+        </div>
+
+        <!-- Banner Mode Alumni / Arsip Pendidikan -->
+        <div
+            v-if="isAlumni"
+            class="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+        >
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <GraduationCap class="w-5 h-5" />
+                </div>
+                <div class="text-xs space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-800 dark:text-amber-200">
+                            Mode Arsip &bull; {{ studentProfile.status_label || 'Alumni / Lulus' }}
+                        </span>
+                        <span v-if="studentProfile.graduation_year" class="text-[11px] font-semibold text-foreground">
+                            Lulus TA {{ studentProfile.graduation_year }}
+                        </span>
+                    </div>
+                    <p class="text-muted-foreground leading-relaxed">
+                        <template v-if="studentProfile.continued_school">
+                            Sekolah lanjutan: <strong class="text-foreground">{{ studentProfile.continued_school }}</strong> &bull;
+                        </template>
+                        <template v-if="studentProfile.diploma_number">
+                            No. Ijazah/SKL: <strong class="text-foreground">{{ studentProfile.diploma_number }}</strong> &bull;
+                        </template>
+                        Layanan harian (Digital Pickup &amp; Surat Izin) dinonaktifkan. Arsip e-Rapor, Buku Induk, dan riwayat belajar tetap dapat diakses selamanya.
+                    </p>
+                </div>
+            </div>
+        </div>
 
         <!-- 1. Hero Card Profil Ananda Personal (Bersih & Nyaman di Layar HP maupun Desktop) -->
         <div class="rounded-3xl bg-linear-to-br from-emerald-700 via-teal-800 to-emerald-950 text-white p-4 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden">
@@ -409,17 +512,45 @@ onUnmounted(() => {
                             <span class="font-bold text-emerald-950 bg-emerald-300 px-1.5 py-0.5 rounded text-[10px] leading-none">
                                 {{ studentProfile.unit_label }}
                             </span>
+                            <span
+                                v-if="studentProfile.sub_unit"
+                                class="font-bold bg-white/15 text-white px-1.5 py-0.5 rounded text-[10px] leading-none"
+                            >
+                                {{ studentProfile.sub_unit }}
+                            </span>
+                            <span
+                                v-if="isAlumni"
+                                class="font-bold bg-amber-400 text-amber-950 px-1.5 py-0.5 rounded text-[10px] leading-none"
+                            >
+                                {{ studentProfile.status_label || 'Alumni' }}
+                            </span>
                             <span class="font-mono text-emerald-100/85">NIS {{ studentProfile.nis }}</span>
                         </div>
 
                         <p v-if="studentProfile.classrooms.length > 0" class="text-[11px] sm:text-xs text-emerald-50/90 font-medium truncate">
                             {{ studentProfile.classrooms.map((c) => (isPaud ? `${c.name} (${c.type_label})` : c.name)).join(' • ') }}
                         </p>
+
+                        <!-- Pemilih Jenjang / Riwayat Pendidikan jika anak punya > 1 unit (misal PAUD/TK -> SD -> SMP) -->
+                        <div v-if="activeEnrollments.length > 1" class="flex flex-wrap items-center gap-1.5 pt-1.5">
+                            <button
+                                v-for="enr in activeEnrollments"
+                                :key="enr.id"
+                                type="button"
+                                @click="switchEnrollment(enr.id)"
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer border"
+                                :class="activeStudent?.id === enr.id
+                                    ? 'bg-white text-emerald-950 border-white shadow-xs'
+                                    : 'bg-white/10 text-emerald-100 border-white/20 hover:bg-white/20'"
+                            >
+                                {{ enr.unit?.toUpperCase() }}{{ enr.sub_unit ? ` (${enr.sub_unit})` : '' }} &bull; {{ enr.is_alumni ? 'Arsip' : 'Aktif' }}
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Baris Bawah: Progress Buku Induk Ringkas (Hairline Strip, tidak sesak) -->
-                <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-3">
+                <div v-if="isFeatureActive('dossier')" class="pt-3 border-t border-white/15 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5 min-w-0 flex-1">
                         <FileText class="w-3.5 h-3.5 text-amber-300 shrink-0" />
                         <div class="flex items-center gap-2 min-w-0 flex-1 max-w-xs">
@@ -451,9 +582,13 @@ onUnmounted(() => {
         </div>
 
         <!-- 2. Live Strip: Status Digital Pickup & Surat Izin Aktif -->
-        <div class="grid grid-cols-1 gap-3" :class="activePermit ? 'lg:grid-cols-12' : ''">
+        <div
+            v-if="isFeatureActive('pickup') || (isFeatureActive('permits') && activePermit)"
+            class="grid grid-cols-1 gap-3"
+            :class="isFeatureActive('pickup') && isFeatureActive('permits') && activePermit ? 'lg:grid-cols-12' : ''"
+        >
             <!-- Digital Pickup Live Banner -->
-            <div :class="activePermit ? 'lg:col-span-7' : ''">
+            <div v-if="isFeatureActive('pickup')" :class="isFeatureActive('permits') && activePermit ? 'lg:col-span-7' : ''">
                 <!-- Jika sudah ada pickup hari ini -->
                 <Link
                     v-if="todayPickup"
@@ -536,9 +671,10 @@ onUnmounted(() => {
 
             <!-- Surat Izin Aktif (jika ada izin berjalan / pending) -->
             <Link
-                v-if="activePermit"
+                v-if="isFeatureActive('permits') && activePermit"
                 href="/permits"
-                class="lg:col-span-5 flex items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:border-amber-500/60 transition-all shadow-xs"
+                :class="isFeatureActive('pickup') ? 'lg:col-span-5' : ''"
+                class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:border-amber-500/60 transition-all shadow-xs"
             >
                 <div class="flex items-start gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -567,8 +703,8 @@ onUnmounted(() => {
             </Link>
         </div>
 
-        <!-- 3. Quick Access Hub (Kontekstual per Jenjang Unit) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+        <!-- 3. Quick Access Hub (Kontekstual per Jenjang Unit & Modul Aktif) -->
+        <div v-if="quickTiles.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
             <Link
                 v-for="tile in quickTiles"
                 :key="tile.href"
@@ -595,6 +731,7 @@ onUnmounted(() => {
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <!-- Kartu 1: Presensi Kehadiran Hari Ini & Rekap Bulan -->
             <Link
+                v-if="isFeatureActive('attendance')"
                 href="/attendance"
                 class="rounded-2xl border p-4 bg-card shadow-xs space-y-2.5 hover:border-emerald-500/40 transition-colors flex flex-col justify-between"
                 :class="{
@@ -641,7 +778,7 @@ onUnmounted(() => {
 
             <!-- Kartu 2 (Khusus PAUD): Tumbuh Kembang DDTK Ananda -->
             <Link
-                v-if="isPaud"
+                v-if="isPaud && isFeatureActive('ddtk')"
                 href="/growth/ddtk"
                 class="rounded-2xl border border-cyan-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-cyan-500/50 transition-colors flex flex-col justify-between"
             >
@@ -677,7 +814,7 @@ onUnmounted(() => {
 
             <!-- Kartu 2 (Khusus SD & SMP): Rekap Evaluasi CBT -->
             <Link
-                v-else
+                v-if="!isPaud && isFeatureActive('cbt')"
                 href="/academics/cbt"
                 class="rounded-2xl border border-indigo-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-indigo-500/50 transition-colors flex flex-col justify-between"
             >
@@ -714,6 +851,7 @@ onUnmounted(() => {
 
             <!-- Kartu 3: Dokumen e-Rapor Dinamis -->
             <Link
+                v-if="isFeatureActive('reports')"
                 href="/reports"
                 class="rounded-2xl border border-purple-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-purple-500/50 transition-colors flex flex-col justify-between"
             >
@@ -749,7 +887,7 @@ onUnmounted(() => {
             <!-- Kolom Kiri (lg:col-span-7): Jurnal (PAUD) / Nilai CBT (SD-SMP) + Agenda Libur -->
             <div class="lg:col-span-7 space-y-5">
                 <!-- KHUSUS PAUD: Jurnal Pembelajaran Multi-Rombel Riil -->
-                <div v-if="isPaud" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-4 shadow-xs">
+                <div v-if="isPaud && isFeatureActive('journal')" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-4 shadow-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -823,7 +961,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- KHUSUS SD & SMP: Hasil Asesmen Terbaru (CBT) -->
-                <div v-else class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
+                <div v-else-if="!isPaud && isFeatureActive('cbt')" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -874,7 +1012,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Agenda & Hari Libur Terdekat dari Database Unit -->
-                <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
+                <div v-if="!isAlumni" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
                     <div class="flex items-center gap-2.5 pb-3 border-b border-border/50">
                         <div class="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
                             <CalendarDays class="w-4 h-4" />
@@ -905,12 +1043,69 @@ onUnmounted(() => {
                         <p class="text-[11px] text-muted-foreground">Belum ada jadwal hari libur sekolah terdekat yang tercatat.</p>
                     </div>
                 </div>
+
+                <!-- Jejak Pendidikan & Riwayat Kelas (KB -> TK -> SD -> SMP) -->
+                <div v-if="academicTimeline && academicTimeline.length > 0" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-border/50">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                                <History class="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-bold text-foreground">Jejak Kelas &amp; Riwayat Pendidikan</h2>
+                                <p class="text-[11px] text-muted-foreground mt-0.5">Rekam perjalanan belajar ananda dari tahun ke tahun</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                            {{ academicTimeline.length }} Periode
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div
+                            v-for="item in academicTimeline"
+                            :key="item.id"
+                            class="p-3 rounded-xl border border-border/60 bg-muted/20 flex items-start justify-between gap-3"
+                        >
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-primary/10 text-primary">
+                                        {{ item.unit }}{{ item.sub_unit ? ` • ${item.sub_unit}` : '' }}
+                                    </span>
+                                    <span class="text-xs font-bold text-foreground">
+                                        {{ item.classroom_name }}
+                                    </span>
+                                    <span class="text-[10px] text-muted-foreground font-mono">
+                                        (TA {{ item.academic_year }})
+                                    </span>
+                                </div>
+                                <p v-if="item.homeroom_teacher_name" class="text-[11px] text-muted-foreground truncate">
+                                    Wali Kelas: {{ item.homeroom_teacher_name }}
+                                </p>
+                                <p v-if="item.notes" class="text-[10px] text-muted-foreground/90">
+                                    {{ item.notes }}
+                                </p>
+                            </div>
+                            <span
+                                class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                                :class="{
+                                    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300': item.status === 'aktif' || item.status === 'naik_kelas',
+                                    'bg-amber-500/15 text-amber-700 dark:text-amber-300': item.status === 'lulus',
+                                    'bg-rose-500/15 text-rose-700 dark:text-rose-300': ['mutasi', 'mutasi_keluar', 'keluar'].includes(item.status),
+                                    'bg-muted text-muted-foreground': !['aktif', 'naik_kelas', 'lulus', 'mutasi', 'mutasi_keluar', 'keluar'].includes(item.status),
+                                }"
+                            >
+                                {{ item.status_label }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Kolom Kanan (lg:col-span-5): Pengumuman Unit + Kontak Wali Kelas Riil -->
             <div class="lg:col-span-5 space-y-5">
                 <!-- Pengumuman Resmi Unit -->
-                <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
+                <div v-if="isFeatureActive('announcements')" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">

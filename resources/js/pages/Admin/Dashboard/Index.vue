@@ -469,8 +469,8 @@ const getRoleBadgeClass = (role: string) => {
                             class="p-2.5 rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/60 transition-colors flex items-center justify-between text-xs font-semibold text-foreground"
                         >
                             <div class="flex items-center gap-2">
-                                <Users class="size-4 text-purple-600" />
-                                <span>Kelola Pengguna & Hak Akses</span>
+                                <ShieldCheck class="size-4 text-purple-600" />
+                                <span>Admin & Hak Akses</span>
                             </div>
                             <ArrowRight class="size-3.5 text-muted-foreground" />
                         </Link>
@@ -488,24 +488,13 @@ const getRoleBadgeClass = (role: string) => {
 
                         <Link
                             href="/admin/students"
-                            class="p-2.5 rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/60 transition-colors flex items-center justify-between text-xs font-semibold text-foreground"
-                        >
-                            <div class="flex items-center gap-2">
-                                <School class="size-4 text-teal-600" />
-                                <span>Monitoring Siswa & Live Preview</span>
-                            </div>
-                            <ArrowRight class="size-3.5 text-muted-foreground" />
-                        </Link>
-
-                        <Link
-                            href="/dashboard"
                             class="p-2.5 rounded-xl border border-border/70 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-300"
                         >
                             <div class="flex items-center gap-2">
-                                <LayoutGrid class="size-4 text-emerald-600" />
-                                <span>Buka Pratinjau Portal Wali</span>
+                                <Users class="size-4 text-teal-600" />
+                                <span>Data Siswa, Akun Wali & Impersonate</span>
                             </div>
-                            <ExternalLink class="size-3.5" />
+                            <ArrowRight class="size-3.5" />
                         </Link>
                     </div>
                 </div>

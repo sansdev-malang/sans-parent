@@ -125,6 +125,20 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function currentStudent(): ?Student
     {
+        if ($this->isAdmin()) {
+            $impersonatedId = session('impersonating_student_id');
+            if (! $impersonatedId) {
+                return null;
+            }
+
+            $impersonated = Student::find($impersonatedId);
+            if ($impersonated && $this->canAccessUnit($impersonated->unit)) {
+                return $impersonated;
+            }
+
+            return null;
+        }
+
         if ($this->active_student_id && $this->relationLoaded('activeStudent') && $this->activeStudent) {
             return $this->activeStudent;
         }
@@ -136,6 +150,74 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             }
         }
 
-        return $this->students()->first();
+        return $this->students()
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->first();
+    }
+
+    /**
+     * Mengelompokkan siswa berdasarkan person_key agar anak yang sama lintas jenjang (KB/TK -> SD -> SMP)
+     * tampil sebagai 1 anak dengan daftar enrollments.
+     */
+    public function groupedStudentsForPortal(?Student $activeStudent = null): array
+    {
+        $all = $this->students()->get();
+
+        return static::groupEnrollmentsByPerson($all, $activeStudent);
+    }
+
+    /**
+     * Helper statis untuk menyatukan daftar enrollment menjadi daftar anak unik per person_key.
+     *
+     * @param  iterable<int, Student>  $enrollments
+     */
+    public static function groupEnrollmentsByPerson(iterable $enrollments, ?Student $activeStudent = null): array
+    {
+        $unitRankMap = ['smp' => 1, 'sd' => 2, 'paud' => 3];
+        $grouped = [];
+
+        foreach ($enrollments as $st) {
+            $key = $st->person_key ?: ('student_' . $st->id);
+            $grouped[$key][] = $st;
+        }
+
+        $result = [];
+        foreach ($grouped as $items) {
+            usort($items, function (Student $a, Student $b) use ($unitRankMap) {
+                $statusDiff = ($a->status === 'active' ? 0 : 1) <=> ($b->status === 'active' ? 0 : 1);
+                if ($statusDiff !== 0) {
+                    return $statusDiff;
+                }
+                $rankA = $unitRankMap[strtolower((string) $a->unit)] ?? 9;
+                $rankB = $unitRankMap[strtolower((string) $b->unit)] ?? 9;
+
+                return $rankA <=> $rankB ?: ($b->id <=> $a->id);
+            });
+
+            // Jika activeStudent berada di grup ini, jadikan representasi utama grup ini
+            $primary = collect($items)->first(fn (Student $s) => $activeStudent && $s->id === $activeStudent->id) ?? $items[0];
+
+            $serialized = $primary->toArray();
+            $serialized['has_active_enrollment'] = collect($items)->contains(fn (Student $s) => $s->status === 'active');
+            $serialized['is_alumni'] = ! $serialized['has_active_enrollment'];
+            $serialized['enrollments'] = collect($items)->map(fn (Student $e) => [
+                'id' => $e->id,
+                'unit' => $e->unit,
+                'unit_label' => $e->unit_label ?: strtoupper((string) $e->unit),
+                'sub_unit' => $e->sub_unit,
+                'nis' => $e->nis,
+                'classroom' => $e->classroom,
+                'academic_year' => $e->academic_year,
+                'status' => $e->status,
+                'status_label' => $e->status_label,
+                'is_alumni' => $e->is_alumni,
+                'graduation_year' => $e->graduation_year,
+                'continued_school' => $e->continued_school,
+            ])->values()->all();
+
+            $result[] = $serialized;
+        }
+
+        return $result;
     }
 }

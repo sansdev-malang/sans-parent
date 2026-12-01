@@ -47,11 +47,12 @@ class DashboardController extends Controller
 
             // Ambil pengaturan modul untuk unit ini
             $setting = PortalSetting::where('unit', $slug)->first();
-            $activeFeatures = 0;
-            if ($setting && is_array($setting->features)) {
-                $activeFeatures = count(array_filter($setting->features));
+            $defaultFeatures = PortalSetting::defaultFeatures($slug);
+            if ($setting) {
+                $resolved = $setting->resolvedFeatures();
+                $activeFeatures = count(array_filter($resolved));
             } else {
-                $activeFeatures = count(PortalSetting::defaultFeatures());
+                $activeFeatures = count(array_filter($defaultFeatures));
             }
 
             $unitsStats[$slug] = [
@@ -61,7 +62,7 @@ class DashboardController extends Controller
                 'headmaster' => $unit->headmaster ?: 'Kepala Sekolah',
                 'students_count' => $studentCount,
                 'active_features' => $activeFeatures,
-                'total_features' => count(PortalSetting::defaultFeatures()),
+                'total_features' => count($defaultFeatures),
                 'phone' => $unit->phone,
             ];
         }

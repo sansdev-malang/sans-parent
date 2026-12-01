@@ -19,6 +19,9 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $student = $user?->currentStudent();
+        if ($student) {
+            $student->syncFromUnitDatabase();
+        }
         $unit = strtolower((string) ($student?->unit ?? 'sd'));
         $nis = $student?->nis;
 
@@ -65,6 +68,9 @@ class DashboardController extends Controller
         $schoolUnit = SchoolUnit::where('slug', $unit)->first();
         $schoolPhoneWa = $this->formatWhatsappUrl($schoolUnit?->phone);
 
+        // 15. Jejak Pendidikan & Riwayat Kelas Lintas Tahun/Jenjang (KB -> TK -> SD -> SMP)
+        $academicTimeline = $this->resolveAcademicTimeline($student);
+
         return Inertia::render('Dashboard', [
             'studentProfile' => $studentProfile,
             'todayPickup' => $todayPickup,
@@ -78,6 +84,7 @@ class DashboardController extends Controller
             'announcements' => $announcements,
             'upcomingHolidays' => $upcomingHolidays,
             'homeroomContacts' => $homeroomContacts,
+            'academicTimeline' => $academicTimeline,
             'schoolContact' => [
                 'name' => $schoolUnit?->name ?: ($student?->unit_label ?: 'Unit Sekolah'),
                 'phone' => $schoolUnit?->phone,
@@ -168,6 +175,8 @@ class DashboardController extends Controller
                         default => ($unit === 'paud' && (strtoupper((string) ($c->sub_unit ?? '')) === 'DAYCARE')) ? 'Daycare' : 'Reguler',
                     };
 
+                    $formattedClassName = \App\Models\Student::formatClassroomName($c, $unit);
+
                     // Cari employee_id wali kelas dari classrooms.homeroom_teacher_id atau homeroom_assignments
                     $empId = $c->homeroom_teacher_id ?? null;
                     if (! $empId) {
@@ -191,7 +200,7 @@ class DashboardController extends Controller
                                 $contacts[] = [
                                     'id' => $emp->id,
                                     'name' => $teacherName,
-                                    'role' => ($typeLabel === 'Daycare' ? 'Pendidik Pengasuh ' : 'Wali Kelas ') . $c->name,
+                                    'role' => ($typeLabel === 'Daycare' ? 'Pendidik Pengasuh ' : 'Wali Kelas ') . $formattedClassName,
                                     'phone' => $emp->phone ?: null,
                                     'wa_url' => $this->formatWhatsappUrl($emp->phone),
                                 ];
@@ -201,7 +210,7 @@ class DashboardController extends Controller
 
                     $classrooms[] = [
                         'id' => (int) $c->id,
-                        'name' => $c->name,
+                        'name' => $formattedClassName,
                         'type' => $type,
                         'type_label' => $typeLabel,
                         'teacher_name' => $teacherName,
@@ -253,18 +262,9 @@ class DashboardController extends Controller
      */
     protected function buildStudentProfile(?object $student, ?object $unitStudent, string $unit, array $classrooms, string $academicYear): array
     {
-        // Resolusi foto dari unit DB atau student lokal
-        $photoUrl = null;
-        $rawPhoto = $unitStudent?->student_photo_url ?? ($unitStudent?->student_photo ?? $student?->photo_url);
-        if (! empty($rawPhoto)) {
-            if (filter_var($rawPhoto, FILTER_VALIDATE_URL)) {
-                $photoUrl = $rawPhoto;
-            } elseif (str_starts_with((string) $rawPhoto, '/storage/')) {
-                $photoUrl = asset(ltrim((string) $rawPhoto, '/'));
-            } else {
-                $photoUrl = asset('storage/' . ltrim((string) $rawPhoto, '/'));
-            }
-        }
+        // Resolusi foto dari unit DB atau student lokal (mendukung lintas storage unit/portal)
+        $rawPhoto = $unitStudent?->student_photo_url ?? ($unitStudent?->photo_url ?? ($unitStudent?->student_photo ?? $student?->photo_url));
+        $photoUrl = \App\Models\Student::resolveMediaUrl($rawPhoto ? (string) $rawPhoto : null, $unit);
 
         // Hitung persentase kelengkapan Buku Induk (9 indikator pokok)
         $dossierChecklist = [
@@ -282,6 +282,8 @@ class DashboardController extends Controller
         $totalChecklist = count($dossierChecklist);
         $completenessPercent = (int) round(($filledCount / $totalChecklist) * 100);
 
+        $normalizedStatus = $student?->status ?: \App\Models\Student::normalizeUnitStatus($unitStudent?->status ?? 'aktif');
+
         return [
             'name' => $unitStudent?->full_name ?? $student?->name ?? 'Ananda',
             'nickname' => $unitStudent?->nickname ?? $student?->nickname,
@@ -289,9 +291,16 @@ class DashboardController extends Controller
             'nisn' => $unitStudent?->nisn ?? $student?->nisn,
             'unit' => $unit,
             'unit_label' => $student?->unit_label ?: strtoupper($unit),
+            'sub_unit' => $unitStudent?->sub_unit ?? $student?->sub_unit,
             'academic_year' => $academicYear,
             'photo_url' => $photoUrl,
             'classrooms' => $classrooms,
+            'status' => $normalizedStatus,
+            'status_label' => $student?->status_label ?? 'Siswa Aktif',
+            'is_alumni' => in_array($normalizedStatus, ['graduated', 'moved'], true),
+            'graduation_year' => $unitStudent?->graduation_year ?? $student?->graduation_year,
+            'diploma_number' => $unitStudent?->diploma_number ?? $student?->diploma_number,
+            'continued_school' => $unitStudent?->continued_school ?? $student?->continued_school,
             'dossier_completeness' => $completenessPercent,
             'dossier_missing' => $totalChecklist - $filledCount,
         ];
@@ -732,6 +741,96 @@ class DashboardController extends Controller
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Mengambil riwayat kelas & jenjang pendidikan dari student_classroom_histories lintas unit (KB -> TK -> SD -> SMP).
+     */
+    protected function resolveAcademicTimeline(?\App\Models\Student $student): array
+    {
+        if (! $student) {
+            return [];
+        }
+
+        $timeline = [];
+        $enrollments = $student->samePersonEnrollments();
+
+        foreach ($enrollments as $enroll) {
+            $unit = strtolower((string) $enroll->unit);
+            if (! in_array($unit, ['paud', 'sd', 'smp'], true)) {
+                continue;
+            }
+
+            try {
+                $dbConn = \App\Models\UnitDatabaseConnection::where('unit_key', $unit)->first();
+                if ($dbConn) {
+                    $dbConn->applyRuntimeConfig();
+                }
+
+                $unitStudentId = $enroll->unit_student_id;
+                if (! $unitStudentId && ! empty($enroll->nis)) {
+                    $unitStudentId = DB::connection($unit)->table('students')
+                        ->where('nis', $enroll->nis)
+                        ->value('id');
+                }
+
+                if (! $unitStudentId) {
+                    continue;
+                }
+
+                $years = DB::connection($unit)->table('academic_years')->pluck('name', 'id')->toArray();
+                $unitClassrooms = DB::connection($unit)->table('classrooms')->get()->keyBy('id');
+
+                $histories = DB::connection($unit)->table('student_classroom_histories')
+                    ->where('student_id', $unitStudentId)
+                    ->orderByDesc('start_date')
+                    ->orderByDesc('id')
+                    ->get();
+
+                foreach ($histories as $h) {
+                    $rawStatus = strtolower((string) ($h->status ?? 'aktif'));
+                    $statusLabel = match ($rawStatus) {
+                        'lulus' => 'Lulus',
+                        'naik_kelas' => 'Naik Kelas',
+                        'tinggal_kelas' => 'Mengulang',
+                        'mutasi', 'mutasi_keluar', 'keluar' => 'Mutasi / Pindah',
+                        'pindah_rombel' => 'Pindah Rombel',
+                        default => 'Aktif',
+                    };
+
+                    $clsRow = $h->classroom_id ? $unitClassrooms->get($h->classroom_id) : null;
+                    $formattedCls = $clsRow
+                        ? \App\Models\Student::formatClassroomName($clsRow, $unit)
+                        : ($h->classroom_name ?: $enroll->classroom);
+
+                    $timeline[] = [
+                        'id' => "{$unit}_{$h->id}",
+                        'enrollment_id' => $enroll->id,
+                        'unit' => $unit,
+                        'unit_label' => $enroll->unit_label ?: strtoupper($unit),
+                        'sub_unit' => $h->sub_unit ?? $enroll->sub_unit,
+                        'academic_year' => ($h->academic_year_id && isset($years[$h->academic_year_id]))
+                            ? $years[$h->academic_year_id]
+                            : $enroll->academic_year,
+                        'grade_level' => $h->grade_level,
+                        'classroom_name' => $formattedCls,
+                        'homeroom_teacher_name' => $h->homeroom_teacher_name,
+                        'status' => $rawStatus,
+                        'status_label' => $statusLabel,
+                        'start_date' => $h->start_date ? Carbon::parse($h->start_date)->translatedFormat('d M Y') : null,
+                        'end_date' => $h->end_date ? Carbon::parse($h->end_date)->translatedFormat('d M Y') : null,
+                        'sort_key' => ($h->start_date ?: '0000-00-00') . '_' . str_pad((string) $h->id, 8, '0', STR_PAD_LEFT),
+                        'notes' => $h->notes,
+                    ];
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        usort($timeline, fn ($a, $b) => strcmp($b['sort_key'], $a['sort_key']));
+
+        return $timeline;
     }
 
     /**

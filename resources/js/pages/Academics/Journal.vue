@@ -19,6 +19,7 @@ import {
     ZoomIn,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 import type { Auth, Student } from '@/types';
 
 defineOptions({
@@ -128,8 +129,20 @@ const props = withDefaults(defineProps<Props>(), {
 
 const page = usePage<{ auth: Auth }>();
 const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+const isAlumni = computed(() => Boolean(page.props.auth?.isAlumni));
 const flashSuccess = computed(() => (page.props.flash as any)?.success);
 const flashError = computed(() => (page.props.flash as any)?.error);
+
+const unitConsultWaUrl = computed(() => {
+    const unit = (activeStudent.value?.unit || '').toLowerCase();
+    const contacts: HelpdeskContactItem[] = (page.props as any).helpdeskContacts || [];
+    const matched = contacts.find((c) => c.is_active && c.unit === unit) || contacts.find((c) => c.is_active && c.unit === 'all');
+    const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
+    return buildWhatsappUrl(
+        phone,
+        `Assalamu'alaikum Ustadz/Ustadzah, saya wali murid dari ${activeStudent.value?.name || ''} ingin berdiskusi terkait kegiatan belajar ananda.`,
+    );
+});
 
 // Tab aktif di PAUD: 'daily' (Jurnal Harian) | 'weekly' (Narasi & Umpan Balik Mingguan)
 const activeTab = ref<'daily' | 'weekly'>('daily');
@@ -253,13 +266,14 @@ const onMonthChange = (event: Event) => {
             </div>
 
             <a
-                :href="`https://wa.me/6281234567890?text=Assalamu%27alaikum%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20berdiskusi%20terkait%20kegiatan%20belajar%20ananda.`"
+                v-if="unitConsultWaUrl"
+                :href="unitConsultWaUrl"
                 target="_blank"
                 rel="noopener noreferrer"
             >
                 <Button variant="outline" size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 border-border/80">
                     <MessageCircle class="h-4 w-4 text-emerald-500" />
-                    <span>Konsultasi dengan Guru Kelas</span>
+                    <span>Konsultasi dengan Sekolah</span>
                 </Button>
             </a>
         </div>
@@ -287,13 +301,14 @@ const onMonthChange = (event: Event) => {
                         </Button>
                     </Link>
                     <a
-                        :href="`https://wa.me/6281234567890?text=Assalamu%27alaikum%20Ustadz/Ustadzah%20Wali%20Kelas,%20saya%20wali%20murid%20dari%20${encodeURIComponent(activeStudent?.name || '')}%20ingin%20berdiskusi%20terkait%20informasi%20pembelajaran%20ananda.`"
+                        v-if="unitConsultWaUrl"
+                        :href="unitConsultWaUrl"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
                         <Button size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 cursor-pointer">
                             <MessageCircle class="h-3.5 w-3.5" />
-                            <span>Hubungi Wali Kelas</span>
+                            <span>Hubungi Sekolah</span>
                         </Button>
                     </a>
                 </div>
@@ -707,6 +722,7 @@ const onMonthChange = (event: Event) => {
                                             </span>
                                         </div>
                                         <button
+                                            v-if="!isAlumni"
                                             type="button"
                                             @click="editingFeedbackId = wf.id"
                                             class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
@@ -729,7 +745,7 @@ const onMonthChange = (event: Event) => {
                             </div>
 
                             <!-- Form Kirim / Edit Tanggapan Ortu -->
-                            <form v-else @submit.prevent="submitFeedback(wf)" class="p-3.5 rounded-xl bg-card border border-border/70 space-y-3">
+                            <form v-else-if="!isAlumni" @submit.prevent="submitFeedback(wf)" class="p-3.5 rounded-xl bg-card border border-border/70 space-y-3">
                                 <div class="flex items-center justify-between">
                                     <p class="text-xs font-bold text-foreground">Kirim Feedback / Cerita Perkembangan di Rumah</p>
                                     <button

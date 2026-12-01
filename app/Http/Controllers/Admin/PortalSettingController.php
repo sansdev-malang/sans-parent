@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PortalSetting;
+use App\Models\SchoolUnit;
+use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,49 +14,59 @@ use Inertia\Response;
 class PortalSettingController extends Controller
 {
     /**
-     * Menampilkan halaman konfigurasi fitur portal wali murid.
-     * Super Admin bisa memilih unit mana saja (PAUD, SD, SMP).
-     * Admin Unit terkunci hanya pada unit miliknya sendiri.
+     * Menampilkan halaman konfigurasi fitur portal wali murid dengan daftar unit dinamis.
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
 
-        // Tentukan unit target yang sedang dikonfigurasi
-        $targetUnit = $request->input('unit');
+        $activeUnits = SchoolUnit::where('is_active', true)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
 
         if ($user->isSuperAdmin()) {
-            $selectedUnit = in_array(strtolower((string) $targetUnit), ['paud', 'sd', 'smp'])
-                ? strtolower((string) $targetUnit)
-                : 'sd';
+            $availableUnits = $activeUnits->map(fn (SchoolUnit $u) => [
+                'value' => strtolower($u->slug),
+                'label' => $u->name,
+                'short_name' => $u->short_name ?: $u->name,
+                'badge' => $u->level ?: 'Unit Sekolah',
+            ])->values()->all();
+
+            $validSlugs = collect($availableUnits)->pluck('value')->all();
+            $requestedUnit = strtolower((string) $request->input('unit', ''));
+
+            $selectedUnit = in_array($requestedUnit, $validSlugs, true)
+                ? $requestedUnit
+                : ($validSlugs[0] ?? 'sd');
         } else {
-            // Admin Unit hanya boleh mengelola unit miliknya sendiri
             $selectedUnit = strtolower((string) $user->unit);
+            $matchedUnit = $activeUnits->first(fn (SchoolUnit $u) => strtolower($u->slug) === $selectedUnit);
+
+            $availableUnits = [
+                [
+                    'value' => $selectedUnit,
+                    'label' => $matchedUnit?->name ?: strtoupper($selectedUnit) . ' Anak Saleh',
+                    'short_name' => $matchedUnit?->short_name ?: strtoupper($selectedUnit),
+                    'badge' => $matchedUnit?->level ?: 'Unit Anda',
+                ],
+            ];
         }
 
         $setting = PortalSetting::getForUnit($selectedUnit);
+        $systemSetting = SystemSetting::getSettings();
 
-        $availableUnits = $user->isSuperAdmin()
-            ? [
-                ['value' => 'sd', 'label' => 'SD Anak Saleh', 'badge' => 'Sekolah Dasar'],
-                ['value' => 'smp', 'label' => 'SMP Anak Saleh', 'badge' => 'Sekolah Menengah'],
-                ['value' => 'paud', 'label' => 'PAUD / TK Anak Saleh', 'badge' => 'Pendidikan Usia Dini'],
-            ]
-            : [
-                [
-                    'value' => $user->unit,
-                    'label' => strtoupper($user->unit) . ' Anak Saleh',
-                    'badge' => 'Unit Anda',
-                ],
-            ];
+        $selectedUnitMeta = collect($availableUnits)->firstWhere('value', $selectedUnit);
 
         return Inertia::render('Admin/Settings/Index', [
             'isSuperAdmin' => $user->isSuperAdmin(),
             'userRole' => $user->role,
             'userUnit' => $user->unit,
             'selectedUnit' => $selectedUnit,
+            'selectedUnitName' => $selectedUnitMeta['label'] ?? strtoupper($selectedUnit),
             'availableUnits' => $availableUnits,
             'setting' => $setting,
+            'showDemoAccounts' => (bool) ($systemSetting->show_demo_accounts ?? true),
         ]);
     }
 
@@ -72,16 +84,30 @@ class PortalSettingController extends Controller
 
         $validated = $request->validate([
             'features' => 'required|array',
-            'contact_whatsapp' => 'nullable|string|max:30',
-            'contact_email' => 'nullable|email|max:100',
-            'announcement_banner' => 'nullable|string|max:500',
             'is_maintenance' => 'boolean',
+            'show_demo_accounts' => 'nullable|boolean',
         ]);
 
+        $defaults = PortalSetting::defaultFeatures($unit);
+        $normalizedFeatures = [];
+        foreach ($defaults as $key => $defaultVal) {
+            $normalizedFeatures[$key] = array_key_exists($key, $validated['features'])
+                ? (bool) $validated['features'][$key]
+                : $defaultVal;
+        }
+
         $setting = PortalSetting::firstOrNew(['unit' => $unit]);
-        $setting->fill($validated);
+        $setting->features = $normalizedFeatures;
+        $setting->is_maintenance = (bool) ($validated['is_maintenance'] ?? false);
         $setting->save();
 
-        return back()->with('success', "Pengaturan portal untuk unit " . strtoupper($unit) . " berhasil disimpan.");
+        if ($user->isSuperAdmin() && array_key_exists('show_demo_accounts', $validated) && $validated['show_demo_accounts'] !== null) {
+            $system = SystemSetting::getSettings();
+            $system->update([
+                'show_demo_accounts' => (bool) $validated['show_demo_accounts'],
+            ]);
+        }
+
+        return back()->with('success', 'Pengaturan portal untuk unit ' . strtoupper($unit) . ' berhasil disimpan.');
     }
 }

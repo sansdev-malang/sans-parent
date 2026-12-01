@@ -23,6 +23,7 @@ import {
 } from '@lucide/vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAiAssistant } from '@/composables/useAiAssistant';
+import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 import type { Auth, Student } from '@/types';
 
 interface ChatLink {
@@ -45,6 +46,38 @@ const { isAiChatOpen, openAiChat, closeAiChat, toggleAiChat } = useAiAssistant()
 const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent || null);
 const userName = computed(() => page.props.auth?.user?.name || 'Wali Murid');
 const settings = computed(() => (page.props as any).systemSettings || {});
+const helpdeskContacts = computed<HelpdeskContactItem[]>(() => (page.props as any).helpdeskContacts || []);
+
+const activeWhatsappContact = computed(() => {
+    const unit = (activeStudent.value?.unit || '').toLowerCase();
+    const list = helpdeskContacts.value.filter((c) => c.is_active && c.whatsapp);
+    const unitContact = list.find((c) => c.unit === unit) || list.find((c) => c.unit === 'all') || list[0];
+    if (unitContact) {
+        return {
+            name: unitContact.name,
+            phone: unitContact.whatsapp,
+            hours: unitContact.service_hours || settings.value.helpdesk_hours || 'Senin - Jumat, 07.00 - 15.30 WIB',
+            url: buildWhatsappUrl(
+                unitContact.whatsapp,
+                `Halo ${unitContact.name}, saya butuh bantuan terkait portal wali murid.`,
+            ),
+        };
+    }
+
+    if (settings.value.helpdesk_whatsapp) {
+        return {
+            name: 'Helpdesk Layanan Sekolah',
+            phone: settings.value.helpdesk_whatsapp,
+            hours: settings.value.helpdesk_hours || 'Senin - Jumat, 07.00 - 15.30 WIB',
+            url: buildWhatsappUrl(
+                settings.value.helpdesk_whatsapp,
+                'Halo Admin Sekolah Anak Saleh, saya butuh bantuan terkait portal wali murid.',
+            ),
+        };
+    }
+
+    return null;
+});
 
 const showGreetingBubble = ref(true);
 const inputMessage = ref('');
@@ -128,14 +161,21 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'ananda';
     const classroom = activeStudent.value?.classroom || 'Kelas';
     const unit = activeStudent.value?.unit_label || 'Sekolah Alam Anak Saleh';
-    const waNumber = settings.value.helpdesk_whatsapp ? settings.value.helpdesk_whatsapp.replace(/[^0-9]/g, '') : '6281234567890';
+    const waContact = activeWhatsappContact.value;
 
     // 1. WhatsApp Escalation
     if (lower.includes('whatsapp') || lower.includes('wa') || lower.includes('staf') || lower.includes('petugas') || lower.includes('admin langsung') || lower.includes('hubungkan')) {
+        if (!waContact?.url) {
+            return {
+                text: 'Nomor WhatsApp helpdesk belum dikonfigurasi oleh admin. Silakan hubungi kantor Tata Usaha sekolah secara langsung.',
+                isWhatsApp: true,
+            };
+        }
+
         return {
-            text: `Tentu Ayah/Bunda! Jika membutuhkan penanganan khusus atau ingin berkonsultasi langsung dengan tim Helpdesk Layanan Sekolah, silakan klik tombol WhatsApp di bawah ini:\n\n• **Nomor WhatsApp**: +${waNumber}\n• **Jam Layanan**: Senin - Jumat, 07.00 - 15.30 WIB`,
+            text: `Tentu Ayah/Bunda! Jika membutuhkan penanganan khusus atau ingin berkonsultasi langsung dengan **${waContact.name}**, silakan klik tombol WhatsApp di bawah ini:\n\n• **Nomor WhatsApp**: ${waContact.phone}\n• **Jam Layanan**: ${waContact.hours}`,
             links: [
-                { label: 'Buka Chat WhatsApp Layanan', href: `https://wa.me/${waNumber}?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20portal%20wali%20murid` },
+                { label: `Chat ${waContact.name}`, href: waContact.url },
             ],
             isWhatsApp: true,
         };
@@ -237,10 +277,10 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     return {
         text: `Terima kasih atas pertanyaannya Ayah/Bunda **${userName.value}**.\n\n` +
               `Terkait *"**${query}**"*, Ayah/Bunda dapat mengecek langsung melalui menu navigasi di portal (Presensi, SPP, Jurnal, Rapor, atau Kantin).\n\n` +
-              `Jika membutuhkan bantuan lebih lanjut, tim Helpdesk Layanan ${unit} siap melayani di jam kerja (07.00 - 15.30 WIB).`,
-        links: [
-            { label: 'Chat WhatsApp Petugas', href: `https://wa.me/${waNumber}?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20portal%20wali%20murid` },
-        ],
+              `Jika membutuhkan bantuan lebih lanjut, tim Helpdesk Layanan ${unit} siap melayani.`,
+        links: waContact?.url
+            ? [{ label: `Chat ${waContact.name}`, href: waContact.url }]
+            : undefined,
     };
 };
 
@@ -466,10 +506,10 @@ watch(isAiChatOpen, (isOpen) => {
             </form>
 
             <!-- Quick WhatsApp Link Escalation -->
-            <div class="flex items-center justify-between text-[10px] text-muted-foreground px-0.5 pt-0.5 border-t border-border/40">
+            <div v-if="activeWhatsappContact?.url" class="flex items-center justify-between text-[10px] text-muted-foreground px-0.5 pt-0.5 border-t border-border/40">
                 <span>Butuh bicara langsung dengan staf?</span>
                 <a
-                    :href="'https://wa.me/' + (settings.helpdesk_whatsapp ? settings.helpdesk_whatsapp.replace(/[^0-9]/g, '') : '6281234567890') + '?text=Halo%20Admin%20Sekolah%20Anak%20Saleh,%20saya%20butuh%20bantuan%20terkait%20portal%20wali%20murid'"
+                    :href="activeWhatsappContact.url"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SchoolUnit;
-use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,18 +15,18 @@ use Inertia\Response;
 class UserController extends Controller
 {
     /**
-     * Menampilkan daftar pengguna sistem (Manajemen Pengguna).
+     * Menampilkan daftar pengelola sistem (Super Admin & Admin Unit).
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
 
         if (! $user->isSuperAdmin()) {
-            abort(403, 'Akses ditolak: Manajemen pengguna hanya dapat diakses oleh Super Admin.');
+            abort(403, 'Akses ditolak: Manajemen Admin hanya dapat diakses oleh Super Admin.');
         }
 
         $query = User::query()
-            ->with(['students:id,name,unit,classroom,nis'])
+            ->whereIn('role', ['super_admin', 'admin'])
             ->latest();
 
         if ($request->filled('search')) {
@@ -35,43 +34,17 @@ class UserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhereHas('students', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%")
-                            ->orWhere('nis', 'like', "%{$search}%");
-                    });
+                    ->orWhere('phone', 'like', "%{$search}%");
             });
         }
 
-        if ($request->filled('role') && $request->input('role') !== 'all') {
+        if ($request->filled('role') && in_array($request->input('role'), ['super_admin', 'admin'], true)) {
             $query->where('role', $request->input('role'));
         }
 
         if ($request->filled('unit') && $request->input('unit') !== 'all') {
             $unit = strtolower((string) $request->input('unit'));
-            $query->where(function ($q) use ($unit) {
-                $q->where('unit', $unit)
-                    ->orWhere(function ($q2) use ($unit) {
-                        $q2->where('role', 'parent')
-                            ->whereHas('students', function ($sq) use ($unit) {
-                                $sq->where('unit', $unit);
-                            });
-                    });
-            });
-        }
-
-        // Filter Rombel spesifik
-        if ($request->filled('classroom') && $request->input('classroom') !== 'all') {
-            $classroom = $request->input('classroom');
-            $query->whereHas('students', function ($sq) use ($classroom) {
-                $sq->where('classroom', $classroom);
-            });
-        } elseif ($request->filled('level') && $request->input('level') !== 'all') {
-            // Filter Tingkat Kelas (misal "1", "2", "TK A", "KB", dll.)
-            $level = $request->input('level');
-            $query->whereHas('students', function ($sq) use ($level) {
-                $sq->where('classroom', 'like', "{$level}%");
-            });
+            $query->where('unit', $unit);
         }
 
         $perPage = (int) $request->input('per_page', 15);
@@ -81,20 +54,14 @@ class UserController extends Controller
 
         $users = $query->paginate($perPage)->withQueryString();
         $schoolUnits = SchoolUnit::where('is_active', true)->orderBy('order')->get();
-        $availableStudents = Student::select('id', 'name', 'unit', 'classroom', 'nis')
-            ->orderBy('name')
-            ->get();
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'schoolUnits' => $schoolUnits,
-            'availableStudents' => $availableStudents,
             'filters' => [
                 'search' => $request->input('search', ''),
                 'role' => $request->input('role', 'all'),
                 'unit' => $request->input('unit', 'all'),
-                'level' => $request->input('level', 'all'),
-                'classroom' => $request->input('classroom', 'all'),
                 'per_page' => $perPage,
             ],
         ]);
@@ -113,7 +80,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|max:100|unique:users,email',
+            'email' => [Rule::requiredIf($request->input('role') !== 'parent'), 'nullable', 'email', 'max:100', 'unique:users,email'],
             'password' => 'required|string|min:6',
             'role' => ['required', Rule::in(['super_admin', 'admin', 'parent'])],
             'unit' => ['nullable', 'string', 'max:30'],
@@ -162,7 +129,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => ['required', 'email', 'max:100', Rule::unique('users')->ignore($user->id)],
+            'email' => [Rule::requiredIf($request->input('role') !== 'parent'), 'nullable', 'email', 'max:100', Rule::unique('users')->ignore($user->id)],
             'password' => 'nullable|string|min:6',
             'role' => ['required', Rule::in(['super_admin', 'admin', 'parent'])],
             'unit' => ['nullable', 'string', 'max:30'],

@@ -53,6 +53,7 @@ defineOptions({
 
 const isModalOpen = ref(false);
 const editingUnit = ref<SchoolUnitItem | null>(null);
+const logoPreview = ref<string | null>(null);
 
 const form = useForm({
     slug: '',
@@ -65,6 +66,7 @@ const form = useForm({
     address: '',
     phone: '',
     email: '',
+    logo: null as File | null,
     is_active: true,
     order: 0,
 });
@@ -72,6 +74,8 @@ const form = useForm({
 const openCreateModal = () => {
     editingUnit.value = null;
     form.reset();
+    form.logo = null;
+    logoPreview.value = null;
     form.is_active = true;
     form.order = props.units.length + 1;
     isModalOpen.value = true;
@@ -89,16 +93,31 @@ const openEditModal = (unit: SchoolUnitItem) => {
     form.address = unit.address || '';
     form.phone = unit.phone || '';
     form.email = unit.email || '';
+    form.logo = null;
+    logoPreview.value = unit.logo_url || null;
     form.is_active = unit.is_active;
     form.order = unit.order;
     isModalOpen.value = true;
 };
 
+const handleLogoChange = (e: Event) => {
+    const target = e.target as HTMLInputElement;
+    if (target.files && target.files[0]) {
+        form.logo = target.files[0];
+        logoPreview.value = URL.createObjectURL(target.files[0]);
+    }
+};
+
 const submitUnit = () => {
     if (editingUnit.value) {
-        form.put(`/admin/school-units/${editingUnit.value.id}`, {
+        form.transform((data) => ({
+            ...data,
+            _method: 'put',
+        })).post(`/admin/school-units/${editingUnit.value.id}`, {
+            forceFormData: true,
             onSuccess: () => {
                 isModalOpen.value = false;
+                form.logo = null;
                 toast.success(`Unit ${form.short_name || form.name} berhasil diperbarui.`);
             },
             onError: (err) => {
@@ -107,11 +126,13 @@ const submitUnit = () => {
             },
         });
     } else {
-        form.post('/admin/school-units', {
+        form.transform((data) => data).post('/admin/school-units', {
+            forceFormData: true,
             onSuccess: () => {
                 isModalOpen.value = false;
                 const name = form.short_name || form.name;
                 form.reset();
+                logoPreview.value = null;
                 toast.success(`Unit ${name} baru berhasil ditambahkan.`);
             },
             onError: (err) => {
@@ -171,19 +192,27 @@ const deleteUnit = (unit: SchoolUnitItem) => {
             >
                 <div class="space-y-3">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="space-y-0.5">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
-                                    {{ u.slug }}
-                                </span>
-                                <span v-if="u.is_active" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
-                                    <CheckCircle2 class="size-3" />
-                                    Aktif
-                                </span>
-                                <span v-else class="text-[10px] font-bold text-muted-foreground">Nonaktif</span>
+                        <div class="flex items-start gap-3 min-w-0">
+                            <img
+                                v-if="u.logo_url"
+                                :src="u.logo_url"
+                                :alt="`Logo ${u.short_name}`"
+                                class="w-11 h-11 rounded-xl object-contain bg-muted/40 border border-border/60 p-1 shrink-0"
+                            />
+                            <div class="space-y-0.5 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                                        {{ u.slug }}
+                                    </span>
+                                    <span v-if="u.is_active" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                                        <CheckCircle2 class="size-3" />
+                                        Aktif
+                                    </span>
+                                    <span v-else class="text-[10px] font-bold text-muted-foreground">Nonaktif</span>
+                                </div>
+                                <h2 class="text-base font-bold text-foreground">{{ u.name }}</h2>
+                                <p class="text-xs text-muted-foreground font-medium">{{ u.short_name }} &bull; {{ u.level || 'Semua Jenjang' }}</p>
                             </div>
-                            <h2 class="text-base font-bold text-foreground">{{ u.name }}</h2>
-                            <p class="text-xs text-muted-foreground font-medium">{{ u.short_name }} &bull; {{ u.level || 'Semua Jenjang' }}</p>
                         </div>
 
                         <div class="flex items-center gap-1 shrink-0">
@@ -386,6 +415,30 @@ const deleteUnit = (unit: SchoolUnitItem) => {
                                 placeholder="unit@sekolahanaksaleh.sch.id"
                                 class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             />
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="font-bold text-foreground">Logo Sekolah / Unit (Sinkron 2-Arah dengan SIM Unit)</label>
+                        <div class="flex items-center gap-3 p-2.5 rounded-xl border border-dashed border-border/80 bg-muted/20">
+                            <img
+                                v-if="logoPreview"
+                                :src="logoPreview"
+                                alt="Preview Logo Unit"
+                                class="w-12 h-12 rounded-xl object-contain bg-white border border-border/60 p-1 shrink-0"
+                            />
+                            <div v-else class="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center text-[10px] text-muted-foreground shrink-0">
+                                Logo
+                            </div>
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    @change="handleLogoChange"
+                                    class="block w-full text-[11px] text-muted-foreground file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"
+                                />
+                                <p class="text-[10px] text-muted-foreground">PNG/JPG maks 2MB. Otomatis dipakai di Kop Buku Induk & SIM Unit.</p>
+                            </div>
                         </div>
                     </div>
 

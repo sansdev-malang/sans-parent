@@ -124,11 +124,16 @@ class ParentSyncService
                 $isFirst = false;
             }
 
-            // Set anak aktif jika belum ada
-            if (! $parentUser->active_student_id && count($students) > 0) {
-                $parentUser->update([
-                    'active_student_id' => $students[0]->id,
-                ]);
+            // Set anak aktif: prioritaskan enrollment yang masih berstatus 'active'
+            if (count($students) > 0) {
+                $activeStudent = collect($students)->first(fn (Student $s) => $s->status === 'active') ?? $students[0];
+                $currentActive = $parentUser->active_student_id ? Student::find($parentUser->active_student_id) : null;
+
+                if (! $currentActive || ($currentActive->status !== 'active' && $activeStudent->status === 'active')) {
+                    $parentUser->update([
+                        'active_student_id' => $activeStudent->id,
+                    ]);
+                }
             }
         }
 
@@ -157,15 +162,18 @@ class ParentSyncService
             $rawClassrooms = DB::connection($connName)->table('classrooms')->get();
             $classroomsMap = [];
             foreach ($rawClassrooms as $c) {
-                $code = trim((string) ($c->code ?? ''));
-                $name = trim((string) ($c->name ?? ''));
-                if ($unit === 'paud') {
-                    $classroomsMap[$c->id] = $name ?: $code;
-                } elseif ($code && $name && stripos($name, $code) === false) {
-                    $classroomsMap[$c->id] = "{$code} {$name}";
-                } else {
-                    $classroomsMap[$c->id] = $name ?: $code;
+                $classroomsMap[$c->id] = Student::formatClassroomName($c, $unit);
+            }
+
+            $yearsMap = [];
+            try {
+                $rawYears = DB::connection($connName)->table('academic_years')->get();
+                foreach ($rawYears as $y) {
+                    if (! empty($y->name)) {
+                        $yearsMap[$y->id] = (string) $y->name;
+                    }
                 }
+            } catch (\Throwable) {
             }
 
             $unitStudents = DB::connection($connName)->table('students')->get();
@@ -216,32 +224,48 @@ class ParentSyncService
                 }
 
                 $noKk = trim((string) ($st->no_kk ?? ''));
+                $nik = ! empty($st->nik) ? trim((string) $st->nik) : null;
+                $nisn = ! empty($st->nisn) ? trim((string) $st->nisn) : null;
 
-                // Simpan atau perbarui data siswa ke tabel lokal students
+                // Simpan atau perbarui data siswa ke tabel lokal students per (unit, nis)
                 $studentName = trim((string) ($st->full_name ?: ($st->name ?? 'Siswa')));
                 $gender = strtoupper(trim((string) ($st->gender ?? 'L')));
                 if (! in_array($gender, ['L', 'P'])) {
                     $gender = 'L';
                 }
 
+                $academicYearName = (! empty($st->academic_year_id) && isset($yearsMap[$st->academic_year_id]))
+                    ? $yearsMap[$st->academic_year_id]
+                    : ($st->academic_year ?? '2026/2027');
+
+                $birthDateStr = $st->birth_date ? substr((string) $st->birth_date, 0, 10) : null;
+                $normalizedStatus = Student::normalizeUnitStatus($st->status ?? 'aktif');
+
                 $localStudent = Student::updateOrCreate(
                     [
+                        'unit' => $unit,
                         'nis' => (string) $st->nis,
                     ],
                     [
-                        'unit' => $unit,
                         'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
-                        'nisn' => $st->nisn ? (string) $st->nisn : null,
+                        'sub_unit' => $st->sub_unit ?? null,
+                        'unit_student_id' => $st->id,
+                        'nisn' => $nisn,
+                        'nik' => $nik,
+                        'person_key' => Student::buildPersonKey($nik, $nisn, $studentName, $birthDateStr),
                         'no_kk' => $noKk ?: null,
                         'name' => $studentName,
                         'nickname' => $st->nickname ?: null,
                         'gender' => $gender,
                         'classroom' => $classroomName,
-                        'academic_year' => $st->academic_year ?? '2026/2027',
+                        'academic_year' => $academicYearName,
                         'birth_date' => $st->birth_date ?: null,
                         'birth_place' => $st->birth_place ?: null,
                         'photo_url' => $st->student_photo_url ?? null,
-                        'status' => 'active',
+                        'status' => $normalizedStatus,
+                        'graduation_year' => $st->graduation_year ?? null,
+                        'diploma_number' => $st->diploma_number ?? null,
+                        'continued_school' => $st->continued_school ?? null,
                         'parent_name' => $parentName,
                         'parent_phone' => $phone,
                         'parent_email' => $email,
@@ -311,35 +335,40 @@ class ParentSyncService
                         $rawClassrooms = DB::connection($unit)->table('classrooms')->get();
                         $classroomsMap = [];
                         foreach ($rawClassrooms as $c) {
-                            $code = trim((string) ($c->code ?? ''));
-                            $name = trim((string) ($c->name ?? ''));
-                            if ($unit === 'paud') {
-                                $classroomsMap[$c->id] = $name ?: $code;
-                            } elseif ($code && $name && stripos($name, $code) === false) {
-                                $classroomsMap[$c->id] = "{$code} {$name}";
-                            } else {
-                                $classroomsMap[$c->id] = $name ?: $code;
-                            }
+                            $classroomsMap[$c->id] = Student::formatClassroomName($c, $unit);
                         }
 
                         $cId = $st->classroom_id ?? null;
                         $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
+                        $nik = ! empty($st->nik) ? trim((string) $st->nik) : null;
+                        $nisn = ! empty($st->nisn) ? trim((string) $st->nisn) : null;
+                        $studentName = trim((string) ($st->full_name ?: ($st->name ?? 'Siswa')));
+                        $birthDateStr = $st->birth_date ? substr((string) $st->birth_date, 0, 10) : null;
 
                         $localStudent = Student::updateOrCreate(
-                            ['nis' => (string) $st->nis],
                             [
                                 'unit' => $unit,
+                                'nis' => (string) $st->nis,
+                            ],
+                            [
                                 'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
-                                'nisn' => $st->nisn ? (string) $st->nisn : null,
+                                'sub_unit' => $st->sub_unit ?? null,
+                                'unit_student_id' => $st->id,
+                                'nisn' => $nisn,
+                                'nik' => $nik,
+                                'person_key' => Student::buildPersonKey($nik, $nisn, $studentName, $birthDateStr),
                                 'no_kk' => $st->no_kk ? (string) $st->no_kk : null,
-                                'name' => trim((string) ($st->full_name ?: ($st->name ?? 'Siswa'))),
+                                'name' => $studentName,
                                 'nickname' => $st->nickname ?: null,
                                 'gender' => strtoupper(trim((string) ($st->gender ?? 'L'))),
                                 'classroom' => $classroomName,
                                 'academic_year' => $st->academic_year ?? '2026/2027',
                                 'birth_date' => $st->birth_date ?: null,
                                 'birth_place' => $st->birth_place ?: null,
-                                'status' => 'active',
+                                'status' => Student::normalizeUnitStatus($st->status ?? 'aktif'),
+                                'graduation_year' => $st->graduation_year ?? null,
+                                'diploma_number' => $st->diploma_number ?? null,
+                                'continued_school' => $st->continued_school ?? null,
                             ]
                         );
                         break;

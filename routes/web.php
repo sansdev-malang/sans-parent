@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DatabaseConnectionController as AdminDatabaseConnectionController;
+use App\Http\Controllers\Admin\HelpdeskContactController as AdminHelpdeskContactController;
 use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
 use App\Http\Controllers\Admin\SchoolUnitController as AdminSchoolUnitController;
 use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
@@ -31,6 +32,26 @@ Route::get('/', function () {
     }
     return inertia('Welcome');
 })->name('home');
+
+// Penyajian media (foto siswa & logo unit) lintas penyimpanan antar aplikasi
+Route::get('/unit-media/{unit}/{path}', function (string $unit, string $path) {
+    $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+    if ($cleanPath === '' || str_contains($cleanPath, '..')) {
+        abort(404);
+    }
+
+    $localPath = storage_path('app/public/' . $cleanPath);
+    $unitPath = base_path("../sans-{$unit}/storage/app/public/{$cleanPath}");
+
+    $resolved = is_file($localPath) ? $localPath : (is_file($unitPath) ? $unitPath : null);
+    if (! $resolved) {
+        abort(404);
+    }
+
+    return response()->file($resolved, [
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('unit', 'paud|sd|smp')->where('path', '.*')->name('unit-media');
 
 // ==========================================
 // Rute Khusus Panel Admin (Super Admin & Admin Unit)
@@ -73,38 +94,46 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
     Route::delete('announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
+    // 5.5. Kontak & Nomor Helpdesk Layanan (Super Admin & Admin Unit)
+    Route::get('helpdesk-contacts', [AdminHelpdeskContactController::class, 'index'])->name('helpdesk-contacts');
+    Route::put('helpdesk-contacts/primary', [AdminHelpdeskContactController::class, 'updatePrimary'])->name('helpdesk-contacts.primary');
+    Route::post('helpdesk-contacts', [AdminHelpdeskContactController::class, 'store'])->name('helpdesk-contacts.store');
+    Route::put('helpdesk-contacts/{helpdeskContact}', [AdminHelpdeskContactController::class, 'update'])->name('helpdesk-contacts.update');
+    Route::delete('helpdesk-contacts/{helpdeskContact}', [AdminHelpdeskContactController::class, 'destroy'])->name('helpdesk-contacts.destroy');
+
     // 6. Monitoring Siswa, Manajemen Akun Wali & Live Preview (Super Admin & Admin Unit)
     Route::get('students', [AdminStudentMonitoringController::class, 'index'])->name('students');
     Route::post('students/{student}/create-account', [AdminStudentMonitoringController::class, 'createParentAccount'])->name('students.create-account');
     Route::post('students/{student}/reset-password', [AdminStudentMonitoringController::class, 'resetParentPassword'])->name('students.reset-password');
     Route::post('students/bulk-create-accounts', [AdminStudentMonitoringController::class, 'createBulkParentAccounts'])->name('students.bulk-create-accounts');
     Route::post('students/{unit}/{nis}/preview', [AdminStudentMonitoringController::class, 'previewAsStudent'])->name('students.preview');
+    Route::post('impersonate/stop', [AdminStudentMonitoringController::class, 'stopImpersonate'])->name('impersonate.stop');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
-    Route::get('attendance', AttendanceController::class)->name('attendance');
-    Route::get('permits', [PermitController::class, 'index'])->name('permits');
-    Route::post('permits', [PermitController::class, 'store'])->name('permits.store');
-    Route::get('academics/journal', JournalController::class)->name('journal');
-    Route::post('academics/journal/feedback', [JournalController::class, 'storeFeedback'])->name('journal.feedback.store');
-    Route::get('academics/cbt', CbtResultController::class)->name('cbt');
-    Route::get('growth/ddtk', DdtkController::class)->name('growth.ddtk');
-    Route::get('reports', [ReportCardController::class, 'index'])->name('reports');
-    Route::post('reports/confirm', [ReportCardController::class, 'confirm'])->name('reports.confirm');
-    Route::get('reports/download', [ReportCardController::class, 'download'])->name('reports.download');
+    Route::get('attendance', AttendanceController::class)->middleware('portal.feature:attendance')->name('attendance');
+    Route::get('permits', [PermitController::class, 'index'])->middleware('portal.feature:permits')->name('permits');
+    Route::post('permits', [PermitController::class, 'store'])->middleware('portal.feature:permits')->name('permits.store');
+    Route::get('academics/journal', JournalController::class)->middleware('portal.feature:journal')->name('journal');
+    Route::post('academics/journal/feedback', [JournalController::class, 'storeFeedback'])->middleware('portal.feature:journal')->name('journal.feedback.store');
+    Route::get('academics/cbt', CbtResultController::class)->middleware('portal.feature:cbt')->name('cbt');
+    Route::get('growth/ddtk', DdtkController::class)->middleware('portal.feature:ddtk')->name('growth.ddtk');
+    Route::get('reports', [ReportCardController::class, 'index'])->middleware('portal.feature:reports')->name('reports');
+    Route::post('reports/confirm', [ReportCardController::class, 'confirm'])->middleware('portal.feature:reports')->name('reports.confirm');
+    Route::get('reports/download', [ReportCardController::class, 'download'])->middleware('portal.feature:reports')->name('reports.download');
     Route::get('finance', [FinanceController::class, 'index'])->name('finance');
     Route::get('finance/receipt/{billId}', [FinanceController::class, 'downloadReceipt'])->name('finance.receipt');
-    Route::get('pickup', [PickupController::class, 'index'])->name('pickup');
-    Route::post('pickup', [PickupController::class, 'store'])->name('pickup.store');
-    Route::post('pickup/{id}/cancel', [PickupController::class, 'cancel'])->name('pickup.cancel');
-    Route::get('canteen', [CanteenController::class, 'index'])->name('canteen');
-    Route::post('canteen/limit', [CanteenController::class, 'updateLimit'])->name('canteen.limit');
-    Route::post('canteen/topup', [CanteenController::class, 'topUp'])->name('canteen.topup');
-    Route::get('announcements', AnnouncementController::class)->name('announcements');
-    Route::get('announcements/{id}/attachment', [AnnouncementController::class, 'downloadAttachment'])->name('announcements.attachment');
-    Route::get('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'index'])->name('student.dossier');
-    Route::post('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'update'])->name('student.dossier.update');
+    Route::get('pickup', [PickupController::class, 'index'])->middleware('portal.feature:pickup')->name('pickup');
+    Route::post('pickup', [PickupController::class, 'store'])->middleware('portal.feature:pickup')->name('pickup.store');
+    Route::post('pickup/{id}/cancel', [PickupController::class, 'cancel'])->middleware('portal.feature:pickup')->name('pickup.cancel');
+    Route::get('canteen', [CanteenController::class, 'index'])->middleware('portal.feature:canteen')->name('canteen');
+    Route::post('canteen/limit', [CanteenController::class, 'updateLimit'])->middleware('portal.feature:canteen')->name('canteen.limit');
+    Route::post('canteen/topup', [CanteenController::class, 'topUp'])->middleware('portal.feature:canteen')->name('canteen.topup');
+    Route::get('announcements', AnnouncementController::class)->middleware('portal.feature:announcements')->name('announcements');
+    Route::get('announcements/{id}/attachment', [AnnouncementController::class, 'downloadAttachment'])->middleware('portal.feature:announcements')->name('announcements.attachment');
+    Route::get('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'index'])->middleware('portal.feature:dossier')->name('student.dossier');
+    Route::post('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'update'])->middleware('portal.feature:dossier')->name('student.dossier.update');
     Route::post('switch-student/{student}', StudentSwitchController::class)->name('student.switch');
     Route::post('link-child', \App\Http\Controllers\ParentLinkChildController::class)->name('student.link');
 });

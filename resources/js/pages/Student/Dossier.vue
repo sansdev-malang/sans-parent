@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     Printer,
@@ -46,6 +46,8 @@ type SchoolInfo = {
     website: string;
     email: string;
     logo_url: string;
+    foundation_logo_url?: string | null;
+    unit_logo_url?: string | null;
 };
 
 type DossierData = {
@@ -141,6 +143,7 @@ type Props = {
 
 const props = defineProps<Props>();
 const page = usePage();
+const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
 
 // State Modal Edit
 const isEditModalOpen = ref(false);
@@ -209,6 +212,15 @@ const form = useForm({
 
 const photoPreview = ref<string | null>(props.dossier?.photo_url || null);
 
+watch(
+    () => props.dossier?.photo_url,
+    (newUrl) => {
+        if (!form.photo) {
+            photoPreview.value = newUrl || null;
+        }
+    }
+);
+
 const handlePhotoUpload = (e: Event) => {
     const target = e.target as HTMLInputElement;
     if (target.files && target.files[0]) {
@@ -222,6 +234,7 @@ const submitUpdate = () => {
     form.post('/student/dossier', {
         preserveScroll: true,
         onSuccess: () => {
+            form.photo = null;
             isEditModalOpen.value = false;
         },
     });
@@ -254,6 +267,7 @@ const printDocument = () => {
 
             <div class="flex items-center gap-2">
                 <Button
+                    v-if="!isAlumni"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -263,6 +277,12 @@ const printDocument = () => {
                     <Edit3 class="w-3.5 h-3.5 text-primary" />
                     <span>Ubah / Lengkapi Data</span>
                 </Button>
+                <span
+                    v-else
+                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                >
+                    Mode Arsip (Read-Only)
+                </span>
 
                 <Button
                     type="button"
@@ -294,7 +314,7 @@ const printDocument = () => {
                 <!-- KOP SURAT RESMI YAYASAN -->
                 <div class="pb-3 border-b-2 border-slate-900 flex flex-col sm:flex-row items-center gap-3 sm:gap-5 text-center">
                     <img
-                        :src="props.schoolInfo?.logo_url"
+                        :src="props.schoolInfo?.foundation_logo_url || props.schoolInfo?.logo_url"
                         alt="Logo Yayasan"
                         class="h-16 w-16 sm:h-20 sm:w-20 object-contain shrink-0"
                     />
@@ -312,7 +332,13 @@ const printDocument = () => {
                         </p>
                     </div>
 
-                    <div class="w-16 sm:w-20 shrink-0 hidden sm:block"></div>
+                    <img
+                        v-if="props.schoolInfo?.unit_logo_url && props.schoolInfo.unit_logo_url !== props.schoolInfo?.foundation_logo_url"
+                        :src="props.schoolInfo.unit_logo_url"
+                        :alt="`Logo ${props.schoolInfo?.school_name}`"
+                        class="h-14 w-14 sm:h-16 sm:w-16 object-contain shrink-0 hidden sm:block"
+                    />
+                    <div v-else class="w-16 sm:w-20 shrink-0 hidden sm:block"></div>
                 </div>
                 <div class="border-t border-slate-900 mt-0.5 mb-5"></div>
 

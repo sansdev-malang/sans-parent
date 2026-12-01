@@ -5,10 +5,9 @@ const Welcome = defineAsyncComponent(() => import('@/pages/Welcome.vue'));
 
 defineProps<{
     status?: string;
-    canResetPassword?: boolean;
 }>();
 </script>
 
 <template>
-    <Welcome :status="status" :can-reset-password="canResetPassword" />
+    <Welcome :status="status" />
 </template>

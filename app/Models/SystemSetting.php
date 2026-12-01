@@ -29,6 +29,7 @@ class SystemSetting extends Model
         'foundation_logo',
         'helpdesk_whatsapp',
         'helpdesk_hours',
+        'show_demo_accounts',
         'login_bg_type',
         'login_bg_gradient',
         'login_bg_image',
@@ -38,6 +39,7 @@ class SystemSetting extends Model
 
     protected $casts = [
         'login_bg_overlay_opacity' => 'integer',
+        'show_demo_accounts' => 'boolean',
     ];
 
     /**
@@ -63,6 +65,7 @@ class SystemSetting extends Model
                 'foundation_website' => 'https://sekolahanaksaleh.sch.id',
                 'helpdesk_whatsapp' => '081234567890',
                 'helpdesk_hours' => 'Senin - Jumat: 07.00 - 15.30 WIB',
+                'show_demo_accounts' => true,
                 'login_bg_type' => 'gradient',
                 'login_bg_image' => null,
                 'login_bg_video' => null,

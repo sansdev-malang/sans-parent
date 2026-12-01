@@ -155,11 +155,11 @@ let pollInterval: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
     // Sinkronisasi status penjemputan secara realtime tiap 5 detik
     pollInterval = setInterval(() => {
-        router.reload({
-            only: ['todayPickup', 'history'],
-            preserveScroll: true,
-            preserveState: true,
-        });
+        if (document.visibilityState === 'visible') {
+            router.reload({
+                only: ['todayPickup', 'history'],
+            });
+        }
     }, 5000);
 });
 

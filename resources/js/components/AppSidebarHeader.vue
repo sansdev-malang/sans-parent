@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import ChildSwitcher from '@/components/ChildSwitcher.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import type { BreadcrumbItem } from '@/types';
+import type { Auth, BreadcrumbItem } from '@/types';
 
 withDefaults(
     defineProps<{
@@ -15,6 +16,12 @@ withDefaults(
         breadcrumbs: () => [],
     },
 );
+
+const page = usePage<{ auth: Auth }>();
+const isAdmin = computed(() => Boolean(page.props.auth?.isAdmin));
+const isImpersonating = computed(() => Boolean(page.props.auth?.isImpersonating));
+const showChildSwitcher = computed(() => !isAdmin.value || isImpersonating.value);
+const mobileHomeHref = computed(() => (isAdmin.value && !isImpersonating.value ? '/admin/dashboard' : '/dashboard'));
 </script>
 
 <template>
@@ -26,7 +33,7 @@ withDefaults(
             <SidebarTrigger class="-ml-1 hidden md:flex" />
 
             <!-- Logo di Mobile (Identik dengan Logo Sidebar Desktop) -->
-            <Link href="/dashboard" class="flex items-center md:hidden min-w-0 max-w-[195px]">
+            <Link :href="mobileHomeHref" class="flex items-center md:hidden min-w-0 max-w-[195px]">
                 <AppLogo />
             </Link>
 
@@ -39,8 +46,8 @@ withDefaults(
             <!-- Tombol Switcher Dark / Light Mode -->
             <ThemeToggle />
 
-            <!-- Multi-Child Switcher untuk Wali Murid -->
-            <ChildSwitcher />
+            <!-- Multi-Child Switcher hanya untuk Wali Murid atau Admin yang sedang Impersonate -->
+            <ChildSwitcher v-if="showChildSwitcher" />
         </div>
     </header>
 </template>
