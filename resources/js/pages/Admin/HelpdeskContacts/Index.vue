@@ -511,7 +511,8 @@ const deleteContact = (item: HelpdeskContactItem) => {
         </div>
 
         <!-- Modal Tambah / Edit Kontak Layanan -->
-        <div v-if="isModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <Teleport to="body">
+            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="isModalOpen = false">
             <div class="bg-card border border-border rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
                 <div class="flex items-center justify-between border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
@@ -628,5 +629,6 @@ const deleteContact = (item: HelpdeskContactItem) => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

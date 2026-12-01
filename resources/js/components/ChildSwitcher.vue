@@ -193,7 +193,8 @@ const submitLinkChild = () => {
         </div>
 
         <!-- MODAL POPUP HUBUNGKAN ANAK -->
-        <div v-if="isLinkModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <Teleport to="body">
+            <div v-if="isLinkModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="isLinkModalOpen = false">
             <div class="bg-card border border-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
                 <div class="flex items-start justify-between border-b border-border/60 pb-3">
                     <div class="flex items-center gap-2.5">
@@ -265,5 +266,6 @@ const submitLinkChild = () => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

@@ -285,11 +285,13 @@ const submitPermit = () => {
     </div>
 
     <!-- Modal Buat Surat Izin Baru (Bottom-Sheet on Mobile) -->
-    <div
-        v-if="isCreateModalOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="isCreateModalOpen = false"
-    >
+    <Teleport to="body">
+        <div
+            v-if="isCreateModalOpen"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="isCreateModalOpen = false"
+        >
         <div class="bg-card border-t sm:border border-border w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
             <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
             <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
@@ -460,6 +462,7 @@ const submitPermit = () => {
                 </div>
             </form>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>
 

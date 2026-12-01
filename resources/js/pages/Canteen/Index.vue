@@ -159,65 +159,69 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
         </div>
 
         <!-- POPUP OTOMATIS: TAHAP PENGEMBANGAN -->
-        <div
-            v-if="showDevNoticeModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
-        >
-            <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
-                <button
-                    type="button"
-                    @click="showDevNoticeModal = false"
-                    class="absolute top-4 right-4 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                >
-                    <X class="w-4 h-4" />
-                </button>
-
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                        <Store class="w-6 h-6" />
-                    </div>
-                    <div>
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 mb-1">
-                            <Sparkles class="w-3 h-3" />
-                            Tahap Pengembangan
-                        </div>
-                        <h3 class="text-base sm:text-lg font-black text-foreground leading-tight">
-                            Kantin Sehat & Dompet Saku (SANS Pay)
-                        </h3>
-                    </div>
-                </div>
-
-                <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
-                    <p>
-                        Fitur <strong>Kantin Sehat & SANS Pay</strong> saat ini sedang dalam <strong>tahap integrasi dan uji coba</strong> dengan sistem mesin kasir pintar (POS) dan kartu nirsentuh (RFID) di kantin sekolah.
-                    </p>
-                    <div class="rounded-2xl bg-muted/60 p-3.5 border border-border/70 space-y-2">
-                        <div class="font-bold text-foreground text-xs flex items-center gap-1.5">
-                            <ShieldCheck class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                            <span>Fitur yang Akan Hadir:</span>
-                        </div>
-                        <ul class="list-disc list-inside space-y-1 text-[11.5px] text-muted-foreground pl-1">
-                            <li>Top up saldo saku digital siswa secara instan via VA / QRIS.</li>
-                            <li>Pembatasan jajan harian dan proteksi otomatis untuk makanan alergen siswa.</li>
-                            <li>Laporan gizi transparan: pantau menu makanan yang dibeli ananda setiap hari.</li>
-                        </ul>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground italic">
-                        *Data saldo, kartu, dan transaksi yang tampil pada halaman ini saat ini merupakan simulasi antarmuka.
-                    </p>
-                </div>
-
-                <div class="mt-6 flex justify-end">
-                    <Button
+        <Teleport to="body">
+            <div
+                v-if="showDevNoticeModal"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overscroll-contain"
+                @click.self="showDevNoticeModal = false"
+            >
+                <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 max-h-[90dvh] overflow-y-auto">
+                    <button
                         type="button"
-                        class="rounded-xl px-5 h-9 text-xs font-bold cursor-pointer"
                         @click="showDevNoticeModal = false"
+                        class="absolute top-4 right-4 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     >
-                        Saya Mengerti
-                    </Button>
+                        <X class="w-4 h-4" />
+                    </button>
+
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <Store class="w-6 h-6" />
+                        </div>
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 mb-1">
+                                <Sparkles class="w-3 h-3" />
+                                Tahap Pengembangan
+                            </div>
+                            <h3 class="text-base sm:text-lg font-black text-foreground leading-tight">
+                                Kantin Sehat & Dompet Saku (SANS Pay)
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
+                        <p>
+                            Fitur <strong>Kantin Sehat & SANS Pay</strong> saat ini sedang dalam <strong>tahap integrasi dan uji coba</strong> dengan sistem mesin kasir pintar (POS) dan kartu nirsentuh (RFID) di kantin sekolah.
+                        </p>
+                        <div class="rounded-2xl bg-muted/60 p-3.5 border border-border/70 space-y-2">
+                            <div class="font-bold text-foreground text-xs flex items-center gap-1.5">
+                                <ShieldCheck class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                <span>Fitur yang Akan Hadir:</span>
+                            </div>
+                            <ul class="list-disc list-inside space-y-1 text-[11.5px] text-muted-foreground pl-1">
+                                <li>Top up saldo saku digital siswa secara instan via VA / QRIS.</li>
+                                <li>Pembatasan jajan harian dan proteksi otomatis untuk makanan alergen siswa.</li>
+                                <li>Laporan gizi transparan: pantau menu makanan yang dibeli ananda setiap hari.</li>
+                            </ul>
+                        </div>
+                        <p class="text-[11px] text-muted-foreground italic">
+                            *Data saldo, kartu, dan transaksi yang tampil pada halaman ini saat ini merupakan simulasi antarmuka.
+                        </p>
+                    </div>
+
+                    <div class="mt-6 flex justify-end">
+                        <Button
+                            type="button"
+                            class="rounded-xl px-5 h-9 text-xs font-bold cursor-pointer"
+                            @click="showDevNoticeModal = false"
+                        >
+                            Saya Mengerti
+                        </Button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- BANNER PERINGATAN PENGEMBANGAN -->
         <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
@@ -484,11 +488,13 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
     </div>
 
     <!-- Modal Isi Saldo Kartu (Top Up - Bottom Sheet on Mobile) -->
-    <div
-        v-if="isTopUpModalOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="isTopUpModalOpen = false"
-    >
+    <Teleport to="body">
+        <div
+            v-if="isTopUpModalOpen"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="isTopUpModalOpen = false"
+        >
         <div class="bg-card border-t sm:border border-border w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
             <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
             <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
@@ -559,14 +565,17 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                 </div>
             </form>
         </div>
-    </div>
+        </div>
+    </Teleport>
 
     <!-- Modal Atur Batas Harian & Catatan Alergi (Bottom Sheet on Mobile) -->
-    <div
-        v-if="isSettingsModalOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="isSettingsModalOpen = false"
-    >
+    <Teleport to="body">
+        <div
+            v-if="isSettingsModalOpen"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="isSettingsModalOpen = false"
+        >
         <div class="bg-card border-t sm:border border-border w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
             <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
             <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
@@ -638,6 +647,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                 </div>
             </form>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>
 

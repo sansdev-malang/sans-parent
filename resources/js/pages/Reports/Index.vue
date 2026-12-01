@@ -387,10 +387,13 @@ const handleDirectDownload = (report: ReportItem) => {
     </div>
 
     <!-- Modal Konfirmasi Penerimaan Rapor -->
-    <div
-        v-if="showConfirmModal && activeReportToConfirm"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity"
-    >
+    <Teleport to="body">
+        <div
+            v-if="showConfirmModal && activeReportToConfirm"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
+            @click.self="closeConfirmModal"
+        >
         <div class="relative w-full max-w-lg rounded-2xl bg-card border border-border/80 p-5 sm:p-6 shadow-xl space-y-4">
             <!-- Modal Header -->
             <div class="flex items-start justify-between pb-3 border-b border-border/60">
@@ -477,5 +480,6 @@ const handleDirectDownload = (report: ReportItem) => {
                 </Button>
             </div>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>

@@ -803,11 +803,13 @@ const onMonthChange = (event: Event) => {
         <!-- ============================================================== -->
         <!-- MODAL LIGHTBOX FOTO DOKUMENTASI -->
         <!-- ============================================================== -->
-        <div
-            v-if="activePhotoModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-200"
-            @click.self="closePhotoModal"
-        >
+        <Teleport to="body">
+            <div
+                v-if="activePhotoModal"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                @click.self="closePhotoModal"
+            >
             <div class="relative max-w-3xl w-full bg-card rounded-2xl overflow-hidden shadow-2xl border border-border/80 space-y-3 p-4 sm:p-5">
                 <div class="flex items-center justify-between pb-2 border-b border-border/60">
                     <div>
@@ -845,5 +847,6 @@ const onMonthChange = (event: Event) => {
                 </div>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

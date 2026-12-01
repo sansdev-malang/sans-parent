@@ -665,7 +665,8 @@ const previewAsStudent = (st: StudentRow) => {
         </div>
 
         <!-- Modal Konfirmasi Sinkronisasi Data Unit -->
-        <div v-if="isSyncModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <Teleport to="body">
+            <div v-if="isSyncModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="!isSyncing && (isSyncModalOpen = false)">
             <div class="bg-card border border-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
                 <div class="flex items-start gap-3.5">
                     <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 flex items-center justify-center shrink-0">
@@ -713,5 +714,6 @@ const previewAsStudent = (st: StudentRow) => {
                 </div>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

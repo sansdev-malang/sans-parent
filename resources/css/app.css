@@ -178,6 +178,13 @@
     }
 }
 
+/* Kunci scroll halaman latar belakang saat modal terbuka */
+html:has([data-modal-backdrop='true']),
+body:has([data-modal-backdrop='true']) {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+}
+
 /* Safe Area Insets for Mobile App Devices */
 .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 1rem);

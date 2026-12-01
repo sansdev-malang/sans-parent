@@ -598,10 +598,13 @@ const methodOptions = [
     </div>
 
     <!-- MODAL POPUP QR CODE PASS CADANGAN -->
-    <div
-        v-if="showQrModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity"
-    >
+    <Teleport to="body">
+        <div
+            v-if="showQrModal"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
+            @click.self="showQrModal = false"
+        >
         <div class="relative w-full max-w-sm rounded-3xl bg-card border border-border/80 p-5 sm:p-6 shadow-2xl space-y-4 text-center">
             <div class="flex items-center justify-between pb-2 border-b border-border/60">
                 <div class="flex items-center gap-2">
@@ -664,5 +667,6 @@ const methodOptions = [
                 Tutup
             </Button>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>

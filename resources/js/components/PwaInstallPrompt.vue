@@ -111,11 +111,13 @@ const dismissPrompt = () => {
     </div>
 
     <!-- iOS Installation Guide Modal -->
-    <div
-        v-if="showIosModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="showIosModal = false"
-    >
+    <Teleport to="body">
+        <div
+            v-if="showIosModal"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="showIosModal = false"
+        >
         <div class="bg-card border border-border w-full max-w-sm rounded-2xl p-5 shadow-2xl relative space-y-3.5 text-xs">
             <button
                 class="absolute top-3.5 right-3.5 p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
@@ -167,6 +169,7 @@ const dismissPrompt = () => {
                 Mengerti
             </Button>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>
 

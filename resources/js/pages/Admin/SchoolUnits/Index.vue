@@ -265,7 +265,8 @@ const deleteUnit = (unit: SchoolUnitItem) => {
         </div>
 
         <!-- Modal Tambah / Edit Unit -->
-        <div v-if="isModalOpen" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <Teleport to="body">
+            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="isModalOpen = false">
             <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
@@ -465,5 +466,6 @@ const deleteUnit = (unit: SchoolUnitItem) => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

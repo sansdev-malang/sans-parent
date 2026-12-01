@@ -408,11 +408,13 @@ const getCategoryBadge = (category: string) => {
         </div>
 
         <!-- MODAL 1: UBAH KREDENSIAL KONEKSI DATABASE -->
-        <div
-            v-if="isEditModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
-            @click.self="closeEditModal"
-        >
+        <Teleport to="body">
+            <div
+                v-if="isEditModalOpen"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                @click.self="closeEditModal"
+            >
             <div class="bg-card border border-border rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-w-lg space-y-4 animate-in zoom-in-95 duration-200">
                 <div class="flex items-center justify-between pb-3 border-b border-border/60">
                     <div>
@@ -522,13 +524,16 @@ const getCategoryBadge = (category: string) => {
                 </form>
             </div>
         </div>
+        </Teleport>
 
         <!-- MODAL 2: TAMBAH KONEKSI DATABASE BARU -->
-        <div
-            v-if="isAddModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
-            @click.self="isAddModalOpen = false"
-        >
+        <Teleport to="body">
+            <div
+                v-if="isAddModalOpen"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                @click.self="isAddModalOpen = false"
+            >
             <div class="bg-card border border-border rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-w-lg space-y-4 animate-in zoom-in-95 duration-200">
                 <div class="flex items-center justify-between pb-3 border-b border-border/60">
                     <div>
@@ -651,5 +656,6 @@ const getCategoryBadge = (category: string) => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>

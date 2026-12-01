@@ -654,10 +654,13 @@ const printDocument = () => {
         <!-- ============================================================== -->
         <!-- MODAL FORM: UBAH / LENGKAPI DATA BUKU INDUK                     -->
         <!-- ============================================================== -->
-        <div
-            v-if="isEditModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xs overflow-y-auto"
-        >
+        <Teleport to="body">
+            <div
+                v-if="isEditModalOpen"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xs overflow-y-auto overscroll-contain"
+                @click.self="isEditModalOpen = false"
+            >
             <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 my-auto max-h-[90vh] flex flex-col">
                 <!-- Header Modal -->
                 <div class="flex items-center justify-between pb-4 border-b border-border/70 shrink-0">
@@ -1016,6 +1019,7 @@ const printDocument = () => {
                 </form>
             </div>
         </div>
+        </Teleport>
     </div>
 </template>
 

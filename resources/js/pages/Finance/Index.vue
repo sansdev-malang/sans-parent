@@ -356,11 +356,13 @@ const copyToClipboard = (text: string) => {
     </div>
 
     <!-- Modal Panduan Bayar / Virtual Account (Bottom-Sheet on Mobile) -->
-    <div
-        v-if="isPayModalOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="closePaymentModal"
-    >
+    <Teleport to="body">
+        <div
+            v-if="isPayModalOpen"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="closePaymentModal"
+        >
         <div class="bg-card border-t sm:border border-border w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
             <!-- Mobile pull bar -->
             <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
@@ -555,6 +557,7 @@ const copyToClipboard = (text: string) => {
                 </Button>
             </div>
         </div>
-    </div>
+        </div>
+    </Teleport>
 </template>
 

@@ -243,11 +243,13 @@ const closeMenu = () => {
     </nav>
 
     <!-- Mobile All-Modules Bottom Sheet Drawer -->
-    <div
-        v-if="isMenuSheetOpen"
-        class="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-        @click.self="closeMenu"
-    >
+    <Teleport to="body">
+        <div
+            v-if="isMenuSheetOpen"
+            data-modal-backdrop="true"
+            class="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            @click.self="closeMenu"
+        >
         <div class="bg-card border-t border-border rounded-t-3xl shadow-2xl p-4 sm:p-5 max-h-[85vh] overflow-y-auto space-y-4 animate-in slide-in-from-bottom duration-250 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]">
             <!-- Sheet Drag Handle -->
             <div class="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
@@ -332,6 +334,7 @@ const closeMenu = () => {
                 </Link>
             </div>
         </div>
-    </div>
+        </div>
+    </Teleport>
     </template>
 </template>
