@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     BookOpen,
     CalendarCheck,
     Check,
+    CheckCircle2,
     Clock,
-    Image as ImageIcon,
+    HeartHandshake,
+    Home,
     MessageCircle,
+    MessageSquareHeart,
+    Send,
     Sparkles,
     UserCheck,
     X,
@@ -64,11 +68,42 @@ type OptionItem = {
     label: string;
 };
 
+type EnrolledClassroom = {
+    id: number;
+    name: string;
+    full_name: string;
+    type: string;
+    type_label: string;
+    teacher_name?: string | null;
+};
+
+type WeeklyFeedbackItem = {
+    id: number;
+    classroom_name: string;
+    week_label: string;
+    week_range: string;
+    teacher: string;
+    highlights?: string | null;
+    teacher_narrative: string;
+    home_suggestion?: string | null;
+    parent_feedback?: string | null;
+    parent_mood?: string | null;
+    parent_name?: string | null;
+    parent_responded_at?: string | null;
+    teacher_reply?: string | null;
+    teacher_replied_at?: string | null;
+};
+
 type Props = {
     isPaud: boolean;
     unitName: string;
     classroomName?: string | null;
+    enrolledClassrooms?: EnrolledClassroom[];
+    selectedClassroomId?: number | string | null;
+    homeroomTeacherName?: string | null;
     journals: JournalEntry[];
+    weeklyFeedbacks?: WeeklyFeedbackItem[];
+    pendingFeedbackCount?: number;
     summary: JournalSummary;
     selectedAcademicYearId?: number | string;
     academicYears?: AcademicYearOption[];
@@ -80,7 +115,12 @@ const props = withDefaults(defineProps<Props>(), {
     isPaud: false,
     unitName: 'PAUD',
     classroomName: null,
+    enrolledClassrooms: () => [],
+    selectedClassroomId: null,
+    homeroomTeacherName: null,
     journals: () => [],
+    weeklyFeedbacks: () => [],
+    pendingFeedbackCount: 0,
     academicYears: () => [],
     availableMonths: () => [],
     selectedMonth: 'all',
@@ -88,6 +128,56 @@ const props = withDefaults(defineProps<Props>(), {
 
 const page = usePage<{ auth: Auth }>();
 const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+const flashSuccess = computed(() => (page.props.flash as any)?.success);
+const flashError = computed(() => (page.props.flash as any)?.error);
+
+// Tab aktif di PAUD: 'daily' (Jurnal Harian) | 'weekly' (Narasi & Umpan Balik Mingguan)
+const activeTab = ref<'daily' | 'weekly'>('daily');
+const editingFeedbackId = ref<number | null>(null);
+
+const moodOptions = [
+    { value: 'senang', label: 'Senang Melihat Perkembangannya' },
+    { value: 'bangga', label: 'Bangga' },
+    { value: 'terbantu', label: 'Saran Sangat Membantu' },
+    { value: 'perlu_diskusi', label: 'Ingin Diskusi Lebih Lanjut' },
+] as const;
+
+const getMoodLabel = (mood?: string | null) => {
+    const found = moodOptions.find((m) => m.value === mood);
+    return found ? found.label : 'Tanggapan Wali Murid';
+};
+
+const feedbackForms = ref<Record<number, { parent_feedback: string; parent_mood: string }>>({});
+const getFeedbackDraft = (item: WeeklyFeedbackItem) => {
+    if (!feedbackForms.value[item.id]) {
+        feedbackForms.value[item.id] = {
+            parent_feedback: item.parent_feedback || '',
+            parent_mood: item.parent_mood || 'senang',
+        };
+    }
+    return feedbackForms.value[item.id];
+};
+
+const submittingFeedbackId = ref<number | null>(null);
+const submitFeedback = (item: WeeklyFeedbackItem) => {
+    const draft = getFeedbackDraft(item);
+    if (!draft.parent_feedback.trim()) return;
+
+    submittingFeedbackId.value = item.id;
+    useForm({
+        feedback_id: item.id,
+        parent_feedback: draft.parent_feedback,
+        parent_mood: draft.parent_mood,
+    }).post('/academics/journal/feedback', {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingFeedbackId.value = null;
+        },
+        onFinish: () => {
+            submittingFeedbackId.value = null;
+        },
+    });
+};
 
 // Modal Photo Preview / Lightbox
 const activePhotoModal = ref<{ url: string; title: string; date: string } | null>(null);
@@ -100,12 +190,27 @@ const closePhotoModal = () => {
     activePhotoModal.value = null;
 };
 
+// Event Handler: Ganti Rombel / Kelas (Untuk PAUD Multi-Rombel)
+const onClassroomChange = (event: Event) => {
+    const target = event.target as HTMLSelectElement;
+    router.get(
+        '/academics/journal',
+        {
+            classroom_id: target.value,
+            academic_year_id: props.selectedAcademicYearId,
+            month: 'all',
+        },
+        { preserveState: true, preserveScroll: true },
+    );
+};
+
 // Event Handler: Ganti Tahun Ajaran
 const onAcademicYearChange = (event: Event) => {
     const target = event.target as HTMLSelectElement;
     router.get(
         '/academics/journal',
         {
+            classroom_id: props.selectedClassroomId,
             academic_year_id: target.value,
             month: 'all',
         },
@@ -119,6 +224,7 @@ const onMonthChange = (event: Event) => {
     router.get(
         '/academics/journal',
         {
+            classroom_id: props.selectedClassroomId,
             academic_year_id: props.selectedAcademicYearId,
             month: target.value,
         },
@@ -198,6 +304,53 @@ const onMonthChange = (event: Event) => {
         <!-- STATE 2: UNIT PAUD (DATA RIIL DARI SIM PAUD) -->
         <!-- ============================================================== -->
         <div v-else class="space-y-5">
+            <!-- Flash Alerts -->
+            <div
+                v-if="flashSuccess"
+                class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
+            >
+                <CheckCircle2 class="w-4 h-4 shrink-0" />
+                <span>{{ flashSuccess }}</span>
+            </div>
+            <div
+                v-if="flashError"
+                class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300"
+            >
+                {{ flashError }}
+            </div>
+
+            <!-- Tab Switcher: Jurnal Harian vs Narasi & Umpan Balik Mingguan -->
+            <div class="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-muted/60 border border-border/60">
+                <button
+                    type="button"
+                    @click="activeTab = 'daily'"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    :class="activeTab === 'daily'
+                        ? 'bg-background text-foreground shadow-xs border border-border/70'
+                        : 'text-muted-foreground hover:text-foreground'"
+                >
+                    <BookOpen class="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span>Jurnal Harian Kelas</span>
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'weekly'"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    :class="activeTab === 'weekly'
+                        ? 'bg-background text-foreground shadow-xs border border-border/70'
+                        : 'text-muted-foreground hover:text-foreground'"
+                >
+                    <MessageSquareHeart class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Narasi & Feedback Mingguan</span>
+                    <span
+                        v-if="pendingFeedbackCount > 0"
+                        class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none"
+                    >
+                        {{ pendingFeedbackCount }}
+                    </span>
+                </button>
+            </div>
+
             <!-- 3 Quick Metric Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <!-- 1. Jurnal Terbit -->
@@ -237,20 +390,46 @@ const onMonthChange = (event: Event) => {
                 </div>
             </div>
 
-            <!-- Feed Riwayat Jurnal Harian dengan Filter di Pojok Kanan Header -->
-            <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
+            <!-- ============================================================== -->
+            <!-- TAB 1: JURNAL HARIAN KELAS -->
+            <!-- ============================================================== -->
+            <div v-if="activeTab === 'daily'" class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
                 <!-- Header Card dengan Filter Tahun Ajaran & Periode Sejajar di Pojok Kanan -->
                 <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Jurnal Pembelajaran Harian</h2>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Jurnal Pembelajaran Harian</h2>
+                            <span v-if="classroomName" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-primary/10 text-primary border border-primary/20">
+                                {{ classroomName }}
+                            </span>
+                        </div>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
-                            Catatan resmi kegiatan belajar sentra dan perkembangan kelas
-                            <span v-if="classroomName" class="font-semibold text-foreground">({{ classroomName }})</span>
+                            <span v-if="homeroomTeacherName">
+                                Wali Kelas / Pengasuh: <strong class="text-foreground">{{ homeroomTeacherName }}</strong> &bull;
+                            </span>
+                            Catatan resmi kegiatan belajar sentra dan perkembangan ananda di kelas
                         </p>
                     </div>
 
-                    <!-- Filter Bar: Tahun Ajaran & Periode (Sejajar di Pojok Kanan) -->
+                    <!-- Filter Bar: Rombel, Tahun Ajaran & Periode (Sejajar di Pojok Kanan) -->
                     <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Dropdown Pilihan Rombel / Kelas (Untuk PAUD Multi-Rombel) -->
+                        <div v-if="enrolledClassrooms && enrolledClassrooms.length > 1" class="flex items-center gap-1.5">
+                            <label for="classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                                Rombel:
+                            </label>
+                            <select
+                                id="classroom-select"
+                                :value="selectedClassroomId"
+                                @change="onClassroomChange"
+                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                            >
+                                <option v-for="cr in enrolledClassrooms" :key="cr.id" :value="cr.id">
+                                    {{ cr.full_name }}
+                                </option>
+                            </select>
+                        </div>
+
                         <!-- Dropdown Tahun Ajaran -->
                         <div v-if="academicYears && academicYears.length > 0" class="flex items-center gap-1.5">
                             <label for="ay-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
@@ -412,6 +591,193 @@ const onMonthChange = (event: Event) => {
                             <p class="leading-relaxed text-[11px] whitespace-pre-line text-foreground/90">
                                 {{ entry.note }}
                             </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================== -->
+            <!-- TAB 2: NARASI & FEEDBACK MINGGUAN PAUD -->
+            <!-- ============================================================== -->
+            <div v-else class="rounded-2xl border border-border/70 bg-card overflow-hidden shadow-xs">
+                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-sm sm:text-base font-bold text-foreground">Narasi Perkembangan & Feedback Mingguan</h2>
+                            <span v-if="classroomName" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                                {{ classroomName }}
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-muted-foreground mt-0.5">
+                            Laporan mingguan personal ananda dari ustadzah dan kolom tanggapan dua arah wali murid
+                        </p>
+                    </div>
+
+                    <div v-if="enrolledClassrooms && enrolledClassrooms.length > 1" class="flex items-center gap-1.5">
+                        <label for="wf-classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">Rombel:</label>
+                        <select
+                            id="wf-classroom-select"
+                            :value="selectedClassroomId"
+                            @change="onClassroomChange"
+                            class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs cursor-pointer"
+                        >
+                            <option v-for="cr in enrolledClassrooms" :key="cr.id" :value="cr.id">
+                                {{ cr.full_name }}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div v-if="weeklyFeedbacks.length === 0" class="p-10 text-center space-y-3">
+                    <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
+                        <HeartHandshake class="w-6 h-6 text-muted-foreground/80" />
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-foreground">Belum Ada Narasi Mingguan</h3>
+                        <p class="text-xs text-muted-foreground max-w-md mx-auto">
+                            Wali kelas atau pendamping sentra belum menerbitkan catatan perkembangan mingguan untuk ananda pada rombel ini.
+                        </p>
+                    </div>
+                </div>
+
+                <div v-else class="p-4 sm:p-5 space-y-4">
+                    <div
+                        v-for="wf in weeklyFeedbacks"
+                        :key="wf.id"
+                        class="rounded-2xl border border-border/70 bg-muted/15 p-4 sm:p-5 space-y-4 shadow-2xs"
+                    >
+                        <!-- Header Pekan -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/50">
+                            <div class="space-y-0.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                        {{ wf.week_label }}
+                                    </span>
+                                    <span class="text-[11px] text-muted-foreground font-medium">{{ wf.classroom_name }}</span>
+                                </div>
+                                <p class="text-[11px] text-muted-foreground">Disusun oleh <strong class="text-foreground">{{ wf.teacher }}</strong></p>
+                            </div>
+
+                            <span
+                                class="self-start sm:self-center px-2.5 py-1 rounded-full text-[10px] font-bold border"
+                                :class="wf.parent_feedback
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25'"
+                            >
+                                {{ wf.parent_feedback ? 'Sudah Direspon Wali Murid' : 'Menunggu Tanggapan Anda' }}
+                            </span>
+                        </div>
+
+                        <!-- Pencapaian Positif -->
+                        <div v-if="wf.highlights" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5">
+                            <Sparkles class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <div class="text-xs">
+                                <p class="font-bold text-emerald-800 dark:text-emerald-300 text-[11px]">Momen & Pencapaian Positif Minggu Ini</p>
+                                <p class="text-foreground font-medium mt-0.5">{{ wf.highlights }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Narasi Guru -->
+                        <div class="space-y-1">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Catatan Perkembangan di Sekolah</p>
+                            <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line bg-card p-3.5 rounded-xl border border-border/60">
+                                {{ wf.teacher_narrative }}
+                            </p>
+                        </div>
+
+                        <!-- Saran Stimulasi di Rumah -->
+                        <div v-if="wf.home_suggestion" class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-start gap-2.5">
+                            <Home class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                            <div class="text-xs space-y-0.5">
+                                <p class="font-bold text-blue-800 dark:text-blue-300 text-[11px]">Saran Pembiasaan / Stimulasi di Rumah</p>
+                                <p class="text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.home_suggestion }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Feedback Orang Tua & Balasan Guru -->
+                        <div class="pt-3 border-t border-border/50 space-y-3">
+                            <!-- Tampilan Sudah Dibalas (dan tidak sedang mode edit) -->
+                            <div v-if="wf.parent_feedback && editingFeedbackId !== wf.id" class="space-y-2.5">
+                                <div class="p-3.5 rounded-xl bg-card border border-border/70 space-y-1.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[11px] font-bold text-foreground">Feedback Anda ({{ wf.parent_name || 'Wali Murid' }})</span>
+                                            <span v-if="wf.parent_mood" class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">
+                                                {{ getMoodLabel(wf.parent_mood) }}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            @click="editingFeedbackId = wf.id"
+                                            class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                        >
+                                            Ubah Tanggapan
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.parent_feedback }}</p>
+                                    <p v-if="wf.parent_responded_at" class="text-[10px] text-muted-foreground">{{ wf.parent_responded_at }}</p>
+                                </div>
+
+                                <!-- Balasan Guru -->
+                                <div v-if="wf.teacher_reply" class="ml-4 sm:ml-6 p-3.5 rounded-xl bg-emerald-500/10 border-l-3 border-emerald-500 space-y-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">Balasan {{ wf.teacher }}</span>
+                                        <span v-if="wf.teacher_replied_at" class="text-[10px] text-muted-foreground">{{ wf.teacher_replied_at }}</span>
+                                    </div>
+                                    <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.teacher_reply }}</p>
+                                </div>
+                            </div>
+
+                            <!-- Form Kirim / Edit Tanggapan Ortu -->
+                            <form v-else @submit.prevent="submitFeedback(wf)" class="p-3.5 rounded-xl bg-card border border-border/70 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-xs font-bold text-foreground">Kirim Feedback / Cerita Perkembangan di Rumah</p>
+                                    <button
+                                        v-if="wf.parent_feedback"
+                                        type="button"
+                                        @click="editingFeedbackId = null"
+                                        class="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                                    >
+                                        Batal
+                                    </button>
+                                </div>
+
+                                <!-- Mood Chips -->
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button
+                                        v-for="m in moodOptions"
+                                        :key="m.value"
+                                        type="button"
+                                        @click="getFeedbackDraft(wf).parent_mood = m.value"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
+                                        :class="getFeedbackDraft(wf).parent_mood === m.value
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted'"
+                                    >
+                                        {{ m.label }}
+                                    </button>
+                                </div>
+
+                                <textarea
+                                    v-model="getFeedbackDraft(wf).parent_feedback"
+                                    rows="3"
+                                    required
+                                    placeholder="Bagikan kesan, perkembangan ananda saat di rumah, atau hal yang ingin didiskusikan dengan ustadzah..."
+                                    class="w-full p-3 text-xs rounded-xl border border-border/70 bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                ></textarea>
+
+                                <div class="flex justify-end">
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        :disabled="submittingFeedbackId === wf.id"
+                                        class="h-8.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 cursor-pointer"
+                                    >
+                                        <Send class="w-3.5 h-3.5" />
+                                        <span>{{ wf.parent_feedback ? 'Perbarui Feedback' : 'Kirim Feedback' }}</span>
+                                    </Button>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>

@@ -86,6 +86,7 @@ const page = usePage();
 // Modals state
 const isTopUpModalOpen = ref(false);
 const isSettingsModalOpen = ref(false);
+const showDevNoticeModal = ref(true);
 
 // Top Up form
 const topUpForm = useForm({
@@ -155,6 +156,95 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                     Isi Saldo Kartu
                 </Button>
             </div>
+        </div>
+
+        <!-- POPUP OTOMATIS: TAHAP PENGEMBANGAN -->
+        <div
+            v-if="showDevNoticeModal"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+        >
+            <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+                <button
+                    type="button"
+                    @click="showDevNoticeModal = false"
+                    class="absolute top-4 right-4 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                    <X class="w-4 h-4" />
+                </button>
+
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <Store class="w-6 h-6" />
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 mb-1">
+                            <Sparkles class="w-3 h-3" />
+                            Tahap Pengembangan
+                        </div>
+                        <h3 class="text-base sm:text-lg font-black text-foreground leading-tight">
+                            Kantin Sehat & Dompet Saku (SANS Pay)
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
+                    <p>
+                        Fitur <strong>Kantin Sehat & SANS Pay</strong> saat ini sedang dalam <strong>tahap integrasi dan uji coba</strong> dengan sistem mesin kasir pintar (POS) dan kartu nirsentuh (RFID) di kantin sekolah.
+                    </p>
+                    <div class="rounded-2xl bg-muted/60 p-3.5 border border-border/70 space-y-2">
+                        <div class="font-bold text-foreground text-xs flex items-center gap-1.5">
+                            <ShieldCheck class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                            <span>Fitur yang Akan Hadir:</span>
+                        </div>
+                        <ul class="list-disc list-inside space-y-1 text-[11.5px] text-muted-foreground pl-1">
+                            <li>Top up saldo saku digital siswa secara instan via VA / QRIS.</li>
+                            <li>Pembatasan jajan harian dan proteksi otomatis untuk makanan alergen siswa.</li>
+                            <li>Laporan gizi transparan: pantau menu makanan yang dibeli ananda setiap hari.</li>
+                        </ul>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground italic">
+                        *Data saldo, kartu, dan transaksi yang tampil pada halaman ini saat ini merupakan simulasi antarmuka.
+                    </p>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <Button
+                        type="button"
+                        class="rounded-xl px-5 h-9 text-xs font-bold cursor-pointer"
+                        @click="showDevNoticeModal = false"
+                    >
+                        Saya Mengerti
+                    </Button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BANNER PERINGATAN PENGEMBANGAN -->
+        <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                    <Store class="w-4 h-4" />
+                </div>
+                <div>
+                    <div class="font-bold text-xs flex items-center gap-2">
+                        <span>Fitur Tahap Integrasi & Pengembangan</span>
+                        <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wide bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                            Pilot Project
+                        </span>
+                    </div>
+                    <p class="text-[11.5px] text-amber-800/80 dark:text-amber-300/80 mt-0.5 leading-relaxed">
+                        Layanan dompet saku dan kantin sehat sedang disinkronisasikan dengan sistem kasir kantin fisik sekolah. Seluruh angka saldo dan riwayat transaksi di bawah ini masih bersifat simulasi.
+                    </p>
+                </div>
+            </div>
+            <Button
+                size="sm"
+                variant="outline"
+                @click="showDevNoticeModal = true"
+                class="self-start sm:self-auto h-8 px-3 text-xs font-semibold border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/15 cursor-pointer shrink-0"
+            >
+                Pelajari Info
+            </Button>
         </div>
 
         <!-- Flash Alert -->

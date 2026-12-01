@@ -38,6 +38,33 @@ class Student extends Model
     }
 
     /**
+     * Aksesor dinamis untuk foto siswa jika tersimpan di SIM unit atau SPMB
+     */
+    public function getPhotoUrlAttribute($value): ?string
+    {
+        if (!empty($value)) {
+            return $value;
+        }
+
+        try {
+            $unit = strtolower((string) $this->unit);
+            if (in_array($unit, ['paud', 'sd', 'smp'])) {
+                $unitStudent = \Illuminate\Support\Facades\DB::connection($unit)->table('students')
+                    ->where('nis', $this->nis)
+                    ->first();
+                if ($unitStudent) {
+                    $candPhoto = $unitStudent->photo_url ?: ($unitStudent->student_photo_url ?? null);
+                    if ($candPhoto) {
+                        return asset('storage/' . ltrim($candPhoto, '/'));
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        return null;
+    }
+
+    /**
      * Relasi ke wali murid (Parent Users).
      */
     public function parents(): BelongsToMany

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import AppLogo from '@/components/AppLogo.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import ChildSwitcher from '@/components/ChildSwitcher.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
@@ -17,16 +19,23 @@ withDefaults(
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-4 md:px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 bg-background/80 backdrop-blur sticky top-0 z-30"
+        class="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-3.5 sm:px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 bg-background/80 backdrop-blur sticky top-0 z-30"
     >
-        <div class="flex items-center gap-2 min-w-0">
-            <SidebarTrigger class="-ml-1" />
+        <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Sidebar Trigger (Desktop Only, di mobile navigasi menu diwakilkan Bottom Nav) -->
+            <SidebarTrigger class="-ml-1 hidden md:flex" />
+
+            <!-- Logo di Mobile (Identik dengan Logo Sidebar Desktop) -->
+            <Link href="/dashboard" class="flex items-center md:hidden min-w-0 max-w-[195px]">
+                <AppLogo />
+            </Link>
+
             <template v-if="breadcrumbs && breadcrumbs.length > 0">
                 <Breadcrumbs :breadcrumbs="breadcrumbs" class="hidden sm:flex" />
             </template>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
             <!-- Tombol Switcher Dark / Light Mode -->
             <ThemeToggle />
 

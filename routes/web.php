@@ -87,6 +87,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('permits', [PermitController::class, 'index'])->name('permits');
     Route::post('permits', [PermitController::class, 'store'])->name('permits.store');
     Route::get('academics/journal', JournalController::class)->name('journal');
+    Route::post('academics/journal/feedback', [JournalController::class, 'storeFeedback'])->name('journal.feedback.store');
     Route::get('academics/cbt', CbtResultController::class)->name('cbt');
     Route::get('growth/ddtk', DdtkController::class)->name('growth.ddtk');
     Route::get('reports', [ReportCardController::class, 'index'])->name('reports');
@@ -101,6 +102,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('canteen/limit', [CanteenController::class, 'updateLimit'])->name('canteen.limit');
     Route::post('canteen/topup', [CanteenController::class, 'topUp'])->name('canteen.topup');
     Route::get('announcements', AnnouncementController::class)->name('announcements');
+    Route::get('announcements/{id}/attachment', [AnnouncementController::class, 'downloadAttachment'])->name('announcements.attachment');
+    Route::get('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'index'])->name('student.dossier');
+    Route::post('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'update'])->name('student.dossier.update');
     Route::post('switch-student/{student}', StudentSwitchController::class)->name('student.switch');
     Route::post('link-child', \App\Http\Controllers\ParentLinkChildController::class)->name('student.link');
 });

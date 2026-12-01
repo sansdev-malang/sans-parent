@@ -28,7 +28,12 @@ class PickupController extends Controller
         // 1. Data penjemputan hari ini (jika sudah diajukan)
         $todayPickup = null;
         if ($student) {
-            $todayPickupModel = DigitalPickup::where('student_id', $student->id)
+            $todayPickupModel = DigitalPickup::where(function ($q) use ($student) {
+                    if (!empty($student->nis)) {
+                        $q->where('nis', $student->nis);
+                    }
+                    $q->orWhere('student_id', $student->id);
+                })
                 ->whereDate('pickup_date', $todayDate)
                 ->whereIn('status', ['pending', 'called', 'completed'])
                 ->latest()
@@ -59,7 +64,12 @@ class PickupController extends Controller
         // 2. Riwayat penjemputan sebelumnya
         $history = [];
         if ($student) {
-            $historyModels = DigitalPickup::where('student_id', $student->id)
+            $historyModels = DigitalPickup::where(function ($q) use ($student) {
+                    if (!empty($student->nis)) {
+                        $q->where('nis', $student->nis);
+                    }
+                    $q->orWhere('student_id', $student->id);
+                })
                 ->orderBy('pickup_date', 'desc')
                 ->orderBy('id', 'desc')
                 ->take(15)
@@ -135,14 +145,26 @@ class PickupController extends Controller
             default => $validated['picker_name'] ?: 'Penjemput Keluarga',
         };
 
-        // Buat atau update permohonan penjemputan untuk tanggal tersebut
+        $unitCode = strtolower($student->unit ?? 'paud');
+        $targetStudentId = $student->id;
+        try {
+            $unitStudent = \Illuminate\Support\Facades\DB::connection($unitCode)->table('students')
+                ->where('nis', $student->nis)
+                ->first();
+            if ($unitStudent) {
+                $targetStudentId = $unitStudent->id;
+            }
+        } catch (\Throwable $e) {}
+
+        // Buat atau update permohonan penjemputan untuk tanggal tersebut (cocokkan via NIS & Tanggal)
         DigitalPickup::updateOrCreate(
             [
-                'student_id' => $student->id,
+                'nis' => $student->nis,
                 'pickup_date' => $validated['pickup_date'],
             ],
             [
-                'unit' => strtolower($student->unit ?? 'paud'),
+                'student_id' => $targetStudentId,
+                'unit' => $unitCode,
                 'nis' => $student->nis,
                 'student_name' => $student->name,
                 'classroom' => $student->classroom,
@@ -170,7 +192,12 @@ class PickupController extends Controller
         $student = $user?->currentStudent();
 
         $pickup = DigitalPickup::where('id', $id)
-            ->where('student_id', $student?->id)
+            ->where(function ($q) use ($student) {
+                if (!empty($student?->nis)) {
+                    $q->where('nis', $student->nis);
+                }
+                $q->orWhere('student_id', $student?->id);
+            })
             ->first();
 
         if (! $pickup) {

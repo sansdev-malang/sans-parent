@@ -2,116 +2,173 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SchoolUnit;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AnnouncementController extends Controller
 {
     /**
-     * Menampilkan daftar agenda kegiatan dan surat edaran sekolah.
+     * Menampilkan daftar pengumuman resmi wali murid dari tabel parent_announcements unit ananda.
      */
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
         $student = $user->currentStudent();
-
+        $unit = strtolower((string) ($student?->unit ?? 'sd'));
         $selectedCategory = $request->input('category', 'all');
 
-        // Pengumuman dan agenda kontekstual per unit
-        $announcements = [
-            [
-                'id' => 1,
-                'title' => 'Pertemuan Parenting & Pembagian Portofolio Pembelajaran Triwulan',
-                'category' => 'Parenting',
-                'category_slug' => 'parenting',
-                'date_formatted' => 'Sabtu, 31 Oktober 2026',
-                'day' => '31',
-                'month' => 'Okt',
-                'year' => '2026',
-                'time' => '08.00 - 11.30 WIB',
-                'location' => 'Aula Graha Anak Saleh (Kampus Candi Panggung)',
-                'speaker' => 'Dra. Hj. Nurul Farida, M.Psi (Pakar Parenting Islami)',
-                'description' => 'Pertemuan silaturahmi wali murid dan guru kelas untuk membahas perkembangan karakter, kemandirian ananda, serta penyerahan portofolio hasil karya triwulan pertama.',
-                'has_attachment' => true,
-                'attachment_name' => 'Undangan_Parenting_Triwulan_1.pdf',
-            ],
-            [
-                'id' => 2,
-                'title' => match ($student?->unit) {
-                    'paud' => 'Pemberitahuan Kegiatan Field Trip Edukatif: Mengenal Satwa & Kebun Organik',
-                    'smp' => 'Pemberitahuan Agenda Science Camp & Eksplorasi Ekosistem Gunung Bromo',
-                    default => 'Pemberitahuan Kegiatan Outing Class Semester Ganjil: Kampung Edukasi',
-                },
-                'category' => 'Agenda',
-                'category_slug' => 'agenda',
-                'date_formatted' => 'Kamis, 05 November 2026',
-                'day' => '05',
-                'month' => 'Nov',
-                'year' => '2026',
-                'time' => '06.30 - 15.00 WIB',
-                'location' => match ($student?->unit) {
-                    'paud' => 'Taman Agrowisata Buah Batu, Malang',
-                    'smp' => 'Balai Konservasi Alam Bromo Tengger Semeru',
-                    default => 'Kampung Edukasi Pertanian Organik, Batu',
-                },
-                'speaker' => 'Tim Kesiswaan & Wali Kelas',
-                'description' => 'Kegiatan pembelajaran kontekstual luar kelas untuk mengasah kepekaan sosial, tadabbur alam, kemandirian, dan kerja sama tim antar siswa.',
-                'has_attachment' => true,
-                'attachment_name' => 'Surat_Pemberitahuan_Outing_Class.pdf',
-            ],
-            [
-                'id' => 3,
-                'title' => 'Surat Edaran Jadwal Asesmen Sumatif Akhir Semester (SAS) Ganjil 2024/2025',
-                'category' => 'Surat Edaran',
-                'category_slug' => 'edaran',
-                'date_formatted' => 'Senin, 30 November 2026',
-                'day' => '30',
-                'month' => 'Nov',
-                'year' => '2026',
-                'time' => 'Sesuai Jadwal SANS CBT',
-                'location' => 'Laboratorium Komputer & Ruang Kelas Masing-Masing',
-                'speaker' => 'Panitia Asesmen Akademik Yayasan',
-                'description' => 'Pelaksanaan asesmen berbasis digital SANS CBT. Dimohon wali murid mendampingi istirahat dan kesiapan belajar ananda di rumah.',
-                'has_attachment' => true,
-                'attachment_name' => 'Jadwal_Resmi_SAS_Ganjil_2024.pdf',
-            ],
-            [
-                'id' => 4,
-                'title' => 'Pemberitahuan Libur Resmi Hari Santri Nasional & Kegiatan Bakti Sosial',
-                'category' => 'Surat Edaran',
-                'category_slug' => 'edaran',
-                'date_formatted' => 'Kamis, 22 Oktober 2026',
-                'day' => '22',
-                'month' => 'Okt',
-                'year' => '2026',
-                'time' => 'Sepanjang Hari',
-                'location' => 'Seluruh Unit Kampus Anak Saleh',
-                'speaker' => 'Sekretariat Yayasan Anak Saleh',
-                'description' => 'Kegiatan belajar mengajar ditiadakan dalam rangka memperingati Hari Santri Nasional. Seluruh siswa dihimbau berpartisipasi dalam program sedekah jumat berkah.',
-                'has_attachment' => false,
-                'attachment_name' => null,
-            ],
-        ];
+        // Resolusi ID kelas aktif ananda di database unit (termasuk multi-rombel PAUD)
+        $unitStudent = null;
+        $studentClassroomIds = [];
+        try {
+            if (! empty($student?->nis)) {
+                $unitStudent = DB::connection($unit)->table('students')->where('nis', $student->nis)->first();
+            }
+            if (! $unitStudent && ! empty($student?->name)) {
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where('full_name', 'like', '%' . trim($student->name) . '%')
+                    ->first();
+            }
+            if ($unitStudent) {
+                $studentClassroomIds = array_values(array_unique(array_filter([
+                    $unitStudent->classroom_id ?? null,
+                    $unit === 'paud' ? ($unitStudent->daycare_classroom_id ?? null) : null,
+                    $unit === 'paud' ? ($unitStudent->tpq_classroom_id ?? null) : null,
+                ])));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
-        // Filter berdasarkan kategori jika ada
-        if ($selectedCategory !== 'all') {
-            $announcements = array_values(array_filter($announcements, function ($item) use ($selectedCategory) {
-                return $item['category_slug'] === $selectedCategory;
-            }));
+        // Ambil pengumuman wali murid riil dari database unit
+        $announcements = [];
+        try {
+            $classroomNames = [];
+            if (! empty($studentClassroomIds)) {
+                $classroomNames = DB::connection($unit)->table('classrooms')
+                    ->whereIn('id', $studentClassroomIds)
+                    ->pluck('name', 'id')
+                    ->toArray();
+            }
+
+            $query = DB::connection($unit)->table('parent_announcements')
+                ->where('is_active', 1)
+                ->where(function ($q) {
+                    $q->whereNull('publish_date')
+                        ->orWhere('publish_date', '<=', now());
+                })
+                ->where(function ($q) {
+                    $q->whereNull('expiry_date')
+                        ->orWhere('expiry_date', '>=', now()->toDateString());
+                });
+
+            if ($selectedCategory !== 'all') {
+                $query->where('category', $selectedCategory);
+            }
+
+            $rawItems = $query
+                ->orderByDesc('is_pinned')
+                ->orderByDesc('publish_date')
+                ->orderByDesc('id')
+                ->get();
+
+            // Filter berdasarkan target audiens (seluruh wali murid unit atau rombel spesifik anak)
+            $filteredItems = $rawItems->filter(function ($item) use ($studentClassroomIds) {
+                if (($item->target_type ?? 'all') === 'all') {
+                    return true;
+                }
+                $targetIds = json_decode((string) ($item->target_classroom_ids ?? '[]'), true) ?: [];
+                $targetIds = array_map('intval', $targetIds);
+                return ! empty(array_intersect($studentClassroomIds, $targetIds));
+            });
+
+            $announcements = $filteredItems->values()->map(function ($item) use ($unit, $studentClassroomIds, $classroomNames) {
+                $dt = $item->publish_date ? Carbon::parse($item->publish_date) : Carbon::parse($item->created_at);
+
+                $targetLabel = 'Seluruh Wali Murid Unit';
+                if (($item->target_type ?? 'all') === 'classrooms') {
+                    $targetIds = array_map('intval', json_decode((string) ($item->target_classroom_ids ?? '[]'), true) ?: []);
+                    $matchedIds = array_intersect($studentClassroomIds, $targetIds);
+                    $names = array_filter(array_map(fn ($id) => $classroomNames[$id] ?? null, $matchedIds));
+                    $targetLabel = ! empty($names) ? 'Khusus Kelas ' . implode(', ', $names) : 'Khusus Rombel';
+                }
+
+                return [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'category' => ucfirst($item->category ?? 'Umum'),
+                    'category_slug' => strtolower($item->category ?? 'umum'),
+                    'is_pinned' => (bool) ($item->is_pinned ?? false),
+                    'target_label' => $targetLabel,
+                    'date_formatted' => $dt->translatedFormat('l, d F Y'),
+                    'day' => $dt->format('d'),
+                    'month' => $dt->translatedFormat('M'),
+                    'year' => $dt->format('Y'),
+                    'time' => $dt->format('H.i') . ' WIB',
+                    'location' => 'Unit ' . strtoupper($unit) . ' Anak Saleh',
+                    'description' => trim(strip_tags((string) $item->content)),
+                    'has_attachment' => ! empty($item->attachment),
+                    'attachment_name' => ! empty($item->attachment) ? basename($item->attachment) : null,
+                    'attachment_url' => ! empty($item->attachment) ? route('announcements.attachment', ['id' => $item->id]) : null,
+                ];
+            })->toArray();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $schoolUnit = SchoolUnit::where('slug', $unit)->first();
+        $waUrl = null;
+        if (! empty($schoolUnit?->phone)) {
+            $digits = preg_replace('/[^0-9]/', '', $schoolUnit->phone);
+            if (str_starts_with($digits, '0')) {
+                $digits = '62' . substr($digits, 1);
+            }
+            if (strlen($digits) >= 8) {
+                $waUrl = 'https://wa.me/' . $digits . '?text=' . urlencode('Halo Tata Usaha ' . ($schoolUnit->name ?? 'Sekolah Anak Saleh') . ', saya ingin menanyakan informasi pengumuman wali murid.');
+            }
         }
 
         $summary = [
-            'upcoming_events' => 2,
-            'active_circulars' => 2,
-            'academic_period' => 'Semester Ganjil 2024/2025',
+            'upcoming_events' => count($announcements),
+            'active_circulars' => count(array_filter($announcements, fn ($a) => $a['has_attachment'])),
+            'academic_period' => 'Tahun Ajaran ' . ($student?->academic_year ?? '2026/2027'),
         ];
 
         return Inertia::render('Announcements/Index', [
             'announcements' => $announcements,
             'summary' => $summary,
             'selectedCategory' => $selectedCategory,
+            'schoolWaUrl' => $waUrl,
         ]);
     }
-}
 
+    /**
+     * Mengunduh lampiran pengumuman wali murid langsung dari storage unit aktif.
+     */
+    public function downloadAttachment(Request $request, int $id)
+    {
+        $student = $request->user()?->currentStudent();
+        $unit = strtolower((string) ($student?->unit ?? 'sd'));
+
+        $item = DB::connection($unit)->table('parent_announcements')->where('id', $id)->first();
+        if (! $item || empty($item->attachment)) {
+            abort(404, 'Lampiran tidak ditemukan.');
+        }
+
+        $unitPath = base_path("../sans-{$unit}/storage/app/public/" . ltrim($item->attachment, '/'));
+        if (file_exists($unitPath)) {
+            return response()->download($unitPath, basename($item->attachment));
+        }
+
+        $localPath = storage_path('app/public/' . ltrim($item->attachment, '/'));
+        if (file_exists($localPath)) {
+            return response()->download($localPath, basename($item->attachment));
+        }
+
+        abort(404, 'Berkas lampiran tidak ditemukan di penyimpanan unit.');
+    }
+}

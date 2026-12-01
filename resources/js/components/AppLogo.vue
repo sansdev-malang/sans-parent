@@ -27,8 +27,8 @@ const onLogoLoad = (e: Event) => {
             :alt="settings.app_name"
             @load="onLogoLoad"
             :class="[
-                'h-9 sm:h-10 w-auto object-contain object-left shrink-0 drop-shadow-xs select-none transition-all',
-                isWideLogo ? 'max-w-[145px]' : 'max-w-[44px]'
+                'h-8 sm:h-10 w-auto object-contain object-left shrink-0 drop-shadow-xs select-none transition-all',
+                isWideLogo ? 'max-w-[105px] sm:max-w-[145px]' : 'max-w-[36px] sm:max-w-[44px]'
             ]"
         />
 

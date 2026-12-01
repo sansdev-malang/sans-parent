@@ -191,7 +191,7 @@ class ReportCardController extends Controller
                     'description' => $isRegAvailable
                         ? ($isMid
                             ? 'Laporan hasil observasi capaian tengah semester (Nilai Agama & Budi Pekerti, Jati Diri, serta Dasar-dasar Literasi dan STEAM).'
-                            : 'Dokumen resmi capaian hasil belajar akhir semester Kurikulum Merdeka PAUD dan Projek Penguatan Profil Pelajar Pancasila (P5).')
+                            : 'Dokumen resmi capaian hasil belajar akhir semester Kurikulum Merdeka PAUD, Projek Penguatan Profil Pelajar Pancasila (P5), dan kegiatan ekstrakurikuler.')
                         : 'Dokumen laporan capaian belajar untuk periode ini belum diinput / belum diterbitkan oleh wali kelas.',
                     'file_format' => 'Dokumen PDF Resmi',
                     'is_available' => $isRegAvailable,
@@ -298,68 +298,6 @@ class ReportCardController extends Controller
                         'classroom_id' => $cTpq->id,
                     ]),
                 ];
-            }
-
-            // --- RAPOR 4: Rapor Ekstrakurikuler (Hanya untuk anak TK/KB atau yang memiliki keikutsertaan ekskul di semester akhir) ---
-            if (! $isMid) {
-                $extraRecord = null;
-                $isEnrolledInExtra = false;
-
-                try {
-                    $extraRecord = DB::table('sans-rapor.paud_extracurricular_assessments')
-                        ->where('student_id', $unitStudentId)
-                        ->where('semester', $selectedSemester)
-                        ->first();
-
-                    $extraMemberCount = DB::table('sans-rapor.paud_extracurricular_members')
-                        ->where('student_id', $unitStudentId)
-                        ->count();
-
-                    $isEnrolledInExtra = ! empty($extraRecord) || $extraMemberCount > 0;
-                } catch (\Throwable $e) {}
-
-                // Rapor ekskul muncul jika murid adalah siswa TK/KB reguler ATAU terdaftar di kegiatan ekskul
-                if ($cReg || $isEnrolledInExtra) {
-                    $isEkstraAvailable = ! empty($extraRecord) && (
-                        ! empty($extraRecord->indicator_grades) ||
-                        ! empty($extraRecord->teacher_advice) ||
-                        ! empty($extraRecord->pdf_path)
-                    );
-
-                    $coachName = $extraRecord?->coach_name;
-                    if (! $coachName && $extraRecord?->activity_id) {
-                        try {
-                            $act = DB::table('sans-rapor.paud_extracurricular_activities')->find($extraRecord->activity_id);
-                            $coachName = $act?->coordinator_name;
-                        } catch (\Throwable $e) {}
-                    }
-                    $coachName = $coachName ?: 'Koordinator & Pembina Ekstrakurikuler';
-
-                    $ekstraKey = 'ekstra';
-                    $isConfirmedEkstra = isset($confirmations[$ekstraKey]);
-                    $reports[] = [
-                        'key' => $ekstraKey,
-                        'title' => 'Rapor Ekstrakurikuler (Bakat & Minat)',
-                        'type_label' => 'Rapor Ekstrakurikuler',
-                        'category' => 'Pengembangan Minat & Bakat',
-                        'classroom' => 'Kegiatan Ekstrakurikuler',
-                        'penanggung_jawab' => $coachName,
-                        'description' => $isEkstraAvailable
-                            ? 'Rekapitulasi aktivitas bakat dan minat, rekap presensi kehadiran per sesi, evaluasi indikator capaian, dan catatan motivasi pembina.'
-                            : 'Penilaian kegiatan ekstrakurikuler minat & bakat belum diinput oleh pembina / pelatih.',
-                        'file_format' => 'Dokumen PDF Resmi',
-                        'is_available' => $isEkstraAvailable,
-                        'status' => $isEkstraAvailable ? 'ready' : 'not_available',
-                        'status_label' => $isEkstraAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
-                        'is_confirmed' => $isConfirmedEkstra,
-                        'confirmed_at' => $isConfirmedEkstra ? $confirmations[$ekstraKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
-                        'download_url' => route('reports.download', [
-                            'academic_year' => $selectedAcademicYear,
-                            'semester' => $selectedSemester,
-                            'report_key' => $ekstraKey,
-                        ]),
-                    ];
-                }
             }
 
         } else {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import {
     AlertCircle,
@@ -149,6 +149,26 @@ const cancelPickup = (pickupId: number) => {
         });
     }
 };
+
+let pollInterval: ReturnType<typeof setInterval> | null = null;
+
+onMounted(() => {
+    // Sinkronisasi status penjemputan secara realtime tiap 5 detik
+    pollInterval = setInterval(() => {
+        router.reload({
+            only: ['todayPickup', 'history'],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }, 5000);
+});
+
+onUnmounted(() => {
+    if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+    }
+});
 
 const methodOptions = [
     {

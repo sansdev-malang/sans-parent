@@ -1,0 +1,384 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StudentDossierController extends Controller
+{
+    /**
+     * Menampilkan lembar Buku Induk & Data Pokok Murid (Dossier) ala tampilan kertas A4 SPMB.
+     */
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $student = $user?->currentStudent();
+
+        if (! $student) {
+            return Inertia::render('Student/Dossier', [
+                'hasStudent' => false,
+                'student' => null,
+                'dossier' => null,
+                'schoolInfo' => null,
+            ]);
+        }
+
+        $unit = strtolower((string) ($student->unit ?? 'sd'));
+        $unitStudent = null;
+        $classroom = null;
+        $academicYear = null;
+
+        try {
+            if (! empty($student->nis)) {
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where('nis', $student->nis)
+                    ->first();
+            }
+
+            if (! $unitStudent && ! empty($student->name)) {
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->first();
+            }
+
+            if ($unitStudent && ! empty($unitStudent->classroom_id)) {
+                $classroom = DB::connection($unit)->table('classrooms')
+                    ->where('id', $unitStudent->classroom_id)
+                    ->first();
+            }
+
+            if ($unitStudent && ! empty($unitStudent->academic_year_id)) {
+                $academicYear = DB::connection($unit)->table('academic_years')
+                    ->where('id', $unitStudent->academic_year_id)
+                    ->first();
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Susun Informasi Unit Sekolah & Kop Surat
+        $schoolInfo = $this->resolveSchoolInfo($unit, $student);
+
+        // Susun Data Dossier Lengkap
+        $dossier = $this->buildDossierData($unitStudent, $student, $classroom, $academicYear);
+
+        return Inertia::render('Student/Dossier', [
+            'hasStudent' => true,
+            'unit' => $unit,
+            'schoolInfo' => $schoolInfo,
+            'dossier' => $dossier,
+        ]);
+    }
+
+    /**
+     * Memperbarui data Buku Induk Siswa dari Portal Wali Murid ke Database Unit Sekolah.
+     */
+    public function update(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $student = $user?->currentStudent();
+
+        if (! $student || empty($student->nis)) {
+            return back()->with('error', 'Data siswa tidak valid.');
+        }
+
+        $unit = strtolower((string) ($student->unit ?? 'sd'));
+
+        $validated = $request->validate([
+            // Identitas Pribadi
+            'nickname' => 'nullable|string|max:50',
+            'birth_certificate_no' => 'nullable|string|max:100',
+            'nik' => 'nullable|string|max:30',
+            'no_kk' => 'nullable|string|max:30',
+            'nisn' => 'nullable|string|max:30',
+            'gender' => 'nullable|string|in:L,P',
+            'birth_place' => 'nullable|string|max:100',
+            'birth_date' => 'nullable|date',
+            'religion' => 'nullable|string|max:50',
+            'citizenship' => 'nullable|string|max:50',
+            'child_number' => 'nullable|integer|min:1|max:20',
+            'siblings_count' => 'nullable|integer|min:0|max:20',
+            'home_language' => 'nullable|string|max:50',
+            'special_needs_type' => 'nullable|string|max:100',
+
+            // Data Fisik & Kesehatan
+            'blood_type' => 'nullable|string|max:5',
+            'height' => 'nullable|numeric|min:30|max:250',
+            'weight' => 'nullable|numeric|min:3|max:200',
+            'frequent_disease' => 'nullable|string|max:255',
+            'severe_disease_history' => 'nullable|string|max:255',
+
+            // Domisili & Tempat Tinggal
+            'address' => 'nullable|string|max:255',
+            'rt' => 'nullable|string|max:10',
+            'rw' => 'nullable|string|max:10',
+            'dusun' => 'nullable|string|max:100',
+            'village' => 'nullable|string|max:100',
+            'district' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:10',
+            'living_with' => 'nullable|string|max:50',
+            'transportation' => 'nullable|string|max:50',
+
+            // Data Orang Tua (Ayah)
+            'father_name' => 'nullable|string|max:150',
+            'father_nik' => 'nullable|string|max:30',
+            'father_birth_place' => 'nullable|string|max:100',
+            'father_birth_date' => 'nullable|date',
+            'father_education' => 'nullable|string|max:50',
+            'father_job' => 'nullable|string|max:100',
+            'father_income' => 'nullable|string|max:100',
+            'father_phone' => 'nullable|string|max:30',
+
+            // Data Orang Tua (Ibu)
+            'mother_name' => 'nullable|string|max:150',
+            'mother_nik' => 'nullable|string|max:30',
+            'mother_birth_place' => 'nullable|string|max:100',
+            'mother_birth_date' => 'nullable|date',
+            'mother_education' => 'nullable|string|max:50',
+            'mother_job' => 'nullable|string|max:100',
+            'mother_income' => 'nullable|string|max:100',
+            'mother_phone' => 'nullable|string|max:30',
+
+            // Kontak Darurat & Minat
+            'emergency_contact_name' => 'nullable|string|max:100',
+            'emergency_contact_phone' => 'nullable|string|max:30',
+            'emergency_contact_relation' => 'nullable|string|max:50',
+            'student_hobby' => 'nullable|string|max:150',
+            'student_aspiration' => 'nullable|string|max:150',
+
+            // File Pas Foto Siswa (Bila diupload)
+            'photo' => 'nullable|image|max:3072',
+        ]);
+
+        try {
+            // Upload Foto jika ada
+            if ($request->hasFile('photo')) {
+                $file = $request->file('photo');
+                $filename = 'photo_' . $student->nis . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $path = $file->storeAs('student_photos', $filename, 'public');
+                $validated['student_photo_url'] = '/storage/' . $path;
+            }
+            unset($validated['photo']);
+
+            // Filter field null/empty string jika diperlukan
+            $updateData = array_filter($validated, fn($val) => $val !== null);
+            $updateData['updated_at'] = now();
+
+            // 1. Simpan ke Database Unit Sekolah
+            DB::connection($unit)->table('students')
+                ->where('nis', $student->nis)
+                ->update($updateData);
+
+            // 2. Sinkronkan juga field terkait di tabel students lokal sans-parent
+            $localSyncData = [];
+            if (isset($validated['nickname'])) $localSyncData['nickname'] = $validated['nickname'];
+            if (isset($validated['nisn'])) $localSyncData['nisn'] = $validated['nisn'];
+            if (isset($validated['no_kk'])) $localSyncData['no_kk'] = $validated['no_kk'];
+            if (isset($validated['gender'])) $localSyncData['gender'] = $validated['gender'];
+            if (isset($validated['birth_place'])) $localSyncData['birth_place'] = $validated['birth_place'];
+            if (isset($validated['birth_date'])) $localSyncData['birth_date'] = $validated['birth_date'];
+            if (isset($validated['student_photo_url'])) $localSyncData['photo_url'] = $validated['student_photo_url'];
+            if (!empty($validated['father_name']) || !empty($validated['mother_name'])) {
+                $localSyncData['parent_name'] = $validated['father_name'] ?: ($validated['mother_name'] ?? $student->parent_name);
+            }
+            if (!empty($validated['father_phone']) || !empty($validated['mother_phone'])) {
+                $localSyncData['parent_phone'] = $validated['father_phone'] ?: ($validated['mother_phone'] ?? $student->parent_phone);
+            }
+
+            if (!empty($localSyncData)) {
+                $student->update($localSyncData);
+            }
+
+            return back()->with('success', 'Data Buku Induk Siswa berhasil diperbarui dan disinkronkan ke SIM sekolah.');
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Menyusun data identitas sekolah dan alamat kop resmi.
+     */
+    protected function resolveSchoolInfo(string $unit, $student): array
+    {
+        $isPaud = ($unit === 'paud');
+        $isSmp = ($unit === 'smp');
+
+        $schoolName = match ($unit) {
+            'paud' => 'KB-TK & Daycare Anak Saleh Malang',
+            'smp' => 'SMP Anak Saleh Malang',
+            default => 'SD Anak Saleh Malang',
+        };
+
+        $address = $isPaud
+            ? 'Jl. Candi Panggung Indah No. 1-3, Mojolangu, Kec. Lowokwaru, Kota Malang, Jawa Timur 65142'
+            : 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143';
+
+        $phone = $isPaud ? '(0341) 404848' : '(0341) 491410';
+        $website = 'www.sekolahanaksaleh.sch.id';
+        $email = match ($unit) {
+            'paud' => 'paud@sekolahanaksaleh.sch.id',
+            'smp' => 'smp@sekolahanaksaleh.sch.id',
+            default => 'sd@sekolahanaksaleh.sch.id',
+        };
+
+        // Cek logo yayasan
+        $logoUrl = asset('branding/logo_yayasan.png');
+        if (! file_exists(public_path('branding/logo_yayasan.png'))) {
+            $logoUrl = asset('apple-touch-icon.png');
+        }
+
+        return [
+            'foundation' => 'Yayasan Pendidikan Anak Saleh Malang',
+            'school_name' => $schoolName,
+            'unit_code' => strtoupper($unit),
+            'address' => $address,
+            'phone' => $phone,
+            'website' => $website,
+            'email' => $email,
+            'logo_url' => $logoUrl,
+        ];
+    }
+
+    /**
+     * Memetakan data siswa dari SIM unit ke dalam struktur Buku Induk yang rapi.
+     */
+    protected function buildDossierData($st, $parentStudent, $classroom, $academicYear): array
+    {
+        // Pas Foto Siswa
+        $photoUrl = null;
+        if (! empty($st?->student_photo_url)) {
+            $url = $st->student_photo_url;
+            if (filter_var($url, FILTER_VALIDATE_URL)) {
+                $photoUrl = $url;
+            } elseif (file_exists(public_path(ltrim($url, '/')))) {
+                $photoUrl = asset(ltrim($url, '/'));
+            } else {
+                $photoUrl = url(ltrim($url, '/'));
+            }
+        }
+
+        $birthDateFormatted = '-';
+        if (! empty($st?->birth_date)) {
+            try {
+                $birthDateFormatted = Carbon::parse($st->birth_date)->translatedFormat('d F Y');
+            } catch (\Throwable $e) {}
+        }
+
+        $fatherBirthFormatted = '-';
+        if (! empty($st?->father_birth_date)) {
+            try {
+                $fatherBirthFormatted = Carbon::parse($st->father_birth_date)->translatedFormat('d F Y');
+            } catch (\Throwable $e) {}
+        }
+
+        $motherBirthFormatted = '-';
+        if (! empty($st?->mother_birth_date)) {
+            try {
+                $motherBirthFormatted = Carbon::parse($st->mother_birth_date)->translatedFormat('d F Y');
+            } catch (\Throwable $e) {}
+        }
+
+        $classroomFullName = $classroom?->full_name ?? ($classroom?->name ?? ($parentStudent?->classroom ?? '-'));
+        $academicYearName = $academicYear?->name ?? '2026/2027';
+
+        return [
+            // Identitas Pokok
+            'full_name' => $st?->full_name ?? $parentStudent?->name ?? '-',
+            'nickname' => $st?->nickname ?? $parentStudent?->nickname ?? '-',
+            'gender' => $st?->gender ?? '-',
+            'gender_label' => ($st?->gender === 'L' || $st?->gender === 'LAKI-LAKI') ? 'Laki-laki (L)' : (($st?->gender === 'P' || $st?->gender === 'PEREMPUAN') ? 'Perempuan (P)' : '-'),
+            'nis' => $st?->nis ?? $parentStudent?->nis ?? '-',
+            'nisn' => $st?->nisn ?? '-',
+            'nik' => $st?->nik ?? '-',
+            'no_kk' => $st?->no_kk ?? '-',
+            'birth_certificate_no' => $st?->birth_certificate_no ?? '-',
+            'birth_place' => $st?->birth_place ?? '-',
+            'birth_date' => $st?->birth_date ?? null,
+            'birth_date_formatted' => $birthDateFormatted,
+            'religion' => $st?->religion ?? 'Islam',
+            'citizenship' => $st?->citizenship ?? 'Indonesia (WNI)',
+            'student_type' => $st?->student_type ?? 'REGULER',
+            'special_needs_type' => $st?->special_needs_type ?? 'Tidak Ada (Reguler)',
+            'special_needs_notes' => $st?->special_needs_notes ?? '-',
+            'child_number' => $st?->child_number ?? 1,
+            'siblings_count' => $st?->siblings_count ?? 1,
+            'home_language' => $st?->home_language ?? 'Bahasa Indonesia',
+            'ethnic_group' => $st?->ethnic_group ?? 'Jawa',
+            'photo_url' => $photoUrl,
+
+            // Akademik & Rombel
+            'classroom' => $classroomFullName,
+            'academic_year' => $academicYearName,
+            'enrolled_date' => $st?->enrolled_date ? Carbon::parse($st->enrolled_date)->translatedFormat('d F Y') : '15 Juli 2026',
+            'previous_school' => $st?->previous_school ?? '-',
+            'previous_school_address' => $st?->previous_school_address ?? '-',
+
+            // Fisik & Kesehatan
+            'blood_type' => $st?->blood_type ?? '-',
+            'weight' => $st?->weight ? $st->weight . ' kg' : '-',
+            'weight_num' => $st?->weight ?? '',
+            'height' => $st?->height ? $st->height . ' cm' : '-',
+            'height_num' => $st?->height ?? '',
+            'skin_color' => $st?->skin_color ?? '-',
+            'hair_type' => $st?->hair_type ?? '-',
+            'frequent_disease' => $st?->frequent_disease ?? 'Tidak ada riwayat penyakit berat',
+            'severe_disease_history' => $st?->severe_disease_history ?? '-',
+
+            // Domisili
+            'address' => $st?->address ?? '-',
+            'rt' => $st?->rt ?? '-',
+            'rw' => $st?->rw ?? '-',
+            'dusun' => $st?->dusun ?? '-',
+            'village' => $st?->village ?? '-',
+            'district' => $st?->district ?? '-',
+            'city' => $st?->city ?? 'Malang',
+            'province' => $st?->province ?? 'Jawa Timur',
+            'postal_code' => $st?->postal_code ?? '-',
+            'living_with' => $st?->living_with ?? 'Bersama Orang Tua Kandung',
+            'residence_status' => $st?->residence_status ?? 'Milik Sendiri',
+            'transportation' => $st?->transportation ?? 'Kendaraan Pribadi / Antar Jemput',
+
+            // Data Ayah
+            'father_name' => $st?->father_name ?? '-',
+            'father_nik' => $st?->father_nik ?? '-',
+            'father_birth_place' => $st?->father_birth_place ?? '-',
+            'father_birth_date' => $st?->father_birth_date ?? null,
+            'father_birth_formatted' => $fatherBirthFormatted,
+            'father_education' => $st?->father_education ?? '-',
+            'father_job' => $st?->father_job ?? '-',
+            'father_income' => $st?->father_income ?? '-',
+            'father_phone' => $st?->father_phone ?? '-',
+
+            // Data Ibu
+            'mother_name' => $st?->mother_name ?? '-',
+            'mother_nik' => $st?->mother_nik ?? '-',
+            'mother_birth_place' => $st?->mother_birth_place ?? '-',
+            'mother_birth_date' => $st?->mother_birth_date ?? null,
+            'mother_birth_formatted' => $motherBirthFormatted,
+            'mother_education' => $st?->mother_education ?? '-',
+            'mother_job' => $st?->mother_job ?? '-',
+            'mother_income' => $st?->mother_income ?? '-',
+            'mother_phone' => $st?->mother_phone ?? ($st?->parent_phone ?? '-'),
+
+            // Wali & Kontak Darurat
+            'guardian_name' => $st?->guardian_name ?? '-',
+            'guardian_relation' => $st?->guardian_relation ?? '-',
+            'guardian_phone' => $st?->guardian_phone ?? '-',
+            'emergency_contact_name' => $st?->emergency_contact_name ?? ($st?->father_name ?? $st?->mother_name ?? '-'),
+            'emergency_contact_phone' => $st?->emergency_contact_phone ?? ($st?->mother_phone ?? $st?->father_phone ?? '-'),
+            'emergency_contact_relation' => $st?->emergency_contact_relation ?? 'Orang Tua',
+
+            // Minat & Harapan
+            'student_hobby' => $st?->student_hobby ?? '-',
+            'student_aspiration' => $st?->student_aspiration ?? '-',
+        ];
+    }
+}

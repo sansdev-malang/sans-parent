@@ -298,47 +298,19 @@ watch(isAiChatOpen, (isOpen) => {
         v-if="!isAiChatOpen"
         class="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end select-none pointer-events-none"
     >
-        <!-- Mini Greeting Speech Bubble -->
-        <div
-            v-if="showGreetingBubble"
-            class="pointer-events-auto mb-2 max-w-[210px] sm:max-w-[230px] rounded-2xl bg-card border border-border shadow-xl p-2.5 animate-in fade-in slide-in-from-bottom-2 duration-300 relative group"
-        >
-            <div class="flex items-start gap-2">
-                <span class="text-sm">👋</span>
-                <div class="min-w-0 flex-1">
-                    <p class="text-[11px] font-bold text-foreground leading-tight">
-                        Butuh Bantuan?
-                    </p>
-                    <p class="text-[10px] text-muted-foreground leading-snug mt-0.5">
-                        Tanyakan info presensi, SPP, atau bantuan ke Helpdesk.
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    @click="showGreetingBubble = false"
-                    class="p-0.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                    title="Tutup pesan"
-                >
-                    <X class="w-3 h-3" />
-                </button>
-            </div>
-            <!-- Bubble pointer -->
-            <div class="absolute -bottom-1.5 right-3.5 w-3 h-3 bg-card border-r border-b border-border rotate-45"></div>
-        </div>
-
-        <!-- Floating Trigger Helpdesk (Clean, Tanpa Bulatan Hijau Besar) -->
+        <!-- Floating Trigger Helpdesk (Hanya Ikon Melayang Tanpa Badge Kotak) -->
         <button
             type="button"
             @click="handleOpenChat"
-            class="pointer-events-auto group relative flex items-center justify-center p-2.5 rounded-xl bg-card/90 hover:bg-card border border-border/80 shadow-md hover:shadow-lg text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-xs"
+            class="pointer-events-auto group relative flex items-center justify-center size-11 rounded-full bg-card/95 hover:bg-card border border-border/80 shadow-lg text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-xs"
             aria-label="Buka Live Chat Helpdesk"
             title="Pusat Bantuan & Layanan Sekolah"
         >
             <MessageCircle class="size-5 transition-transform group-hover:scale-110" />
             <!-- Online Pulse Dot -->
-            <span class="absolute -top-1 -right-1 flex size-2">
+            <span class="absolute top-0 right-0 flex size-2.5">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
+                <span class="relative inline-flex rounded-full size-2.5 bg-emerald-500"></span>
             </span>
         </button>
     </div>
@@ -470,24 +442,7 @@ watch(isAiChatOpen, (isOpen) => {
                 </div>
             </div>
 
-            <!-- Quick Action Chips (Muncul di awal percakapan) -->
-            <div v-if="messages.length <= 2 && !isTyping" class="pt-2 space-y-1.5">
-                <div class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-1">
-                    Topik Bantuan Populer:
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                    <button
-                        v-for="(chip, index) in quickSuggestions"
-                        :key="index"
-                        type="button"
-                        @click="handleChipClick(chip.prompt)"
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card hover:bg-muted border border-border/80 text-[11px] font-medium text-foreground transition-colors cursor-pointer shadow-2xs"
-                    >
-                        <component :is="chip.icon" class="size-3 text-emerald-600 shrink-0" />
-                        <span>{{ chip.label }}</span>
-                    </button>
-                </div>
-            </div>
+
         </div>
 
         <!-- Footer Input & WhatsApp Escalation -->

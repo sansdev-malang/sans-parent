@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowDownToLine,
     ArrowUpRight,
+    Bell,
     BookOpen,
-    Calendar,
     CalendarCheck,
-    Check,
-    Clock,
-    CreditCard,
+    CalendarDays,
+    Car,
+    CheckCircle2,
+    FileCheck2,
     FileSpreadsheet,
     FileText,
     GraduationCap,
     HeartPulse,
     MessageCircle,
-    QrCode,
+    Phone,
+    Radio,
     UserCheck,
-    UtensilsCrossed,
 } from '@lucide/vue';
 import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue';
-import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
-import type { Auth, BreadcrumbItem, Student } from '@/types';
+import type { Auth } from '@/types';
 
 defineOptions({
     layout: {
@@ -35,60 +35,327 @@ defineOptions({
     },
 });
 
+type ClassroomInfo = {
+    id: number | null;
+    name: string;
+    type: string;
+    type_label: string;
+    teacher_name: string | null;
+};
+
+type StudentProfile = {
+    name: string;
+    nickname: string | null;
+    nis: string;
+    nisn: string | null;
+    unit: string;
+    unit_label: string;
+    academic_year: string;
+    photo_url: string | null;
+    classrooms: ClassroomInfo[];
+    dossier_completeness: number;
+    dossier_missing: number;
+};
+
+type TodayPickup = {
+    id: number;
+    status: 'pending' | 'called' | 'completed' | 'cancelled';
+    status_label: string;
+    method_label: string;
+    picker_name: string | null;
+    pickup_time_limit: string | null;
+    called_at: string | null;
+    call_count: number;
+    completed_at: string | null;
+};
+
+type ActivePermit = {
+    id: number;
+    type_label: string;
+    status: 'pending' | 'approved' | 'rejected';
+    status_label: string;
+    start_date: string;
+    end_date: string;
+    reason: string;
+};
+
 type Attendance = {
     date: string;
     status: 'hadir' | 'sakit' | 'izin' | 'alpha' | 'pending' | 'unrecorded';
     status_label: string;
     recorded_by: string;
     note: string;
-    last_recorded_date?: string | null;
-    last_recorded_status?: string | null;
 };
 
-type Journal = {
-    theme: string;
-    teacher: string;
-    activities: string[];
-    note: string;
+type MonthlyAttendance = {
+    month_label: string;
+    hadir: number;
+    izin: number;
+    sakit: number;
+    alpha: number;
+    total: number;
 };
 
 type Ddtk = {
     last_check: string;
     height: string;
     weight: string;
-    bmi_status: string;
-    who_percentile: string;
+    head_circumference: string | null;
+    notes: string;
+};
+
+type PaudJournal = {
+    classroom_id: number;
+    classroom_name: string;
+    type_label: string;
+    date: string;
+    theme: string;
+    teacher: string;
+    activities: string[];
+    student_condition: string | null;
 };
 
 type CbtScore = {
     subject: string;
     type: string;
+    exam_date: string;
     score: number;
     max_score: number;
     status: string;
 };
 
+type ReportSummary = {
+    academic_year: string;
+    semester_label: string;
+    ready_count: number;
+    is_available: boolean;
+    status_label: string;
+};
+
 type Announcement = {
     id: number;
     title: string;
+    excerpt: string;
     date: string;
     category: string;
-    is_urgent: boolean;
+};
+
+type Holiday = {
+    id: number;
+    name: string;
+    date: string;
+    days_left: number;
+};
+
+type HomeroomContact = {
+    id: number;
+    name: string;
+    role: string;
+    phone: string | null;
+    wa_url: string | null;
+};
+
+type SchoolContact = {
+    name: string;
+    phone: string | null;
+    wa_url: string | null;
 };
 
 type Props = {
+    studentProfile: StudentProfile;
+    todayPickup: TodayPickup | null;
+    activePermit: ActivePermit | null;
     todayAttendance: Attendance;
-    todayJournal: Journal;
+    monthlyAttendance: MonthlyAttendance;
     ddtk: Ddtk | null;
+    paudJournals: PaudJournal[];
     recentCbt: CbtScore[];
+    reportSummary: ReportSummary;
     announcements: Announcement[];
+    upcomingHolidays: Holiday[];
+    homeroomContacts: HomeroomContact[];
+    schoolContact: SchoolContact;
 };
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const page = usePage<{ auth: Auth }>();
 const user = computed(() => page.props.auth?.user);
-const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+const isPaud = computed(() => props.studentProfile.unit === 'paud');
+
+// Selected PAUD journal tab (when student has multi-rombel like KB A1 + TPA 1)
+const selectedJournalIdx = ref(0);
+watch(
+    () => props.paudJournals,
+    () => {
+        selectedJournalIdx.value = 0;
+    },
+);
+
+const activePaudJournal = computed(() => {
+    if (!props.paudJournals || props.paudJournals.length === 0) return null;
+    return props.paudJournals[selectedJournalIdx.value] ?? props.paudJournals[0];
+});
+
+// Initials fallback for student avatar
+const studentInitials = computed(() => {
+    const name = props.studentProfile?.name || 'A';
+    return name
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n) => n[0]?.toUpperCase())
+        .join('');
+});
+
+// Contextual Quick Access Tiles per unit
+const quickTiles = computed(() => {
+    if (isPaud.value) {
+        return [
+            {
+                title: 'Digital Pickup',
+                subtitle: 'Penjemputan siswa',
+                href: '/pickup',
+                icon: Car,
+                gradient: 'from-emerald-500 to-teal-600',
+                shadow: 'shadow-emerald-500/25',
+                border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
+                hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+            },
+            {
+                title: 'Jurnal Belajar',
+                subtitle: 'Aktivitas sentra',
+                href: '/academics/journal',
+                icon: BookOpen,
+                gradient: 'from-blue-500 to-indigo-600',
+                shadow: 'shadow-blue-500/25',
+                border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
+                hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
+            },
+            {
+                title: 'Tumbuh Kembang',
+                subtitle: 'Rekam DDTK anak',
+                href: '/growth/ddtk',
+                icon: HeartPulse,
+                gradient: 'from-rose-500 to-pink-600',
+                shadow: 'shadow-rose-500/25',
+                border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
+                hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
+            },
+            {
+                title: 'Surat Izin',
+                subtitle: 'Izin sakit online',
+                href: '/permits',
+                icon: FileCheck2,
+                gradient: 'from-amber-500 to-orange-500',
+                shadow: 'shadow-amber-500/25',
+                border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
+                hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
+            },
+            {
+                title: 'Rapor Digital',
+                subtitle: 'Laporan belajar',
+                href: '/reports',
+                icon: GraduationCap,
+                gradient: 'from-purple-500 to-violet-600',
+                shadow: 'shadow-purple-500/25',
+                border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
+                hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
+            },
+            {
+                title: 'Buku Induk',
+                subtitle: 'Profil & Dapodik',
+                href: '/student/dossier',
+                icon: FileText,
+                gradient: 'from-cyan-500 to-teal-500',
+                shadow: 'shadow-cyan-500/25',
+                border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
+                hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
+            },
+        ];
+    }
+
+    return [
+        {
+            title: 'Digital Pickup',
+            subtitle: 'Penjemputan siswa',
+            href: '/pickup',
+            icon: Car,
+            gradient: 'from-emerald-500 to-teal-600',
+            shadow: 'shadow-emerald-500/25',
+            border: 'border-emerald-500/25 hover:bg-emerald-500/5 hover:border-emerald-500/50',
+            hoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+        },
+        {
+            title: 'Presensi',
+            subtitle: 'Rekap kehadiran',
+            href: '/attendance',
+            icon: CalendarCheck,
+            gradient: 'from-cyan-500 to-teal-500',
+            shadow: 'shadow-cyan-500/25',
+            border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
+            hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
+        },
+        {
+            title: 'Nilai CBT',
+            subtitle: 'Hasil asesmen',
+            href: '/academics/cbt',
+            icon: FileSpreadsheet,
+            gradient: 'from-blue-500 to-indigo-600',
+            shadow: 'shadow-blue-500/25',
+            border: 'border-blue-500/25 hover:bg-blue-500/5 hover:border-blue-500/50',
+            hoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
+        },
+        {
+            title: 'Surat Izin',
+            subtitle: 'Izin sakit online',
+            href: '/permits',
+            icon: FileCheck2,
+            gradient: 'from-amber-500 to-orange-500',
+            shadow: 'shadow-amber-500/25',
+            border: 'border-amber-500/25 hover:bg-amber-500/5 hover:border-amber-500/50',
+            hoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
+        },
+        {
+            title: 'Rapor Digital',
+            subtitle: 'Dokumen semester',
+            href: '/reports',
+            icon: GraduationCap,
+            gradient: 'from-purple-500 to-violet-600',
+            shadow: 'shadow-purple-500/25',
+            border: 'border-purple-500/25 hover:bg-purple-500/5 hover:border-purple-500/50',
+            hoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
+        },
+        {
+            title: 'Buku Induk',
+            subtitle: 'Profil & Dapodik',
+            href: '/student/dossier',
+            icon: FileText,
+            gradient: 'from-rose-500 to-pink-600',
+            shadow: 'shadow-rose-500/25',
+            border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
+            hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
+        },
+    ];
+});
+
+// Live polling for todayPickup every 10 seconds when user is on dashboard
+let pickupPollTimer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => {
+    pickupPollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            router.reload({
+                only: ['todayPickup'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
+    }, 10000);
+});
+
+onUnmounted(() => {
+    if (pickupPollTimer) clearInterval(pickupPollTimer);
+});
 </script>
 
 <template>
@@ -98,140 +365,238 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
         <!-- PWA Install Banner -->
         <PwaInstallPrompt />
 
-        <!-- Executive Greeting Header (Stunning Islamic School Hero Card) -->
-        <div class="rounded-3xl bg-linear-to-br from-emerald-700 via-teal-800 to-emerald-950 text-white p-5 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden flex flex-col justify-between gap-4">
-            <!-- Decorative Glow & Ambient Pattern -->
+        <!-- 1. Hero Card Profil Ananda Personal (Bersih & Nyaman di Layar HP maupun Desktop) -->
+        <div class="rounded-3xl bg-linear-to-br from-emerald-700 via-teal-800 to-emerald-950 text-white p-4 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden">
+            <!-- Decorative Glow -->
             <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-emerald-400/20 blur-2xl pointer-events-none"></div>
             <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-teal-400/15 blur-2xl pointer-events-none"></div>
 
-            <div class="relative z-10 space-y-2.5">
-                <div class="flex items-center justify-end">
-                    <span class="text-[11px] text-emerald-100 font-mono bg-black/25 px-2.5 py-1 rounded-xl border border-white/15 backdrop-blur-xs">
-                        T.P. {{ activeStudent?.academic_year || '2024/2025' }}
+            <div class="relative z-10 space-y-3.5 sm:space-y-4">
+                <!-- Baris Atas: Salam & Tahun Ajaran (Bersih tanpa badge) -->
+                <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-emerald-100/85">
+                    <p class="truncate">
+                        Assalamu'alaikum, <span class="font-semibold text-white">{{ user?.name }}</span>
+                    </p>
+                    <span class="font-mono text-emerald-200/90 shrink-0">
+                        TA {{ studentProfile.academic_year }}
                     </span>
                 </div>
 
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-xs">
-                        Selamat Datang, {{ user?.name }}
-                    </h1>
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-emerald-100/90 pt-1.5">
-                        <span class="font-bold text-white bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/15 backdrop-blur-xs">
-                            {{ activeStudent?.name }}
+                <!-- Baris Tengah: Foto & Identitas Ringkas -->
+                <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                    <Link
+                        href="/student/dossier"
+                        class="w-13 h-15 sm:w-16 sm:h-20 rounded-2xl overflow-hidden bg-white/15 border border-white/25 shrink-0 flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+                        title="Lihat Buku Induk Siswa"
+                    >
+                        <img
+                            v-if="studentProfile.photo_url"
+                            :src="studentProfile.photo_url"
+                            :alt="studentProfile.name"
+                            class="w-full h-full object-cover"
+                        />
+                        <span v-else class="text-base sm:text-xl font-bold tracking-tight text-white">
+                            {{ studentInitials }}
                         </span>
-                        <span>&bull; {{ activeStudent?.classroom }}</span>
-                        <span class="font-semibold text-emerald-300 bg-emerald-900/40 px-2 py-0.5 rounded-md border border-emerald-400/20">
-                            {{ activeStudent?.unit_label || activeStudent?.unit?.toUpperCase() }}
-                        </span>
+                    </Link>
+
+                    <div class="space-y-1 min-w-0 flex-1">
+                        <h1 class="text-base sm:text-2xl font-bold tracking-tight text-white leading-snug line-clamp-2 sm:truncate">
+                            {{ studentProfile.name }}
+                        </h1>
+
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs text-emerald-100/90">
+                            <span class="font-bold text-emerald-950 bg-emerald-300 px-1.5 py-0.5 rounded text-[10px] leading-none">
+                                {{ studentProfile.unit_label }}
+                            </span>
+                            <span class="font-mono text-emerald-100/85">NIS {{ studentProfile.nis }}</span>
+                        </div>
+
+                        <p v-if="studentProfile.classrooms.length > 0" class="text-[11px] sm:text-xs text-emerald-50/90 font-medium truncate">
+                            {{ studentProfile.classrooms.map((c) => (isPaud ? `${c.name} (${c.type_label})` : c.name)).join(' • ') }}
+                        </p>
                     </div>
+                </div>
+
+                <!-- Baris Bawah: Progress Buku Induk Ringkas (Hairline Strip, tidak sesak) -->
+                <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <FileText class="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <div class="flex items-center gap-2 min-w-0 flex-1 max-w-xs">
+                            <span class="text-[11px] font-medium text-emerald-100 whitespace-nowrap">
+                                Buku Induk <strong class="font-mono text-white">{{ studentProfile.dossier_completeness }}%</strong>
+                            </span>
+                            <div class="flex-1 h-1.5 bg-white/15 rounded-full overflow-hidden hidden sm:block">
+                                <div
+                                    class="h-full rounded-full transition-all duration-500"
+                                    :class="studentProfile.dossier_completeness >= 90 ? 'bg-emerald-300' : 'bg-amber-300'"
+                                    :style="{ width: `${studentProfile.dossier_completeness}%` }"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <Link
+                        href="/student/dossier"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors shrink-0"
+                        :class="studentProfile.dossier_missing > 0
+                            ? 'bg-amber-400 hover:bg-amber-300 text-amber-950'
+                            : 'bg-white/15 hover:bg-white/25 text-white'"
+                    >
+                        <span>{{ studentProfile.dossier_missing > 0 ? 'Lengkapi Data' : 'Buku Induk' }}</span>
+                        <ArrowUpRight class="w-3 h-3" />
+                    </Link>
                 </div>
             </div>
         </div>
 
-        <!-- Quick Access Hub (6 Colorful, Joyful & App-Grade Tiles) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            <!-- 1. Digital Pickup -->
-            <Link
-                href="/pickup"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-emerald-500/25 bg-card hover:bg-emerald-500/5 hover:border-emerald-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
-            >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
-                    <Car class="w-5 h-5 stroke-[2.2]" />
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                        Digital Pickup
+        <!-- 2. Live Strip: Status Digital Pickup & Surat Izin Aktif -->
+        <div class="grid grid-cols-1 gap-3" :class="activePermit ? 'lg:grid-cols-12' : ''">
+            <!-- Digital Pickup Live Banner -->
+            <div :class="activePermit ? 'lg:col-span-7' : ''">
+                <!-- Jika sudah ada pickup hari ini -->
+                <Link
+                    v-if="todayPickup"
+                    href="/pickup"
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border transition-all shadow-xs group"
+                    :class="{
+                        'bg-amber-500/10 border-amber-500/40 hover:border-amber-500/70': todayPickup.status === 'called',
+                        'bg-cyan-500/10 border-cyan-500/35 hover:border-cyan-500/60': todayPickup.status === 'pending',
+                        'bg-emerald-500/10 border-emerald-500/35 hover:border-emerald-500/60': todayPickup.status === 'completed',
+                    }"
+                >
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
+                            :class="{
+                                'bg-amber-500 animate-pulse': todayPickup.status === 'called',
+                                'bg-cyan-600': todayPickup.status === 'pending',
+                                'bg-emerald-600': todayPickup.status === 'completed',
+                            }"
+                        >
+                            <Radio v-if="todayPickup.status === 'called'" class="w-5 h-5" />
+                            <CheckCircle2 v-else-if="todayPickup.status === 'completed'" class="w-5 h-5" />
+                            <Car v-else class="w-5 h-5" />
+                        </div>
+                        <div class="space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span
+                                    class="text-xs font-extrabold uppercase tracking-wide"
+                                    :class="{
+                                        'text-amber-700 dark:text-amber-300': todayPickup.status === 'called',
+                                        'text-cyan-700 dark:text-cyan-300': todayPickup.status === 'pending',
+                                        'text-emerald-700 dark:text-emerald-300': todayPickup.status === 'completed',
+                                    }"
+                                >
+                                    {{ todayPickup.status === 'called' ? 'Dipanggil ke Area Penjemputan!' : todayPickup.status_label }}
+                                </span>
+                                <span v-if="todayPickup.status === 'called' && todayPickup.called_at" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 font-bold">
+                                    Pukul {{ todayPickup.called_at }}
+                                </span>
+                                <span v-else-if="todayPickup.status === 'completed' && todayPickup.completed_at" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold">
+                                    Selesai {{ todayPickup.completed_at }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-foreground/85">
+                                <span class="font-semibold">{{ todayPickup.method_label }}</span>
+                                <template v-if="todayPickup.picker_name"> &bull; Penjemput: {{ todayPickup.picker_name }}</template>
+                                <template v-if="todayPickup.pickup_time_limit"> &bull; Estimasi: {{ todayPickup.pickup_time_limit }}</template>
+                            </p>
+                        </div>
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Penjemputan siswa</div>
-                </div>
-            </Link>
+                    <span class="inline-flex items-center gap-1 text-xs font-bold shrink-0 group-hover:translate-x-0.5 transition-transform text-foreground">
+                        <span>Kelola Penjemputan</span>
+                        <ArrowUpRight class="w-4 h-4" />
+                    </span>
+                </Link>
 
-            <!-- 2. Jurnal Belajar -->
-            <Link
-                href="/academics/journal"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-blue-500/25 bg-card hover:bg-blue-500/5 hover:border-blue-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
-            >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
-                    <BookOpen class="w-5 h-5 stroke-[2.2]" />
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                        Jurnal Belajar
+                <!-- Jika belum mengajukan penjemputan hari ini -->
+                <div
+                    v-else
+                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/5"
+                >
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <Car class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-foreground">Penjemputan Pulang Hari Ini</p>
+                            <p class="text-[11px] text-muted-foreground">Kirim informasi penjemput agar sekolah menyiapkan ananda di area penjemputan.</p>
+                        </div>
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Aktivitas kelas</div>
+                    <Link
+                        href="/pickup"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors shrink-0"
+                    >
+                        <span>Kirim Info Jemput</span>
+                        <ArrowUpRight class="w-3.5 h-3.5" />
+                    </Link>
                 </div>
-            </Link>
+            </div>
 
-            <!-- 3. Surat Izin -->
+            <!-- Surat Izin Aktif (jika ada izin berjalan / pending) -->
             <Link
+                v-if="activePermit"
                 href="/permits"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-amber-500/25 bg-card hover:bg-amber-500/5 hover:border-amber-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
+                class="lg:col-span-5 flex items-center justify-between gap-3 p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 hover:border-amber-500/60 transition-all shadow-xs"
             >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25 group-hover:scale-105 transition-transform">
-                    <FileText class="w-5 h-5 stroke-[2.2]" />
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                        Surat Izin
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <FileCheck2 class="w-4 h-4" />
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Izin sakit online</div>
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-foreground truncate">{{ activePermit.type_label }}</span>
+                            <span
+                                class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                :class="{
+                                    'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400': activePermit.status === 'approved',
+                                    'bg-amber-500/15 text-amber-600 dark:text-amber-400': activePermit.status === 'pending',
+                                    'bg-rose-500/15 text-rose-600 dark:text-rose-400': activePermit.status === 'rejected',
+                                }"
+                            >
+                                {{ activePermit.status_label }}
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-muted-foreground truncate">
+                            {{ activePermit.start_date }} - {{ activePermit.end_date }} &bull; {{ activePermit.reason }}
+                        </p>
+                    </div>
                 </div>
+                <ArrowUpRight class="w-4 h-4 text-muted-foreground shrink-0" />
             </Link>
+        </div>
 
-            <!-- 4. Kantin Sehat -->
+        <!-- 3. Quick Access Hub (Kontekstual per Jenjang Unit) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
             <Link
-                href="/canteen"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-rose-500/25 bg-card hover:bg-rose-500/5 hover:border-rose-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
+                v-for="tile in quickTiles"
+                :key="tile.href"
+                :href="tile.href"
+                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border bg-card transition-all shadow-xs group active:scale-95 cursor-pointer"
+                :class="tile.border"
             >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25 group-hover:scale-105 transition-transform">
-                    <UtensilsCrossed class="w-5 h-5 stroke-[2.2]" />
+                <div
+                    class="w-10 h-10 rounded-xl bg-linear-to-br text-white flex items-center justify-center shrink-0 shadow-md group-hover:scale-105 transition-transform"
+                    :class="[tile.gradient, tile.shadow]"
+                >
+                    <component :is="tile.icon" class="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
-                        Kantin Sehat
+                    <div class="text-xs font-bold text-foreground truncate transition-colors" :class="tile.hoverText">
+                        {{ tile.title }}
                     </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Saldo & alergi</div>
-                </div>
-            </Link>
-
-            <!-- 5. Presensi -->
-            <Link
-                href="/attendance"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-cyan-500/25 bg-card hover:bg-cyan-500/5 hover:border-cyan-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
-            >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-cyan-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/25 group-hover:scale-105 transition-transform">
-                    <CalendarCheck class="w-5 h-5 stroke-[2.2]" />
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                        Presensi
-                    </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Jam kehadiran</div>
-                </div>
-            </Link>
-
-            <!-- 6. Rapor Digital -->
-            <Link
-                href="/reports"
-                class="flex items-center gap-2.5 sm:gap-3 p-3 rounded-2xl border border-purple-500/25 bg-card hover:bg-purple-500/5 hover:border-purple-500/50 transition-all shadow-xs group active:scale-95 cursor-pointer"
-            >
-                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-purple-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-500/25 group-hover:scale-105 transition-transform">
-                    <GraduationCap class="w-5 h-5 stroke-[2.2]" />
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-bold text-foreground truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                        Rapor Digital
-                    </div>
-                    <div class="text-[10px] text-muted-foreground truncate">Kurikulum</div>
+                    <div class="text-[10px] text-muted-foreground truncate">{{ tile.subtitle }}</div>
                 </div>
             </Link>
         </div>
 
-        <!-- Quick Metric Cards (Vibrant Status & Accents - DDTK khusus PAUD) -->
-        <div :class="activeStudent?.unit === 'paud' && ddtk ? 'grid grid-cols-1 sm:grid-cols-3 gap-3.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'">
-            <!-- 1. Presensi Hari Ini (Pencatatan Manual Guru / Wali Kelas) -->
-            <div
-                class="rounded-2xl border p-4 bg-card shadow-xs space-y-2 hover:border-emerald-500/40 transition-colors flex flex-col justify-between"
+        <!-- 4. Quick Metric Cards (3 Kartu Real-Time) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- Kartu 1: Presensi Kehadiran Hari Ini & Rekap Bulan -->
+            <Link
+                href="/attendance"
+                class="rounded-2xl border p-4 bg-card shadow-xs space-y-2.5 hover:border-emerald-500/40 transition-colors flex flex-col justify-between"
                 :class="{
                     'border-emerald-500/30': todayAttendance.status === 'hadir',
                     'border-amber-500/30': ['pending', 'sakit'].includes(todayAttendance.status),
@@ -240,7 +605,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     'border-border/80': todayAttendance.status === 'unrecorded',
                 }"
             >
-                <div class="flex items-center justify-between text-xs text-muted-foreground">
+                <div class="flex items-center justify-between text-xs">
                     <span class="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                         <span
                             class="h-2 w-2 rounded-full"
@@ -252,123 +617,213 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                                 'bg-slate-400': todayAttendance.status === 'unrecorded',
                             }"
                         ></span>
-                        Presensi Kehadiran
+                        Presensi Hari Ini
                     </span>
-                    <span
-                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border"
-                        :class="{
-                            'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20': todayAttendance.status === 'hadir',
-                            'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20': ['pending', 'sakit'].includes(todayAttendance.status),
-                            'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20': todayAttendance.status === 'izin',
-                            'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20': todayAttendance.status === 'alpha',
-                            'bg-muted text-muted-foreground border-border': todayAttendance.status === 'unrecorded',
-                        }"
-                    >
+                    <span class="text-[10px] font-medium text-muted-foreground">{{ monthlyAttendance.month_label }}</span>
+                </div>
+                <div>
+                    <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground block">
                         {{ todayAttendance.status_label }}
                     </span>
+                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ todayAttendance.note }}</p>
                 </div>
-                <div>
-                    <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground block">
-                        {{ todayAttendance.status === 'hadir' ? 'Hadir di Sekolah' : todayAttendance.status_label }}
-                    </span>
-                    <p class="text-[11px] text-muted-foreground mt-0.5">{{ todayAttendance.date }}</p>
+                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[10px] text-muted-foreground gap-2">
+                    <div class="flex items-center gap-2 font-semibold">
+                        <span class="text-emerald-600 dark:text-emerald-400">{{ monthlyAttendance.hadir }} Hadir</span>
+                        <span>&bull;</span>
+                        <span>{{ monthlyAttendance.sakit }} S</span>
+                        <span>{{ monthlyAttendance.izin }} I</span>
+                        <span v-if="monthlyAttendance.alpha > 0" class="text-rose-500">{{ monthlyAttendance.alpha }} A</span>
+                    </div>
+                    <span class="shrink-0 truncate max-w-[120px]">{{ todayAttendance.recorded_by }}</span>
                 </div>
-                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[11px] text-muted-foreground gap-2">
-                    <span class="truncate">{{ todayAttendance.note }}</span>
-                    <span class="shrink-0 text-[10px] font-medium text-muted-foreground/80">{{ todayAttendance.recorded_by }}</span>
-                </div>
-            </div>
+            </Link>
 
-            <!-- 2. Tumbuh Kembang DDTK (Hanya untuk PAUD) -->
-            <div v-if="activeStudent?.unit === 'paud' && ddtk" class="rounded-2xl border border-cyan-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-cyan-500/40 transition-colors">
-                <div class="flex items-center justify-between text-xs text-muted-foreground">
+            <!-- Kartu 2 (Khusus PAUD): Tumbuh Kembang DDTK Ananda -->
+            <Link
+                v-if="isPaud"
+                href="/growth/ddtk"
+                class="rounded-2xl border border-cyan-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-cyan-500/50 transition-colors flex flex-col justify-between"
+            >
+                <div class="flex items-center justify-between text-xs">
                     <span class="text-[11px] font-semibold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
                         <HeartPulse class="w-3.5 h-3.5 text-cyan-500" />
-                        Tumbuh Kembang
+                        Tumbuh Kembang (DDTK)
                     </span>
-                    <span class="text-[10px] text-muted-foreground font-medium">{{ ddtk.last_check }}</span>
+                    <span v-if="ddtk" class="text-[10px] text-muted-foreground font-medium">{{ ddtk.last_check }}</span>
                 </div>
-                <div>
-                    <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{{ ddtk.bmi_status }}</span>
-                    <p class="text-[11px] text-muted-foreground mt-0.5">Tinggi {{ ddtk.height }} &bull; Berat {{ ddtk.weight }}</p>
-                </div>
-                <p class="text-[11px] text-muted-foreground truncate border-t border-border/40 pt-2 font-medium text-cyan-700 dark:text-cyan-400">
-                    {{ ddtk.who_percentile }}
-                </p>
-            </div>
 
-            <!-- 3. Rapor Semester Aktif -->
-            <div class="rounded-2xl border border-purple-500/25 p-4 bg-card shadow-xs space-y-2 hover:border-purple-500/40 transition-colors flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs text-muted-foreground">
+                <div v-if="ddtk">
+                    <div class="flex items-baseline gap-3">
+                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground">{{ ddtk.height }}</span>
+                        <span class="text-xs text-muted-foreground font-medium">&bull;</span>
+                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground">{{ ddtk.weight }}</span>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
+                        <template v-if="ddtk.head_circumference">Lingkar Kepala {{ ddtk.head_circumference }} &bull; </template>
+                        {{ ddtk.notes }}
+                    </p>
+                </div>
+                <div v-else>
+                    <span class="text-base font-bold text-foreground block">Belum Ada Pengukuran</span>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">Rekam tinggi, berat, dan lingkar kepala ananda belum diinput.</p>
+                </div>
+
+                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[11px] font-bold text-cyan-600 dark:text-cyan-400">
+                    <span>Lihat Grafik & Riwayat DDTK</span>
+                    <ArrowUpRight class="w-3.5 h-3.5" />
+                </div>
+            </Link>
+
+            <!-- Kartu 2 (Khusus SD & SMP): Rekap Evaluasi CBT -->
+            <Link
+                v-else
+                href="/academics/cbt"
+                class="rounded-2xl border border-indigo-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-indigo-500/50 transition-colors flex flex-col justify-between"
+            >
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300 flex items-center gap-1.5">
+                        <FileSpreadsheet class="w-3.5 h-3.5 text-indigo-500" />
+                        Evaluasi Nilai CBT
+                    </span>
+                    <span v-if="recentCbt.length > 0" class="text-[10px] text-muted-foreground font-medium">{{ recentCbt[0].exam_date }}</span>
+                </div>
+
+                <div v-if="recentCbt.length > 0">
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">{{ recentCbt[0].score }}</span>
+                        <span class="text-xs text-muted-foreground">/ {{ recentCbt[0].max_score }}</span>
+                        <span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                            {{ recentCbt[0].status }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground mt-0.5 truncate">
+                        {{ recentCbt[0].subject }} &bull; {{ recentCbt[0].type }}
+                    </p>
+                </div>
+                <div v-else>
+                    <span class="text-base font-bold text-foreground block">Belum Ada Rekap Nilai</span>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">Nilai ujian CBT akan muncul setelah asesmen diterbitkan guru.</p>
+                </div>
+
+                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                    <span>Buka Daftar Nilai CBT</span>
+                    <ArrowUpRight class="w-3.5 h-3.5" />
+                </div>
+            </Link>
+
+            <!-- Kartu 3: Dokumen e-Rapor Dinamis -->
+            <Link
+                href="/reports"
+                class="rounded-2xl border border-purple-500/25 p-4 bg-card shadow-xs space-y-2.5 hover:border-purple-500/50 transition-colors flex flex-col justify-between"
+            >
+                <div class="flex items-center justify-between text-xs">
                     <span class="text-[11px] font-semibold text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
                         <GraduationCap class="w-3.5 h-3.5 text-purple-500" />
                         Dokumen e-Rapor
                     </span>
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                        Semester Ganjil
+                        {{ reportSummary.semester_label }}
                     </span>
                 </div>
                 <div>
-                    <span class="text-sm font-bold text-foreground block">Rapor Hasil Belajar</span>
-                    <p class="text-[11px] text-muted-foreground mt-0.5">Kurikulum Merdeka resmi terbit</p>
+                    <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground block">
+                        {{ reportSummary.status_label }}
+                    </span>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">
+                        Tahun Ajaran {{ reportSummary.academic_year }}
+                    </p>
                 </div>
-                <div class="border-t border-border/40 pt-2">
-                    <a href="/reports" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer">
-                        <ArrowDownToLine class="h-3 w-3" />
-                        <span>Unduh PDF e-Rapor Resmi</span>
-                    </a>
+                <div class="border-t border-border/40 pt-2 flex items-center justify-between text-[11px] font-bold text-purple-600 dark:text-purple-400">
+                    <span class="inline-flex items-center gap-1">
+                        <ArrowDownToLine class="h-3.5 w-3.5" />
+                        {{ reportSummary.is_available ? 'Unduh PDF e-Rapor Resmi' : 'Lihat Halaman Rapor Digital' }}
+                    </span>
+                    <ArrowUpRight class="w-3.5 h-3.5" />
                 </div>
-            </div>
+            </Link>
         </div>
 
-        <!-- Main Multi-Column Section (Desktop 7:5, Mobile 1-Column) -->
+        <!-- 5. Main Content Columns (Desktop 7:5, Mobile 1-Col) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Kolom Kiri: Jurnal & CBT (lg:col-span-7) -->
+            <!-- Kolom Kiri (lg:col-span-7): Jurnal (PAUD) / Nilai CBT (SD-SMP) + Agenda Libur -->
             <div class="lg:col-span-7 space-y-5">
-                <!-- Jurnal Belajar Hari Ini -->
-                <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-4 shadow-xs">
-                    <div class="flex items-center justify-between pb-3 border-b border-border/50">
+                <!-- KHUSUS PAUD: Jurnal Pembelajaran Multi-Rombel Riil -->
+                <div v-if="isPaud" class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-4 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                                 <BookOpen class="w-4 h-4" />
                             </div>
                             <div>
                                 <h2 class="text-sm sm:text-base font-bold text-foreground">Jurnal Pembelajaran Kelas</h2>
-                                <p class="text-[11px] text-muted-foreground mt-0.5">Guru Pengampu: {{ todayJournal.teacher }}</p>
+                                <p class="text-[11px] text-muted-foreground mt-0.5">
+                                    <template v-if="activePaudJournal">
+                                        {{ activePaudJournal.date }} &bull; {{ activePaudJournal.teacher }}
+                                    </template>
+                                    <template v-else>Aktivitas pembelajaran & pengasuhan PAUD</template>
+                                </p>
                             </div>
+                        </div>
+                        <Link
+                            href="/academics/journal"
+                            class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5"
+                        >
+                            <span>Lihat Riwayat</span>
+                            <ArrowUpRight class="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
+
+                    <!-- Switcher Multi-Rombel jika anak di PAUD punya > 1 kelas (misal KB A1 + TPA 1) -->
+                    <div v-if="paudJournals.length > 1" class="flex flex-wrap gap-1.5">
+                        <button
+                            v-for="(j, idx) in paudJournals"
+                            :key="j.classroom_id"
+                            type="button"
+                            @click="selectedJournalIdx = idx"
+                            class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer border"
+                            :class="selectedJournalIdx === idx
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                                : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted'"
+                        >
+                            {{ j.classroom_name }} ({{ j.type_label }})
+                        </button>
+                    </div>
+
+                    <div v-if="activePaudJournal" class="space-y-3.5">
+                        <div class="space-y-1">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tema / Topik Pembelajaran</p>
+                            <p class="text-xs sm:text-sm font-semibold text-foreground leading-snug">{{ activePaudJournal.theme }}</p>
+                        </div>
+
+                        <div v-if="activePaudJournal.activities.length > 0" class="space-y-1.5">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Catatan Kegiatan Kelas</p>
+                            <ul class="space-y-1.5">
+                                <li
+                                    v-for="(act, idx) in activePaudJournal.activities"
+                                    :key="idx"
+                                    class="flex items-start gap-2.5 text-xs text-foreground"
+                                >
+                                    <span class="h-5 w-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-bold">✓</span>
+                                    <span class="leading-relaxed">{{ act }}</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div v-if="activePaudJournal.student_condition" class="p-3.5 rounded-xl bg-amber-500/10 border-l-3 border-amber-500 text-xs text-foreground space-y-0.5">
+                            <p class="font-bold text-amber-900 dark:text-amber-200 text-[11px]">Catatan Kondisi Kelas / Ananda:</p>
+                            <p class="leading-relaxed text-[11px] text-amber-950/90 dark:text-amber-100/90">{{ activePaudJournal.student_condition }}</p>
                         </div>
                     </div>
 
-                    <div class="space-y-1">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Materi Hari Ini</p>
-                        <p class="text-xs sm:text-sm font-semibold text-foreground leading-snug">{{ todayJournal.theme }}</p>
-                    </div>
-
-                    <div class="space-y-1.5 pt-0.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Aktivitas di Kelas</p>
-                        <ul class="space-y-2">
-                            <li
-                                v-for="(act, idx) in todayJournal.activities"
-                                :key="idx"
-                                class="flex items-start gap-2.5 text-xs text-foreground"
-                            >
-                                <span class="h-5 w-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-[11px] font-bold">✓</span>
-                                <span class="leading-relaxed">{{ act }}</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div v-if="todayJournal.note" class="p-3.5 rounded-xl bg-amber-500/10 border-l-3 border-amber-500 text-xs text-foreground space-y-0.5">
-                        <p class="font-bold text-amber-900 dark:text-amber-200 text-[11px]">Catatan Guru Kelas:</p>
-                        <p class="leading-relaxed text-[11px] text-amber-950/90 dark:text-amber-100/90">{{ todayJournal.note }}</p>
+                    <div v-else class="py-6 text-center space-y-1">
+                        <p class="text-xs font-semibold text-foreground">Belum Ada Jurnal Kelas Terbaru</p>
+                        <p class="text-[11px] text-muted-foreground">Guru/pendamping belum mempublikasikan jurnal kegiatan kelas untuk rombel ananda.</p>
                     </div>
                 </div>
 
-                <!-- Evaluasi & Nilai Asesmen Terkini (CBT) - Khusus SD & SMP -->
-                <div
-                    v-if="activeStudent?.unit !== 'paud'"
-                    class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs"
-                >
+                <!-- KHUSUS SD & SMP: Hasil Asesmen Terbaru (CBT) -->
+                <div v-else class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -376,12 +831,19 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                             </div>
                             <div>
                                 <h2 class="text-sm sm:text-base font-bold text-foreground">Hasil Asesmen Terbaru (CBT)</h2>
-                                <p class="text-[11px] text-muted-foreground mt-0.5">Formatif & Sumatif Tengah Semester</p>
+                                <p class="text-[11px] text-muted-foreground mt-0.5">Rekap nilai ujian berbasis komputer ananda</p>
                             </div>
                         </div>
+                        <Link
+                            href="/academics/cbt"
+                            class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-0.5"
+                        >
+                            <span>Lihat Semua</span>
+                            <ArrowUpRight class="w-3.5 h-3.5" />
+                        </Link>
                     </div>
 
-                    <div class="divide-y divide-border/50">
+                    <div v-if="recentCbt && recentCbt.length > 0" class="divide-y divide-border/50">
                         <div
                             v-for="(cbt, index) in recentCbt"
                             :key="index"
@@ -389,43 +851,91 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                         >
                             <div class="space-y-0.5 min-w-0">
                                 <p class="font-semibold text-foreground truncate">{{ cbt.subject }}</p>
-                                <p class="text-[11px] text-muted-foreground">{{ cbt.type }}</p>
+                                <p class="text-[11px] text-muted-foreground">{{ cbt.type }} &bull; {{ cbt.exam_date }}</p>
                             </div>
                             <div class="flex items-center gap-3 shrink-0 text-right">
                                 <div>
                                     <span class="text-sm sm:text-base font-bold font-mono text-foreground">{{ cbt.score }}</span>
                                     <span class="text-[10px] text-muted-foreground font-normal">/{{ cbt.max_score }}</span>
                                 </div>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                    :class="cbt.score >= 75 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'"
+                                >
                                     {{ cbt.status }}
                                 </span>
                             </div>
                         </div>
                     </div>
+                    <div v-else class="py-6 text-center space-y-1">
+                        <p class="text-xs font-semibold text-foreground">Belum Ada Rekap Nilai CBT</p>
+                        <p class="text-[11px] text-muted-foreground">Pelaksanaan asesmen digital dijadwalkan berkala oleh pihak sekolah.</p>
+                    </div>
+                </div>
+
+                <!-- Agenda & Hari Libur Terdekat dari Database Unit -->
+                <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
+                    <div class="flex items-center gap-2.5 pb-3 border-b border-border/50">
+                        <div class="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                            <CalendarDays class="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-foreground">Kalender & Hari Libur Sekolah</h2>
+                            <p class="text-[11px] text-muted-foreground mt-0.5">Jadwal hari libur terdekat unit {{ studentProfile.unit_label }}</p>
+                        </div>
+                    </div>
+
+                    <div v-if="upcomingHolidays && upcomingHolidays.length > 0" class="space-y-2">
+                        <div
+                            v-for="holiday in upcomingHolidays"
+                            :key="holiday.id"
+                            class="flex items-center justify-between gap-3 p-3 rounded-xl border border-border/50 bg-muted/20"
+                        >
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-foreground truncate">{{ holiday.name }}</p>
+                                <p class="text-[11px] text-muted-foreground">{{ holiday.date }}</p>
+                            </div>
+                            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 shrink-0">
+                                {{ holiday.days_left === 0 ? 'Hari Ini' : `${holiday.days_left} hari lagi` }}
+                            </span>
+                        </div>
+                    </div>
+                    <div v-else class="py-4 text-center space-y-1">
+                        <p class="text-xs font-semibold text-foreground">Kegiatan Belajar Mengajar Normal</p>
+                        <p class="text-[11px] text-muted-foreground">Belum ada jadwal hari libur sekolah terdekat yang tercatat.</p>
+                    </div>
                 </div>
             </div>
 
-            <!-- Kolom Kanan: Agenda & Komunikasi (lg:col-span-5) -->
+            <!-- Kolom Kanan (lg:col-span-5): Pengumuman Unit + Kontak Wali Kelas Riil -->
             <div class="lg:col-span-5 space-y-5">
-                <!-- Agenda & Pengumuman Sekolah -->
+                <!-- Pengumuman Resmi Unit -->
                 <div class="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-border/50">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                <Calendar class="w-4 h-4" />
+                                <Bell class="w-4 h-4" />
                             </div>
                             <div>
-                                <h2 class="text-sm sm:text-base font-bold text-foreground">Agenda & Informasi</h2>
-                                <p class="text-[11px] text-muted-foreground mt-0.5">Jadwal kegiatan sekolah mendatang</p>
+                                <h2 class="text-sm sm:text-base font-bold text-foreground">Pengumuman</h2>
+                                <p class="text-[11px] text-muted-foreground mt-0.5">Informasi resmi {{ studentProfile.unit_label }}</p>
                             </div>
                         </div>
+                        <Link
+                            href="/announcements"
+                            class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-0.5"
+                        >
+                            <span>Semua</span>
+                            <ArrowUpRight class="w-3.5 h-3.5" />
+                        </Link>
                     </div>
 
-                    <div class="space-y-2.5">
-                        <div
+                    <div v-if="announcements && announcements.length > 0" class="space-y-2.5">
+                        <Link
                             v-for="item in announcements"
                             :key="item.id"
-                            class="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors space-y-1"
+                            href="/announcements"
+                            class="block p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors space-y-1"
                         >
                             <div class="flex items-center justify-between text-[10px] text-muted-foreground">
                                 <span class="font-bold text-foreground px-2 py-0.5 rounded-md bg-muted">{{ item.category }}</span>
@@ -434,27 +944,65 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                             <p class="text-xs font-semibold text-foreground leading-snug">
                                 {{ item.title }}
                             </p>
-                        </div>
+                            <p v-if="item.excerpt" class="text-[11px] text-muted-foreground line-clamp-2">
+                                {{ item.excerpt }}
+                            </p>
+                        </Link>
+                    </div>
+                    <div v-else class="py-6 text-center space-y-1">
+                        <p class="text-xs font-semibold text-foreground">Belum Ada Pengumuman</p>
+                        <p class="text-[11px] text-muted-foreground">Unit sekolah belum menerbitkan pengumuman baru untuk wali murid.</p>
                     </div>
                 </div>
 
-                <!-- Kontak Wali Kelas & Bantuan -->
-                <div class="rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent p-4 sm:p-5 space-y-3 shadow-xs">
-                    <div>
-                        <h3 class="text-xs sm:text-sm font-bold text-foreground">Konsultasi & Kontak Sekolah</h3>
-                        <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                            Butuh koordinasi perkembangan belajar atau konsultasi akademik dengan wali kelas?
-                        </p>
+                <!-- Kontak Wali Kelas & Pendamping Riil -->
+                <div class="rounded-2xl border border-emerald-500/25 bg-linear-to-br from-emerald-500/10 via-teal-500/5 to-transparent p-4 sm:p-5 space-y-3.5 shadow-xs">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <UserCheck class="w-4 h-4" />
+                        </div>
+                        <div>
+                            <h3 class="text-xs sm:text-sm font-bold text-foreground">Wali Kelas & Konsultasi</h3>
+                            <p class="text-[11px] text-muted-foreground">Koordinasi langsung dengan pengampu kelas ananda</p>
+                        </div>
+                    </div>
+
+                    <div v-if="homeroomContacts && homeroomContacts.length > 0" class="space-y-2.5">
+                        <div
+                            v-for="teacher in homeroomContacts"
+                            :key="teacher.id"
+                            class="p-3 rounded-xl bg-card/80 border border-border/60 flex items-center justify-between gap-2.5"
+                        >
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-foreground truncate">{{ teacher.name }}</p>
+                                <p class="text-[11px] text-muted-foreground truncate">{{ teacher.role }}</p>
+                            </div>
+
+                            <a
+                                v-if="teacher.wa_url"
+                                :href="teacher.wa_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0 transition-colors"
+                            >
+                                <MessageCircle class="w-3.5 h-3.5" />
+                                <span>Chat WA</span>
+                            </a>
+                            <span v-else class="text-[10px] text-muted-foreground italic shrink-0">
+                                Via Admin Unit
+                            </span>
+                        </div>
                     </div>
 
                     <a
-                        href="https://wa.me/6281234567890"
+                        v-if="schoolContact.wa_url"
+                        :href="schoolContact.wa_url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl h-9.5 px-3.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md shadow-emerald-600/20 active:scale-98"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl h-9 px-3.5 text-xs font-bold border border-emerald-600/30 bg-card hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 transition-colors"
                     >
-                        <MessageCircle class="h-4 w-4" />
-                        <span>Chat WhatsApp Wali Kelas</span>
+                        <Phone class="h-3.5 w-3.5" />
+                        <span>Hubungi Tata Usaha {{ schoolContact.name }}</span>
                     </a>
                 </div>
             </div>

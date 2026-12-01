@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -45,6 +46,9 @@ class JournalController extends Controller
         $paudStudent = null;
         $classroomId = null;
         $classroomName = null;
+        $enrolledClassrooms = [];
+        $selectedClassroomId = $request->input('classroom_id');
+        $homeroomTeacherName = null;
 
         try {
             $nis = $student?->nis;
@@ -59,14 +63,61 @@ class JournalController extends Controller
             }
 
             if ($paudStudent) {
-                $classroomId = $paudStudent->classroom_id
-                    ?: $paudStudent->daycare_classroom_id
-                    ?: $paudStudent->tpq_classroom_id;
-            }
+                $classMap = array_filter([
+                    'formal' => $paudStudent->classroom_id,
+                    'daycare' => $paudStudent->daycare_classroom_id,
+                    'tpq' => $paudStudent->tpq_classroom_id,
+                ]);
 
-            if ($classroomId) {
-                $classroom = DB::connection('paud')->table('classrooms')->where('id', $classroomId)->first();
-                $classroomName = $classroom?->name;
+                if (!empty($classMap)) {
+                    $rawClasses = DB::connection('paud')->table('classrooms')
+                        ->whereIn('id', array_values($classMap))
+                        ->get()
+                        ->keyBy('id');
+
+                    foreach ($classMap as $type => $cid) {
+                        $c = $rawClasses->get($cid);
+                        if ($c) {
+                            $typeLabel = match ($type) {
+                                'formal' => 'Reguler',
+                                'daycare' => 'Daycare',
+                                'tpq' => 'Tahfidz / TPQ',
+                                default => 'Kelas',
+                            };
+
+                            $teacherFormatted = null;
+                            if ($c->homeroom_teacher_id) {
+                                $t = DB::connection('paud')->table('employees')->where('id', $c->homeroom_teacher_id)->first();
+                                if ($t) {
+                                    $prefix = $t->front_title ? $t->front_title . ' ' : '';
+                                    $suffix = $t->back_title ? ', ' . $t->back_title : '';
+                                    $teacherFormatted = 'Ustadzah ' . trim($prefix . $t->name . $suffix);
+                                }
+                            }
+
+                            $enrolledClassrooms[] = [
+                                'id' => (int) $c->id,
+                                'name' => $c->name,
+                                'full_name' => $c->name . ' (' . $typeLabel . ')',
+                                'type' => $type,
+                                'type_label' => $typeLabel,
+                                'teacher_name' => $teacherFormatted,
+                            ];
+                        }
+                    }
+                }
+
+                // Tentukan classroomId aktif
+                if (!$selectedClassroomId || !collect($enrolledClassrooms)->contains('id', (int) $selectedClassroomId)) {
+                    $selectedClassroomId = !empty($enrolledClassrooms) ? $enrolledClassrooms[0]['id'] : null;
+                }
+
+                $classroomId = $selectedClassroomId;
+                $activeClassObj = collect($enrolledClassrooms)->firstWhere('id', (int) $classroomId);
+                if ($activeClassObj) {
+                    $classroomName = $activeClassObj['full_name'];
+                    $homeroomTeacherName = $activeClassObj['teacher_name'];
+                }
             }
         } catch (\Throwable $e) {
             report($e);
@@ -262,16 +313,143 @@ class JournalController extends Controller
             'tahfidz_progress' => 'Juz 30 (Murojaah Rutin Pagi)',
         ];
 
+        // 4. Narasi & Umpan Balik Mingguan Khusus PAUD (2-Arah Guru <-> Wali Murid)
+        $weeklyFeedbacks = [];
+        if ($paudStudent) {
+            try {
+                $wfQuery = DB::connection('paud')->table('student_weekly_feedbacks')
+                    ->leftJoin('employees', 'student_weekly_feedbacks.teacher_id', '=', 'employees.id')
+                    ->leftJoin('classrooms', 'student_weekly_feedbacks.classroom_id', '=', 'classrooms.id')
+                    ->select(
+                        'student_weekly_feedbacks.*',
+                        'employees.name as teacher_name',
+                        'employees.front_title',
+                        'employees.back_title',
+                        'classrooms.name as classroom_name'
+                    )
+                    ->where('student_weekly_feedbacks.student_id', $paudStudent->id);
+
+                if ($classroomId) {
+                    $wfQuery->where('student_weekly_feedbacks.classroom_id', $classroomId);
+                }
+                if ($selectedAcademicYearId) {
+                    $wfQuery->where('student_weekly_feedbacks.academic_year_id', $selectedAcademicYearId);
+                }
+
+                $rawFeedbacks = $wfQuery
+                    ->orderByDesc('student_weekly_feedbacks.week_start_date')
+                    ->orderByDesc('student_weekly_feedbacks.id')
+                    ->get();
+
+                $weeklyFeedbacks = $rawFeedbacks->map(function ($row) {
+                    $teacherFullName = $row->teacher_name
+                        ? trim(($row->front_title ? $row->front_title . ' ' : 'Ustadzah ') . $row->teacher_name . ($row->back_title ? ', ' . $row->back_title : ''))
+                        : 'Wali Kelas PAUD';
+
+                    $ws = Carbon::parse($row->week_start_date);
+                    $we = Carbon::parse($row->week_end_date);
+
+                    return [
+                        'id' => $row->id,
+                        'classroom_name' => $row->classroom_name ?: 'Kelas PAUD',
+                        'week_label' => $row->week_label ?: ('Pekan ' . $ws->translatedFormat('d M') . ' - ' . $we->translatedFormat('d M Y')),
+                        'week_range' => $ws->translatedFormat('d M') . ' - ' . $we->translatedFormat('d M Y'),
+                        'teacher' => $teacherFullName,
+                        'highlights' => $row->highlights,
+                        'teacher_narrative' => $row->teacher_narrative,
+                        'home_suggestion' => $row->home_suggestion,
+                        'parent_feedback' => $row->parent_feedback,
+                        'parent_mood' => $row->parent_mood,
+                        'parent_name' => $row->parent_name,
+                        'parent_responded_at' => $row->parent_responded_at ? Carbon::parse($row->parent_responded_at)->translatedFormat('d M Y, H:i') . ' WIB' : null,
+                        'teacher_reply' => $row->teacher_reply,
+                        'teacher_replied_at' => $row->teacher_replied_at ? Carbon::parse($row->teacher_replied_at)->translatedFormat('d M Y, H:i') . ' WIB' : null,
+                    ];
+                })->values()->all();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $pendingFeedbackCount = collect($weeklyFeedbacks)->filter(fn ($wf) => empty($wf['parent_feedback']))->count();
+
         return Inertia::render('Academics/Journal', [
             'isPaud' => true,
             'unitName' => 'PAUD / TK',
             'classroomName' => $classroomName,
+            'enrolledClassrooms' => $enrolledClassrooms,
+            'selectedClassroomId' => $selectedClassroomId,
+            'homeroomTeacherName' => $homeroomTeacherName,
             'journals' => $journals,
+            'weeklyFeedbacks' => $weeklyFeedbacks,
+            'pendingFeedbackCount' => $pendingFeedbackCount,
             'summary' => $summary,
             'selectedAcademicYearId' => $selectedAcademicYearId,
             'academicYears' => $academicYears,
             'selectedMonth' => $selectedMonth,
             'availableMonths' => $availableMonths,
         ]);
+    }
+
+    /**
+     * Menyimpan tanggapan / umpan balik mingguan dari wali murid ke database PAUD.
+     */
+    public function storeFeedback(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $student = $user?->currentStudent();
+        $unit = strtolower((string) ($student?->unit ?? ''));
+
+        if ($unit !== 'paud' || ! $student) {
+            return back()->with('error', 'Fitur feedback mingguan hanya tersedia untuk unit PAUD.');
+        }
+
+        $validated = $request->validate([
+            'feedback_id' => 'required|integer',
+            'parent_feedback' => 'required|string|max:1500',
+            'parent_mood' => 'nullable|string|in:senang,bangga,terbantu,perlu_diskusi',
+        ], [
+            'parent_feedback.required' => 'Tuliskan tanggapan atau catatan Anda terlebih dahulu.',
+        ]);
+
+        try {
+            $paudStudent = null;
+            if (! empty($student->nis)) {
+                $paudStudent = DB::connection('paud')->table('students')->where('nis', $student->nis)->first();
+            }
+            if (! $paudStudent && ! empty($student->name)) {
+                $paudStudent = DB::connection('paud')->table('students')
+                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->first();
+            }
+
+            if (! $paudStudent) {
+                return back()->with('error', 'Data siswa PAUD tidak ditemukan.');
+            }
+
+            $existing = DB::connection('paud')->table('student_weekly_feedbacks')
+                ->where('id', $validated['feedback_id'])
+                ->where('student_id', $paudStudent->id)
+                ->first();
+
+            if (! $existing) {
+                return back()->with('error', 'Catatan mingguan tidak ditemukan atau bukan milik ananda.');
+            }
+
+            DB::connection('paud')->table('student_weekly_feedbacks')
+                ->where('id', $existing->id)
+                ->update([
+                    'parent_feedback' => trim($validated['parent_feedback']),
+                    'parent_mood' => $validated['parent_mood'] ?? 'senang',
+                    'parent_name' => $user->name,
+                    'parent_responded_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            return back()->with('success', 'Terima kasih, feedback Anda berhasil dikirim ke Ustadzah/Wali Kelas PAUD.');
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->with('error', 'Gagal menyimpan feedback: ' . $e->getMessage());
+        }
     }
 }

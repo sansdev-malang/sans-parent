@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
-import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import {
+    CheckCircle2,
+    FileText,
+    GraduationCap,
+    Info,
+    Mail,
+    Phone,
+    Plus,
+    ShieldAlert,
+    User as UserIcon,
+    Users,
+} from '@lucide/vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/DeleteUser.vue';
-import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,90 +25,323 @@ defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Profile settings',
+                title: 'Beranda',
+                href: '/dashboard',
+            },
+            {
+                title: 'Profil & Pengaturan',
                 href: edit(),
             },
         ],
     },
 });
 
+type LinkedStudent = {
+    id: number;
+    name: string;
+    nis: string;
+    unit: string;
+    unit_label: string;
+    classroom: string | null;
+    academic_year: string | null;
+    is_active: boolean;
+};
+
+const props = defineProps<{
+    mustVerifyEmail?: boolean;
+    status?: string;
+    linkedStudents: LinkedStudent[];
+}>();
+
 const page = usePage();
-const user = computed(() => page.props.auth.user);
+const user = computed(() => (page.props.auth as any)?.user);
+const flashSuccess = computed(() => (page.props.flash as any)?.success);
+const flashError = computed(() => (page.props.flash as any)?.error);
+
+const roleLabel = computed(() => {
+    const role = user.value?.role;
+    if (role === 'super_admin') return 'Super Admin Yayasan';
+    if (role === 'admin') return `Admin Unit ${(user.value?.unit || '').toUpperCase()}`;
+    return 'Akun Wali Murid';
+});
+
+const initials = computed(() => {
+    const n = user.value?.name || 'W';
+    return n
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((x: string) => x[0]?.toUpperCase())
+        .join('');
+});
+
+// Form Tautkan Anak Baru
+const showLinkForm = ref(false);
+const linkForm = useForm({
+    identifier: '',
+    verification_key: '',
+});
+
+const submitLinkChild = () => {
+    linkForm.post('/link-child', {
+        preserveScroll: true,
+        onSuccess: () => {
+            linkForm.reset();
+            showLinkForm.value = false;
+        },
+    });
+};
+
+const switchToStudent = (studentId: number) => {
+    router.post(`/switch-student/${studentId}`, {}, { preserveScroll: true });
+};
 </script>
 
 <template>
-    <Head title="Profile settings" />
+    <Head title="Profil Akun - Portal Wali Murid" />
 
-    <h1 class="sr-only">Profile settings</h1>
-
-    <div class="flex flex-col space-y-6">
-        <Heading
-            variant="small"
-            title="Profile"
-            description="Update your name and email address"
-        />
-
-        <Form
-            v-bind="ProfileController.update.form()"
-            class="space-y-6"
-            v-slot="{ errors, processing }"
+    <div class="space-y-5">
+        <!-- Flash Alerts -->
+        <div
+            v-if="flashSuccess"
+            class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
         >
-            <div class="grid gap-2">
-                <Label for="name">Name</Label>
-                <Input
-                    id="name"
-                    class="mt-1 block w-full"
-                    name="name"
-                    :default-value="user.name"
-                    required
-                    autocomplete="name"
-                    placeholder="Full name"
-                />
-                <InputError class="mt-2" :message="errors.name" />
-            </div>
+            <CheckCircle2 class="w-4 h-4 shrink-0" />
+            <span>{{ flashSuccess }}</span>
+        </div>
 
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    name="email"
-                    :default-value="user.email"
-                    required
-                    autocomplete="username"
-                    placeholder="Email address"
-                />
-                <InputError class="mt-2" :message="errors.email" />
-            </div>
+        <div
+            v-if="flashError"
+            class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-2"
+        >
+            <ShieldAlert class="w-4 h-4 shrink-0" />
+            <span>{{ flashError }}</span>
+        </div>
 
-            <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
-                <p class="-mt-4 text-sm text-muted-foreground">
-                    Your email address is unverified.
-                    <Link
-                        :href="send()"
-                        as="button"
-                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                    >
-                        Click here to re-send the verification email.
-                    </Link>
-                </p>
-
-                <div
-                    v-if="page.props.status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
-                >
-                    A new verification link has been sent to your email address.
+        <!-- Card 1: Identitas Akun Wali Murid -->
+        <div class="rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex items-center gap-3.5 pb-4 border-b border-border/50">
+                <div class="w-12 h-12 rounded-2xl bg-linear-to-br from-emerald-500 to-teal-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm">
+                    {{ initials }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm sm:text-base font-bold text-foreground truncate">{{ user?.name }}</h2>
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                            {{ roleLabel }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-muted-foreground truncate mt-0.5">{{ user?.email }}</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-profile-button"
-                    >Save</Button
-                >
-            </div>
-        </Form>
-    </div>
+            <Form
+                v-bind="ProfileController.update.form()"
+                class="space-y-4"
+                v-slot="{ errors, processing, recentlySuccessful }"
+            >
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5 sm:col-span-2">
+                        <Label for="name" class="text-xs font-semibold flex items-center gap-1.5">
+                            <UserIcon class="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>Nama Lengkap Wali Murid</span>
+                        </Label>
+                        <Input
+                            id="name"
+                            name="name"
+                            :default-value="user?.name"
+                            required
+                            autocomplete="name"
+                            placeholder="Nama lengkap sesuai identitas"
+                            class="h-10 rounded-xl text-xs"
+                        />
+                        <InputError :message="errors.name" />
+                    </div>
 
-    <DeleteUser />
+                    <div class="space-y-1.5">
+                        <Label for="email" class="text-xs font-semibold flex items-center gap-1.5">
+                            <Mail class="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>Alamat Email</span>
+                        </Label>
+                        <Input
+                            id="email"
+                            type="email"
+                            name="email"
+                            :default-value="user?.email"
+                            required
+                            autocomplete="username"
+                            placeholder="contoh@email.com"
+                            class="h-10 rounded-xl text-xs"
+                        />
+                        <InputError :message="errors.email" />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <Label for="phone" class="text-xs font-semibold flex items-center gap-1.5">
+                            <Phone class="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>No. HP / WhatsApp Aktif</span>
+                        </Label>
+                        <Input
+                            id="phone"
+                            type="tel"
+                            name="phone"
+                            :default-value="user?.phone"
+                            autocomplete="tel"
+                            placeholder="08xxxxxxxxxx"
+                            class="h-10 rounded-xl text-xs"
+                        />
+                        <InputError :message="errors.phone" />
+                    </div>
+                </div>
+
+                <div v-if="props.mustVerifyEmail && !user?.email_verified_at" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">
+                    <p class="text-amber-800 dark:text-amber-300 font-medium">
+                        Alamat email Anda belum terverifikasi.
+                        <Link
+                            :href="send()"
+                            as="button"
+                            class="underline font-bold cursor-pointer ml-1"
+                        >
+                            Kirim ulang tautan verifikasi.
+                        </Link>
+                    </p>
+                    <p v-if="props.status === 'verification-link-sent'" class="text-emerald-600 font-semibold">
+                        Tautan verifikasi baru telah dikirim ke alamat email Anda.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <Button
+                        :disabled="processing"
+                        data-test="update-profile-button"
+                        class="h-9.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                        Simpan Perubahan
+                    </Button>
+                    <span v-if="recentlySuccessful" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        Tersimpan
+                    </span>
+                </div>
+            </Form>
+        </div>
+
+        <!-- Card 2: Putra/Putri Terhubung -->
+        <div class="rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <Users class="w-4 h-4" />
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-foreground">Putra / Putri Terhubung</h3>
+                        <p class="text-[11px] text-muted-foreground">Daftar ananda yang terhubung ke akun wali murid ini</p>
+                    </div>
+                </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="showLinkForm = !showLinkForm"
+                    class="h-8 rounded-xl text-xs font-semibold gap-1 cursor-pointer"
+                >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>Tautkan Anak</span>
+                </Button>
+            </div>
+
+            <!-- Inline Form Tautkan Anak -->
+            <form
+                v-if="showLinkForm"
+                @submit.prevent="submitLinkChild"
+                class="p-4 rounded-xl bg-muted/40 border border-border/70 space-y-3"
+            >
+                <p class="text-xs font-bold text-foreground">Tambahkan Tautan Anak Lainnya</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <Label class="text-[11px] font-semibold">NIS / NISN Siswa</Label>
+                        <Input
+                            v-model="linkForm.identifier"
+                            required
+                            placeholder="Masukkan NIS atau NISN ananda"
+                            class="h-9 rounded-xl text-xs bg-background"
+                        />
+                    </div>
+                    <div class="space-y-1">
+                        <Label class="text-[11px] font-semibold">Tanggal Lahir / No. KK (Opsional)</Label>
+                        <Input
+                            v-model="linkForm.verification_key"
+                            placeholder="Verifikasi tambahan jika diminta"
+                            class="h-9 rounded-xl text-xs bg-background"
+                        />
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" size="sm" @click="showLinkForm = false" class="h-8 text-xs cursor-pointer">
+                        Batal
+                    </Button>
+                    <Button type="submit" size="sm" :disabled="linkForm.processing" class="h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                        Hubungkan Anak
+                    </Button>
+                </div>
+            </form>
+
+            <div v-if="linkedStudents.length > 0" class="space-y-2.5">
+                <div
+                    v-for="child in linkedStudents"
+                    :key="child.id"
+                    class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                    :class="child.is_active ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-border/60 bg-muted/20'"
+                >
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            <GraduationCap class="w-4 h-4" />
+                        </div>
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-bold text-foreground truncate">{{ child.name }}</span>
+                                <span v-if="child.is_active" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold">
+                                    Aktif
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-muted-foreground">
+                                {{ child.unit_label }} &bull; {{ child.classroom || '-' }} &bull; NIS {{ child.nis }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <Button
+                            v-if="!child.is_active"
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            @click="switchToStudent(child.id)"
+                            class="h-8 rounded-lg text-[11px] font-semibold cursor-pointer"
+                        >
+                            Pilih Aktif
+                        </Button>
+                        <Link
+                            v-else
+                            href="/student/dossier"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-card border border-border/80 hover:bg-muted text-[11px] font-semibold text-foreground"
+                        >
+                            <FileText class="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Buku Induk</span>
+                        </Link>
+                    </div>
+                </div>
+            </div>
+            <p v-else class="text-xs text-muted-foreground text-center py-4">
+                Belum ada data siswa yang tertaut dengan akun ini.
+            </p>
+        </div>
+
+        <!-- Card 3: Informasi Keamanan Tautan Akun -->
+        <div class="rounded-2xl border border-border/60 bg-muted/25 p-4 flex items-start gap-3">
+            <Info class="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+            <p class="text-[11px] text-muted-foreground leading-relaxed">
+                Demi keamanan riwayat presensi, penjemputan, dan dokumen akademik ananda, penonaktifan atau penghapusan akun wali murid hanya dapat dilakukan melalui bagian Tata Usaha / Admin Unit sekolah.
+            </p>
+        </div>
+    </div>
 </template>

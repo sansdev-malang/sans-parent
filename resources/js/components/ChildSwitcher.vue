@@ -69,19 +69,16 @@ const submitLinkChild = () => {
                         variant="outline"
                         class="h-9 px-3 gap-2.5 rounded-xl bg-card hover:bg-accent/60 border border-border/70 shadow-xs transition-all cursor-pointer"
                     >
-                        <Avatar class="h-6 w-6 rounded-lg ring-1 ring-border text-[11px] font-semibold">
+                        <Avatar class="h-6 w-6 rounded-full ring-1 ring-border text-[11px] font-semibold shrink-0">
                             <AvatarImage v-if="activeStudent?.photo_url" :src="activeStudent.photo_url" :alt="activeStudent.name" />
-                            <AvatarFallback class="bg-muted text-foreground font-semibold">
+                            <AvatarFallback class="bg-primary/10 text-primary font-bold text-[10px]">
                                 {{ getInitials(activeStudent?.nickname || activeStudent?.name) }}
                             </AvatarFallback>
                         </Avatar>
 
-                        <div class="flex items-center gap-1.5 text-left leading-none">
-                            <span class="text-xs sm:text-sm font-semibold max-w-[110px] sm:max-w-[150px] truncate">
-                                {{ activeStudent?.nickname || activeStudent?.name || 'Pilih Anak' }}
-                            </span>
-                            <span v-if="activeStudent" class="text-[11px] text-muted-foreground font-normal">
-                                &bull; {{ activeStudent.unit?.toUpperCase() }}
+                        <div class="flex items-center text-left leading-none">
+                            <span class="text-xs sm:text-sm font-semibold max-w-[100px] sm:max-w-[130px] truncate">
+                                {{ activeStudent?.nickname || (activeStudent?.name ? activeStudent.name.split(' ')[0] : 'Pilih Anak') }}
                             </span>
                         </div>
 
@@ -107,9 +104,9 @@ const submitLinkChild = () => {
                             :class="[activeStudent?.id === student.id ? 'bg-muted font-medium' : 'hover:bg-muted/60']"
                         >
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <Avatar class="h-8 w-8 rounded-lg ring-1 ring-border text-xs shrink-0">
+                                <Avatar class="h-8 w-8 rounded-full ring-1 ring-border text-xs shrink-0">
                                     <AvatarImage v-if="student.photo_url" :src="student.photo_url" :alt="student.name" />
-                                    <AvatarFallback class="bg-muted text-foreground font-semibold">
+                                    <AvatarFallback class="bg-primary/10 text-primary font-semibold">
                                         {{ getInitials(student.nickname || student.name) }}
                                     </AvatarFallback>
                                 </Avatar>
@@ -129,27 +126,6 @@ const submitLinkChild = () => {
                             <Check v-if="activeStudent?.id === student.id" class="h-4 w-4 text-foreground shrink-0 ml-2" />
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
-
-                    <DropdownMenuSeparator />
-
-                    <!-- Tombol Hubungkan Anak Lain -->
-                    <DropdownMenuItem
-                        @click="isLinkModalOpen = true"
-                        class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer rounded-xl"
-                    >
-                        <Link2 class="h-3.5 w-3.5" />
-                        <span>Hubungkan Anak Lain (NISN)</span>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem as-child>
-                        <a
-                            href="#spmb"
-                            class="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer rounded-lg"
-                        >
-                            <UserPlus class="h-3.5 w-3.5" />
-                            <span>Daftarkan Siswa Baru (SPMB)</span>
-                        </a>
-                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

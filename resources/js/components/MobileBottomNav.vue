@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Home,
     CalendarCheck,
-    QrCode,
-    CreditCard,
+    Car,
     LayoutGrid,
     BookOpen,
     FileSpreadsheet,
@@ -18,11 +17,19 @@ import {
     X,
     ChevronRight,
     Headphones,
+    LogOut,
     Sparkles,
 } from '@lucide/vue';
 import { useAiAssistant } from '@/composables/useAiAssistant';
+import { logout } from '@/routes';
+
+const handleMobileLogout = () => {
+    closeMenu();
+    router.flushAll();
+};
 
 const page = usePage();
+const appName = computed(() => (page.props as any).systemSettings?.app_name || (page.props as any).name || 'Portal Wali Murid');
 const { openAiChat } = useAiAssistant();
 const isMenuSheetOpen = ref(false);
 
@@ -87,8 +94,15 @@ const allMenuItems = [
         color: 'text-purple-600 bg-purple-500/15',
     },
     {
-        title: 'Agenda & Pengumuman',
-        description: 'Surat edaran resmi & jadwal kegiatan',
+        title: 'Buku Induk Siswa',
+        description: 'Lembar pokok data murid resmi & unduh PDF',
+        href: '/student/dossier',
+        icon: FileText,
+        color: 'text-emerald-600 bg-emerald-500/15',
+    },
+    {
+        title: 'Pengumuman',
+        description: 'Surat edaran resmi & info kegiatan',
         href: '/announcements',
         icon: Bell,
         color: 'text-amber-600 bg-amber-500/15',
@@ -213,7 +227,7 @@ const closeMenu = () => {
             <div class="flex items-center justify-between pt-1 pb-2 border-b border-border/60">
                 <div>
                     <h3 class="text-sm font-bold text-foreground">
-                        Menu Terpadu SANS Parent
+                        Menu {{ appName }}
                     </h3>
                     <p class="text-xs text-muted-foreground">
                         Akses seluruh modul pendidikan Sekolah Anak Saleh
@@ -267,6 +281,25 @@ const closeMenu = () => {
                         </div>
                     </div>
                     <ChevronRight class="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                </Link>
+
+                <Link
+                    :href="logout()"
+                    method="post"
+                    as="button"
+                    @click="handleMobileLogout"
+                    class="w-full flex items-center justify-between p-3 rounded-2xl border border-rose-500/25 bg-rose-500/5 hover:bg-rose-500/10 active:scale-[0.99] transition-all cursor-pointer text-left mt-1"
+                >
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-rose-600 bg-rose-500/15">
+                            <LogOut class="w-4.5 h-4.5" />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">Keluar Akun</div>
+                            <div class="text-[11px] text-muted-foreground truncate">Akhiri sesi portal wali murid di perangkat ini</div>
+                        </div>
+                    </div>
+                    <ChevronRight class="w-4 h-4 text-rose-400 shrink-0" />
                 </Link>
             </div>
         </div>

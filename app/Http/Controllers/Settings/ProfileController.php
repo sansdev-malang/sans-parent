@@ -19,9 +19,25 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $linkedStudents = $user->students()
+            ->get()
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'name' => $s->name,
+                'nis' => $s->nis,
+                'unit' => strtolower((string) $s->unit),
+                'unit_label' => $s->unit_label ?: strtoupper((string) $s->unit),
+                'classroom' => $s->classroom,
+                'academic_year' => $s->academic_year,
+                'is_active' => $user->active_student_id === $s->id,
+            ])
+            ->values();
+
         return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'linkedStudents' => $linkedStudents,
         ]);
     }
 
@@ -38,9 +54,9 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Profil akun berhasil diperbarui.']);
 
-        return to_route('profile.edit');
+        return to_route('profile.edit')->with('success', 'Profil akun berhasil diperbarui.');
     }
 
     /**
