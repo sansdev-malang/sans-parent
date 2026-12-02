@@ -636,10 +636,7 @@ class DashboardController extends Controller
                 if ($unit === 'paud') {
                     $narrativesCount = DB::connection('rapor')->table('paud_narratives')
                         ->where('student_id', $unitStudent->id)
-                        ->where(function ($q) {
-                            $q->where('status', 'approved')
-                              ->orWhereNotNull('teacher_reflection');
-                        })
+                        ->where('status', 'approved')
                         ->count();
                     $readyCount += $narrativesCount;
                 } else {
@@ -650,6 +647,10 @@ class DashboardController extends Controller
                     $relCount = DB::connection('rapor')->table('religious_assessments')
                         ->where('unit', $unit)
                         ->where('student_id', $unitStudent->id)
+                        ->whereNotNull('notes_gpq')
+                        ->where('notes_gpq', '!=', '')
+                        ->whereNotNull('notes_pai')
+                        ->where('notes_pai', '!=', '')
                         ->count();
                     $readyCount += ($reportCardsCount + ($relCount > 0 ? 1 : 0));
                 }

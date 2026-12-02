@@ -270,20 +270,6 @@ const handleDirectDownload = (report: ReportItem) => {
 
                         <!-- Info Dokumen -->
                         <div class="space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-muted text-muted-foreground uppercase tracking-wider">
-                                    {{ report.category }}
-                                </span>
-                                <!-- Status Ketersediaan Badge Kecil -->
-                                <span
-                                    v-if="!report.is_available"
-                                    class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
-                                >
-                                    <Clock class="size-2.5" />
-                                    <span>Belum Diterbitkan</span>
-                                </span>
-                            </div>
-
                             <h3 class="text-base sm:text-lg font-bold text-foreground">
                                 {{ report.title }}
                             </h3>
