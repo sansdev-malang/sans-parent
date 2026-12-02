@@ -634,7 +634,7 @@ class DashboardController extends Controller
         if ($unitStudent) {
             try {
                 if ($unit === 'paud') {
-                    $narrativesCount = DB::table('sans-rapor.paud_narratives')
+                    $narrativesCount = DB::connection('rapor')->table('paud_narratives')
                         ->where('student_id', $unitStudent->id)
                         ->where(function ($q) {
                             $q->where('status', 'approved')
@@ -647,7 +647,7 @@ class DashboardController extends Controller
                         ->where('student_id', $unitStudent->id)
                         ->where('status', 'published')
                         ->count();
-                    $relCount = DB::table('sans-rapor.religious_assessments')
+                    $relCount = DB::connection('rapor')->table('religious_assessments')
                         ->where('unit', $unit)
                         ->where('student_id', $unitStudent->id)
                         ->count();

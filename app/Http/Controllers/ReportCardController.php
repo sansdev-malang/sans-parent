@@ -156,11 +156,13 @@ class ReportCardController extends Controller
 
                 $regNarrative = null;
                 try {
-                    $regNarrative = DB::table('sans-rapor.paud_narratives')
+                    $regNarrative = DB::connection('rapor')->table('paud_narratives')
                         ->where('student_id', $unitStudentId)
                         ->where('semester', $selectedSemester)
                         ->first();
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    report($e);
+                }
 
                 // Cek apakah data rapor benar-benar sudah diisi/disahkan
                 $isRegAvailable = ! empty($regNarrative) && (
@@ -173,9 +175,11 @@ class ReportCardController extends Controller
                 $regReviewer = null;
                 if ($regNarrative && ! empty($regNarrative->reviewed_by)) {
                     try {
-                        $uRapor = DB::table('sans-rapor.users')->find($regNarrative->reviewed_by);
+                        $uRapor = DB::connection('rapor')->table('users')->find($regNarrative->reviewed_by);
                         $regReviewer = $uRapor?->name;
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
                 }
                 $regPenanggungJawab = $regReviewer ?: $regTeacherName;
 
@@ -215,12 +219,14 @@ class ReportCardController extends Controller
 
                 $dayNarrative = null;
                 try {
-                    $dayNarrative = DB::table('sans-rapor.paud_narratives')
+                    $dayNarrative = DB::connection('rapor')->table('paud_narratives')
                         ->where('student_id', $unitStudentId)
                         ->where('classroom_id', $cDay->id)
                         ->where('semester', $selectedSemester)
                         ->first();
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    report($e);
+                }
 
                 $isDayAvailable = ! empty($dayNarrative) && (
                     ! empty($dayNarrative->health_notes) ||
@@ -261,12 +267,14 @@ class ReportCardController extends Controller
 
                 $tpqNarrative = null;
                 try {
-                    $tpqNarrative = DB::table('sans-rapor.paud_narratives')
+                    $tpqNarrative = DB::connection('rapor')->table('paud_narratives')
                         ->where('student_id', $unitStudentId)
                         ->where('classroom_id', $cTpq->id)
                         ->where('semester', $selectedSemester)
                         ->first();
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    report($e);
+                }
 
                 $isTpqAvailable = ! empty($tpqNarrative) && (
                     ! empty($tpqNarrative->teacher_reflection) ||
@@ -319,16 +327,18 @@ class ReportCardController extends Controller
             $relAssessment = null;
             $relGroup = null;
             try {
-                $relAssessment = DB::table('sans-rapor.religious_assessments')
+                $relAssessment = DB::connection('rapor')->table('religious_assessments')
                     ->where('unit', $unit)
                     ->where('student_id', $unitStudentId)
                     ->first();
 
-                $relGroup = DB::table('sans-rapor.religious_student_groups')
+                $relGroup = DB::connection('rapor')->table('religious_student_groups')
                     ->where('unit', $unit)
                     ->where('student_id', $unitStudentId)
                     ->first();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+                report($e);
+            }
 
             // Tersedia jika ada assessment dengan nilai tajwid/tahsin/hafalan/catatan
             $isMengajiAvailable = ! empty($relAssessment) && (

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PDO;
 use Throwable;
 
@@ -55,19 +56,41 @@ class UnitDatabaseConnection extends Model
                 'unit_key' => 'sd',
                 'name' => 'SIM SD Anak Saleh',
                 'category' => 'unit',
+                'host' => env('DB_SD_HOST', $defaultHost),
+                'port' => (int) env('DB_SD_PORT', $defaultPort),
                 'database' => env('DB_SD_DATABASE', 'sans-sd'),
+                'username' => env('DB_SD_USERNAME', $defaultUser),
+                'password' => env('DB_SD_PASSWORD', $defaultPassword),
             ],
             [
                 'unit_key' => 'smp',
                 'name' => 'SIM SMP Anak Saleh',
                 'category' => 'unit',
+                'host' => env('DB_SMP_HOST', $defaultHost),
+                'port' => (int) env('DB_SMP_PORT', $defaultPort),
                 'database' => env('DB_SMP_DATABASE', 'sans-smp'),
+                'username' => env('DB_SMP_USERNAME', $defaultUser),
+                'password' => env('DB_SMP_PASSWORD', $defaultPassword),
             ],
             [
                 'unit_key' => 'paud',
                 'name' => 'SIM PAUD / TK Anak Saleh',
                 'category' => 'unit',
+                'host' => env('DB_PAUD_HOST', $defaultHost),
+                'port' => (int) env('DB_PAUD_PORT', $defaultPort),
                 'database' => env('DB_PAUD_DATABASE', 'sans-paud'),
+                'username' => env('DB_PAUD_USERNAME', $defaultUser),
+                'password' => env('DB_PAUD_PASSWORD', $defaultPassword),
+            ],
+            [
+                'unit_key' => 'rapor',
+                'name' => 'SAANS E-Rapor Yayasan',
+                'category' => 'academic',
+                'host' => env('DB_RAPOR_HOST', $defaultHost),
+                'port' => (int) env('DB_RAPOR_PORT', $defaultPort),
+                'database' => env('DB_RAPOR_DATABASE', 'sans-rapor'),
+                'username' => env('DB_RAPOR_USERNAME', $defaultUser),
+                'password' => env('DB_RAPOR_PASSWORD', $defaultPassword),
             ],
         ];
 
@@ -78,11 +101,11 @@ class UnitDatabaseConnection extends Model
                     'name' => $item['name'],
                     'category' => $item['category'],
                     'driver' => 'mysql',
-                    'host' => $defaultHost,
-                    'port' => $defaultPort,
+                    'host' => $item['host'],
+                    'port' => $item['port'],
                     'database' => $item['database'],
-                    'username' => $defaultUser,
-                    'password' => $defaultPassword,
+                    'username' => $item['username'],
+                    'password' => $item['password'],
                     'is_active' => true,
                     'status' => 'unknown',
                 ]
@@ -91,11 +114,63 @@ class UnitDatabaseConnection extends Model
     }
 
     /**
+     * Pastikan entri koneksi database E-Rapor tersedia pada panel integrasi.
+     */
+    public static function ensureRaporDefault(): void
+    {
+        $exists = static::whereIn('unit_key', ['rapor', 'erapor'])->exists();
+        if ($exists) {
+            return;
+        }
+
+        static::create([
+            'unit_key' => 'rapor',
+            'name' => 'SAANS E-Rapor Yayasan',
+            'category' => 'academic',
+            'driver' => 'mysql',
+            'host' => env('DB_RAPOR_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => (int) env('DB_RAPOR_PORT', env('DB_PORT', 3306)),
+            'database' => env('DB_RAPOR_DATABASE', 'sans-rapor'),
+            'username' => env('DB_RAPOR_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_RAPOR_PASSWORD', env('DB_PASSWORD', '')),
+            'is_active' => true,
+            'status' => 'unknown',
+        ]);
+    }
+
+    /**
+     * Terapkan seluruh koneksi unit & akademik aktif ke config runtime Laravel.
+     */
+    public static function applyAllRuntimeConfigs(): void
+    {
+        try {
+            if (! Schema::hasTable('unit_database_connections')) {
+                return;
+            }
+
+            $connections = static::where('is_active', true)->get();
+            foreach ($connections as $conn) {
+                // Jika baris rapor belum berhasil terhubung dan .env mengonfigurasi DB_RAPOR_DATABASE secara eksplisit,
+                // pertahankan fallback dari .env agar tidak tertimpa nilai default yang belum diuji.
+                if (in_array($conn->unit_key, ['rapor', 'erapor'], true)
+                    && $conn->status !== 'connected'
+                    && ! empty(env('DB_RAPOR_DATABASE'))) {
+                    continue;
+                }
+
+                $conn->applyRuntimeConfig();
+            }
+        } catch (Throwable $e) {
+            // Abaikan bila tabel belum tersedia saat instalasi/migrasi awal
+        }
+    }
+
+    /**
      * Menerapkan konfigurasi database ini ke config runtime Laravel.
      */
     public function applyRuntimeConfig(): void
     {
-        config(["database.connections.{$this->unit_key}" => [
+        $connectionConfig = [
             'driver' => $this->driver ?: 'mysql',
             'host' => $this->host ?: '127.0.0.1',
             'port' => $this->port ?: 3306,
@@ -106,7 +181,20 @@ class UnitDatabaseConnection extends Model
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',
             'strict' => false,
-        ]]);
+        ];
+
+        config(["database.connections.{$this->unit_key}" => $connectionConfig]);
+
+        if ($this->unit_key === 'erapor') {
+            config(['database.connections.rapor' => $connectionConfig]);
+        }
+
+        if (app()->resolved('db')) {
+            DB::purge($this->unit_key);
+            if ($this->unit_key === 'erapor') {
+                DB::purge('rapor');
+            }
+        }
     }
 
     /**

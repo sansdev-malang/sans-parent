@@ -25,6 +25,8 @@ class DatabaseConnectionController extends Controller
         // Pastikan koneksi default sudah terinisialisasi
         if (UnitDatabaseConnection::count() === 0) {
             UnitDatabaseConnection::seedDefaults();
+        } else {
+            UnitDatabaseConnection::ensureRaporDefault();
         }
 
         $connections = UnitDatabaseConnection::orderBy('id')->get()->map(function ($conn) {
