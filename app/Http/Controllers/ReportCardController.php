@@ -330,9 +330,11 @@ class ReportCardController extends Controller
                     ->first();
             } catch (\Throwable $e) {}
 
-            // Tersedia jika ada assessment dengan nilai tajwid/hafalan/catatan
+            // Tersedia jika ada assessment dengan nilai tajwid/tahsin/hafalan/catatan
             $isMengajiAvailable = ! empty($relAssessment) && (
                 ! empty($relAssessment->score_tajwid) ||
+                ! empty($relAssessment->tahsin_scores) ||
+                ! empty($relAssessment->tahsin_score_tajwid) ||
                 ! empty($relAssessment->tahfizh_scores) ||
                 ! empty($relAssessment->notes_gpq)
             );
