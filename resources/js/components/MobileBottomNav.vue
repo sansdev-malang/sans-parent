@@ -19,6 +19,14 @@ import {
     Headphones,
     LogOut,
     Sparkles,
+    Users,
+    Megaphone,
+    Sliders,
+    Palette,
+    Building2,
+    Database,
+    ShieldCheck,
+    PhoneCall,
 } from '@lucide/vue';
 import { useAiAssistant } from '@/composables/useAiAssistant';
 import { logout } from '@/routes';
@@ -39,12 +47,15 @@ const handleOpenAi = () => {
 };
 
 const currentPath = computed(() => page.url);
+const user = computed(() => (page.props.auth as any)?.user);
 const activeStudent = computed(() => (page.props.auth as any)?.activeStudent);
-const isAdmin = computed(() => Boolean((page.props.auth as any)?.isAdmin));
+const isSuperAdmin = computed(() => Boolean((page.props.auth as any)?.isSuperAdmin) || user.value?.role === 'super_admin');
+const isAdmin = computed(() => Boolean((page.props.auth as any)?.isAdmin) || ['super_admin', 'admin'].includes(user.value?.role || ''));
 const isImpersonating = computed(() => Boolean((page.props.auth as any)?.isImpersonating));
+const isAdminMode = computed(() => isAdmin.value && !isImpersonating.value);
+const userUnit = computed(() => ((page.props.auth as any)?.userUnit || user.value?.unit || '').toUpperCase());
 const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
 const portalFeatures = computed<Record<string, boolean> | null>(() => (page.props.auth as any)?.portalFeatures || null);
-const showMobileNav = computed(() => !isAdmin.value || isImpersonating.value);
 const dailyOperationalKeys = new Set(['pickup', 'permits', 'canteen']);
 const isFeatureActive = (key: string) => {
     if (isAlumni.value && dailyOperationalKeys.has(key)) return false;
@@ -151,95 +162,290 @@ const extraMenuItems = computed(() => {
     });
 });
 
+const adminMenuItems = computed(() => {
+    if (isSuperAdmin.value) {
+        return [
+            {
+                title: 'Dashboard Utama',
+                description: 'Ringkasan portal & statistik lintas unit',
+                href: '/admin/dashboard',
+                icon: LayoutGrid,
+                color: 'text-emerald-600 bg-emerald-500/15',
+            },
+            {
+                title: 'Data Siswa & Akun Wali',
+                description: 'Kelola akun wali, NIS & impersonate siswa',
+                href: '/admin/students',
+                icon: Users,
+                color: 'text-teal-600 bg-teal-500/15',
+            },
+            {
+                title: 'Pengaturan Modul Portal',
+                description: 'Aktif/nonaktifkan fitur portal per unit',
+                href: '/admin/settings',
+                icon: Sliders,
+                color: 'text-blue-600 bg-blue-500/15',
+            },
+            {
+                title: 'Broadcast Pengumuman',
+                description: 'Kirim edaran & info ke wali murid',
+                href: '/admin/announcements',
+                icon: Megaphone,
+                color: 'text-amber-600 bg-amber-500/15',
+            },
+            {
+                title: 'Branding & Identitas',
+                description: 'Logo, nama aplikasi & identitas yayasan',
+                href: '/admin/system-settings',
+                icon: Palette,
+                color: 'text-pink-600 bg-pink-500/15',
+            },
+            {
+                title: 'Yayasan & Unit Sekolah',
+                description: 'Kelola unit PAUD, SD & SMP',
+                href: '/admin/school-units',
+                icon: Building2,
+                color: 'text-emerald-600 bg-emerald-500/15',
+            },
+            {
+                title: 'Koneksi Database Unit',
+                description: 'Konfigurasi koneksi DB antar unit',
+                href: '/admin/database-connections',
+                icon: Database,
+                color: 'text-cyan-600 bg-cyan-500/15',
+            },
+            {
+                title: 'Admin & Hak Akses',
+                description: 'Kelola akun superadmin & admin unit',
+                href: '/admin/users',
+                icon: ShieldCheck,
+                color: 'text-purple-600 bg-purple-500/15',
+            },
+            {
+                title: 'Kontak & Helpdesk',
+                description: 'Kontak layanan WhatsApp per unit',
+                href: '/admin/helpdesk-contacts',
+                icon: PhoneCall,
+                color: 'text-emerald-600 bg-emerald-500/15',
+            },
+            {
+                title: 'Profil & Pengaturan Akun',
+                description: 'Data diri, keamanan & ganti kata sandi',
+                href: '/settings/profile',
+                icon: User,
+                color: 'text-slate-600 bg-slate-500/15',
+            },
+        ];
+    }
+
+    const unitLabel = userUnit.value || 'UNIT';
+    return [
+        {
+            title: `Dashboard Unit (${unitLabel})`,
+            description: 'Ringkasan data & aktivitas portal unit',
+            href: '/admin/dashboard',
+            icon: LayoutGrid,
+            color: 'text-emerald-600 bg-emerald-500/15',
+        },
+        {
+            title: 'Data Siswa & Akun Wali',
+            description: 'Kelola akun wali, NIS & impersonate siswa',
+            href: '/admin/students',
+            icon: Users,
+            color: 'text-teal-600 bg-teal-500/15',
+        },
+        {
+            title: `Pengaturan Portal ${unitLabel}`,
+            description: 'Aktif/nonaktifkan modul layanan wali murid',
+            href: '/admin/settings',
+            icon: Sliders,
+            color: 'text-blue-600 bg-blue-500/15',
+        },
+        {
+            title: 'Broadcast Pengumuman',
+            description: 'Kirim edaran & informasi ke wali murid',
+            href: '/admin/announcements',
+            icon: Megaphone,
+            color: 'text-amber-600 bg-amber-500/15',
+        },
+        {
+            title: 'Kontak & Helpdesk',
+            description: 'Kontak layanan WhatsApp unit',
+            href: '/admin/helpdesk-contacts',
+            icon: PhoneCall,
+            color: 'text-emerald-600 bg-emerald-500/15',
+        },
+        {
+            title: 'Profil & Pengaturan Akun',
+            description: 'Data diri, keamanan & ganti kata sandi',
+            href: '/settings/profile',
+            icon: User,
+            color: 'text-slate-600 bg-slate-500/15',
+        },
+    ];
+});
+
+const drawerMenuItems = computed(() => (isAdminMode.value ? adminMenuItems.value : extraMenuItems.value));
+
 const closeMenu = () => {
     isMenuSheetOpen.value = false;
 };
 </script>
 
 <template>
-    <template v-if="showMobileNav">
     <!-- Native App Bottom Navigation Bar -->
     <nav
         aria-label="Navigasi Bawah Layar Mobile"
         class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border/80 px-2 flex items-center justify-between shadow-2xl transition-all h-16 pb-[calc(env(safe-area-inset-bottom,0px)+0.25rem)]"
     >
-        <!-- 1. Beranda -->
-        <Link
-            href="/dashboard"
-            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-            :class="[isTabActive('/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
-            @click="closeMenu"
-        >
-            <div class="relative flex items-center justify-center mb-0.5">
-                <Home class="w-5 h-5 transition-transform" :class="[isTabActive('/dashboard') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
-                <span v-if="isTabActive('/dashboard')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
-            </div>
-            <span>Beranda</span>
-        </Link>
-
-        <!-- 2. Presensi -->
-        <Link
-            v-if="isFeatureActive('attendance')"
-            href="/attendance"
-            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-            :class="[isTabActive('/attendance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
-            @click="closeMenu"
-        >
-            <div class="relative flex items-center justify-center mb-0.5">
-                <CalendarCheck class="w-5 h-5 transition-transform" :class="[isTabActive('/attendance') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
-                <span v-if="isTabActive('/attendance')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
-            </div>
-            <span>Presensi</span>
-        </Link>
-
-        <!-- 3. Smart Pass (Vibrant Center Action Button) -->
-        <Link
-            v-if="isFeatureActive('pickup')"
-            href="/pickup"
-            class="flex flex-col items-center justify-center flex-1 py-0.5 px-1 transition-all group -mt-5"
-            @click="closeMenu"
-        >
-            <div
-                class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-90 border-2 border-background ring-4"
-                :class="[
-                    isTabActive('/pickup')
-                        ? 'bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white shadow-emerald-500/40 ring-emerald-500/30'
-                        : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105'
-                ]"
+        <!-- Navigasi Bawah Khusus Superadmin & Admin Unit -->
+        <template v-if="isAdminMode">
+            <Link
+                href="/admin/dashboard"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/admin/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
             >
-                <Car class="w-6 h-6 stroke-[2.2]" />
-            </div>
-            <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Digital Pickup</span>
-        </Link>
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <Home class="w-5 h-5 transition-transform" :class="[isTabActive('/admin/dashboard') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/admin/dashboard')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Dashboard</span>
+            </Link>
 
-        <!-- 4. Rapor Digital -->
-        <Link
-            v-if="isFeatureActive('reports')"
-            href="/reports"
-            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-            :class="[isTabActive('/reports') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
-            @click="closeMenu"
-        >
-            <div class="relative flex items-center justify-center mb-0.5">
-                <GraduationCap class="w-5 h-5 transition-transform" :class="[isTabActive('/reports') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
-                <span v-if="isTabActive('/reports')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
-            </div>
-            <span>Rapor</span>
-        </Link>
+            <Link
+                href="/admin/students"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/admin/students') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <Users class="w-5 h-5 transition-transform" :class="[isTabActive('/admin/students') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/admin/students')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Siswa &amp; Wali</span>
+            </Link>
 
-        <!-- 5. Menu Lainnya (Buka Bottom Sheet) -->
-        <button
-            type="button"
-            class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
-            :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
-            @click="isMenuSheetOpen = !isMenuSheetOpen"
-        >
-            <div class="relative flex items-center justify-center mb-0.5">
-                <LayoutGrid class="w-5 h-5 transition-transform" :class="[isMenuSheetOpen ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
-                <span v-if="isMenuSheetOpen" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
-            </div>
-            <span>Menu</span>
-        </button>
+            <Link
+                href="/admin/announcements"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/admin/announcements') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <Megaphone class="w-5 h-5 transition-transform" :class="[isTabActive('/admin/announcements') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/admin/announcements')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Info</span>
+            </Link>
+
+            <Link
+                href="/admin/settings"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/admin/settings') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <Sliders class="w-5 h-5 transition-transform" :class="[isTabActive('/admin/settings') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/admin/settings')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Modul</span>
+            </Link>
+
+            <button
+                type="button"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
+                :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="isMenuSheetOpen = !isMenuSheetOpen"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <LayoutGrid class="w-5 h-5 transition-transform" :class="[isMenuSheetOpen ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isMenuSheetOpen" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Menu</span>
+            </button>
+        </template>
+
+        <!-- Navigasi Bawah Khusus Wali Murid & Mode Impersonate -->
+        <template v-else>
+            <!-- 1. Beranda -->
+            <Link
+                href="/dashboard"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <Home class="w-5 h-5 transition-transform" :class="[isTabActive('/dashboard') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/dashboard')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Beranda</span>
+            </Link>
+
+            <!-- 2. Presensi -->
+            <Link
+                v-if="isFeatureActive('attendance')"
+                href="/attendance"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/attendance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <CalendarCheck class="w-5 h-5 transition-transform" :class="[isTabActive('/attendance') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/attendance')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Presensi</span>
+            </Link>
+
+            <!-- 3. Smart Pass (Vibrant Center Action Button) -->
+            <Link
+                v-if="isFeatureActive('pickup')"
+                href="/pickup"
+                class="flex flex-col items-center justify-center flex-1 py-0.5 px-1 transition-all group -mt-5"
+                @click="closeMenu"
+            >
+                <div
+                    class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-90 border-2 border-background ring-4"
+                    :class="[
+                        isTabActive('/pickup')
+                            ? 'bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white shadow-emerald-500/40 ring-emerald-500/30'
+                            : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105'
+                    ]"
+                >
+                    <Car class="w-6 h-6 stroke-[2.2]" />
+                </div>
+                <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Digital Pickup</span>
+            </Link>
+
+            <!-- 4. Rapor Digital -->
+            <Link
+                v-if="isFeatureActive('reports')"
+                href="/reports"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/reports') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <GraduationCap class="w-5 h-5 transition-transform" :class="[isTabActive('/reports') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/reports')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Rapor</span>
+            </Link>
+
+            <!-- 5. Menu Lainnya (Buka Bottom Sheet) -->
+            <button
+                type="button"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
+                :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="isMenuSheetOpen = !isMenuSheetOpen"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <LayoutGrid class="w-5 h-5 transition-transform" :class="[isMenuSheetOpen ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isMenuSheetOpen" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Menu</span>
+            </button>
+        </template>
     </nav>
 
     <!-- Mobile All-Modules Bottom Sheet Drawer -->
@@ -258,10 +464,10 @@ const closeMenu = () => {
             <div class="flex items-center justify-between pt-1 pb-2 border-b border-border/60">
                 <div>
                     <h3 class="text-sm font-bold text-foreground">
-                        Menu {{ appName }}
+                        {{ isAdminMode ? `Menu Admin ${isSuperAdmin ? 'Yayasan' : userUnit}` : `Menu ${appName}` }}
                     </h3>
                     <p class="text-xs text-muted-foreground">
-                        Akses seluruh modul pendidikan Sekolah Anak Saleh
+                        {{ isAdminMode ? 'Akses cepat pengelolaan sistem & portal unit' : 'Akses seluruh modul pendidikan Sekolah Anak Saleh' }}
                     </p>
                 </div>
                 <button
@@ -272,8 +478,9 @@ const closeMenu = () => {
                 </button>
             </div>
 
-            <!-- Featured Helpdesk Layanan in Mobile Sheet -->
+            <!-- Featured Helpdesk Layanan in Mobile Sheet (Wali Murid) -->
             <button
+                v-if="!isAdminMode"
                 type="button"
                 @click="handleOpenAi"
                 class="w-full flex items-center justify-between p-3 rounded-2xl border border-emerald-500/30 bg-linear-to-r from-emerald-500/15 via-teal-500/10 to-emerald-500/5 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer text-left shadow-xs"
@@ -296,7 +503,7 @@ const closeMenu = () => {
             <!-- Menu Grid / List -->
             <div class="grid grid-cols-1 gap-2 pt-1">
                 <Link
-                    v-for="item in extraMenuItems"
+                    v-for="item in drawerMenuItems"
                     :key="item.href"
                     :href="item.href"
                     class="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer"
@@ -327,7 +534,7 @@ const closeMenu = () => {
                         </div>
                         <div class="min-w-0">
                             <div class="text-xs font-bold text-rose-600 dark:text-rose-400">Keluar Akun</div>
-                            <div class="text-[11px] text-muted-foreground truncate">Akhiri sesi portal wali murid di perangkat ini</div>
+                            <div class="text-[11px] text-muted-foreground truncate">Akhiri sesi portal di perangkat ini</div>
                         </div>
                     </div>
                     <ChevronRight class="w-4 h-4 text-rose-400 shrink-0" />
@@ -336,5 +543,4 @@ const closeMenu = () => {
         </div>
         </div>
     </Teleport>
-    </template>
 </template>
