@@ -163,7 +163,7 @@ class StudentDossierController extends Controller
             'student_aspiration' => 'nullable|string|max:150',
 
             // File Pas Foto Siswa (Bila diupload)
-            'photo' => 'nullable|image|max:3072',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:3072',
         ]);
 
         try {
@@ -171,7 +171,11 @@ class StudentDossierController extends Controller
             if ($request->hasFile('photo')) {
                 $file = $request->file('photo');
                 $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $student->nis);
-                $filename = 'photo_' . $safeNis . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $safeExt = strtolower((string) $file->extension());
+                if (! in_array($safeExt, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                    $safeExt = 'jpg';
+                }
+                $filename = 'photo_' . $safeNis . '_' . time() . '.' . $safeExt;
                 $path = $file->storeAs('students/photos', $filename, 'public');
                 $validated['student_photo_url'] = '/storage/' . $path;
 

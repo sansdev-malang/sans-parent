@@ -70,7 +70,7 @@ class SchoolUnitController extends Controller
             'address' => 'nullable|string|max:300',
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|extensions:jpeg,png,jpg,gif,webp|max:2048',
             'is_active' => 'boolean',
             'order' => 'integer',
         ]);
@@ -110,7 +110,7 @@ class SchoolUnitController extends Controller
             'address' => 'nullable|string|max:300',
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:100',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|extensions:jpeg,png,jpg,gif,webp|max:2048',
             'is_active' => 'boolean',
             'order' => 'integer',
         ]);

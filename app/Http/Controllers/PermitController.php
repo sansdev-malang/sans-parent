@@ -117,7 +117,7 @@ class PermitController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'reason' => ['required', 'string', 'max:500'],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'extensions:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $user = $request->user();
@@ -144,7 +144,11 @@ class PermitController extends Controller
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
-            $filename = time() . '_' . $file->getClientOriginalName();
+            $safeExt = strtolower((string) $file->extension());
+            if (! in_array($safeExt, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+                $safeExt = 'pdf';
+            }
+            $filename = 'permit_' . $unitStudent->id . '_' . time() . '_' . \Illuminate\Support\Str::random(8) . '.' . $safeExt;
             $path = $file->storeAs('permits', $filename, 'public');
             $attachmentPath = 'storage/' . $path;
         }
