@@ -24,10 +24,13 @@ use App\Http\Controllers\ReportCardController;
 use App\Http\Controllers\StudentSwitchController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
-Route::get('/pwa-icon/{size}.png', [PwaController::class, 'icon'])
+Route::get('/pwa-manifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/manifest.json', [PwaController::class, 'manifest']);
+Route::get('/pwa-icon/{size}', [PwaController::class, 'icon'])
     ->where('size', '180|192|512')
     ->name('pwa.icon');
+Route::get('/pwa-icon/{size}.png', [PwaController::class, 'icon'])
+    ->where('size', '180|192|512');
 
 Route::get('/', function () {
     if (auth()->check()) {

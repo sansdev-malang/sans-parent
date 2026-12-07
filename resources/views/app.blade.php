@@ -37,13 +37,13 @@
         @endphp
         @if (!empty($sysSettings->app_favicon))
             <link rel="icon" href="{{ $sysSettings->app_favicon }}?v={{ $brandingVer }}">
-            <link rel="apple-touch-icon" href="/pwa-icon/180.png?v={{ $brandingVer }}">
+            <link rel="apple-touch-icon" href="/pwa-icon/180?v={{ $brandingVer }}">
         @else
             <link rel="icon" href="/favicon.ico" sizes="any">
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">
             <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         @endif
-        <link rel="manifest" href="/manifest.json?v={{ $brandingVer }}">
+        <link rel="manifest" href="/pwa-manifest?v={{ $brandingVer }}">
         <meta name="theme-color" content="#0f172a">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">

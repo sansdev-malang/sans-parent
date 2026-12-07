@@ -25,7 +25,7 @@ class PwaController extends Controller
             'name' => $appName,
             'short_name' => $appName,
             'description' => $description,
-            'start_url' => '/dashboard',
+            'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'portrait-primary',
@@ -50,6 +50,15 @@ class PwaController extends Controller
         if (! $sourcePath || ! is_file($sourcePath)) {
             $fallback = public_path('apple-touch-icon.png');
             if (is_file($fallback)) {
+                if (extension_loaded('gd')) {
+                    $pngBinary = $this->resizeToSquarePng($fallback, $size);
+                    if ($pngBinary !== null) {
+                        return response($pngBinary, 200, [
+                            'Content-Type' => 'image/png',
+                            'Cache-Control' => 'public, max-age=3600',
+                        ]);
+                    }
+                }
                 return response()->file($fallback, [
                     'Content-Type' => 'image/png',
                     'Cache-Control' => 'public, max-age=3600',
@@ -109,39 +118,50 @@ class PwaController extends Controller
         $sourcePath = $this->resolveLocalFile($faviconUrl);
         $ext = $sourcePath ? strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) : strtolower(pathinfo(parse_url($faviconUrl, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
 
-        if ($sourcePath && is_file($sourcePath) && $ext !== 'svg' && $ext !== 'ico' && extension_loaded('gd')) {
+        if ($ext === 'svg') {
+            $separator = str_contains($faviconUrl, '?') ? '&' : '?';
+
             return [
                 [
-                    'src' => "/pwa-icon/192.png?v={$ver}",
+                    'src' => "{$faviconUrl}{$separator}v={$ver}",
+                    'sizes' => 'any',
+                    'type' => 'image/svg+xml',
+                    'purpose' => 'any maskable',
+                ],
+                [
+                    'src' => "/pwa-icon/192?v={$ver}",
                     'sizes' => '192x192',
                     'type' => 'image/png',
                     'purpose' => 'any',
                 ],
                 [
-                    'src' => "/pwa-icon/512.png?v={$ver}",
+                    'src' => "/pwa-icon/512?v={$ver}",
                     'sizes' => '512x512',
                     'type' => 'image/png',
-                    'purpose' => 'any maskable',
+                    'purpose' => 'any',
                 ],
             ];
         }
 
-        $sizes = 'any';
-        if ($sourcePath && is_file($sourcePath)) {
-            $info = @getimagesize($sourcePath);
-            if ($info && ! empty($info[0]) && ! empty($info[1])) {
-                $sizes = "{$info[0]}x{$info[1]}";
-            }
-        }
-
-        $separator = str_contains($faviconUrl, '?') ? '&' : '?';
-
+        // Use extensionless Laravel icon routes so Nginx static-extension rules (*.png) cannot return 404.
         return [
             [
-                'src' => "{$faviconUrl}{$separator}v={$ver}",
-                'sizes' => $sizes,
-                'type' => $this->guessMime($faviconUrl),
-                'purpose' => 'any maskable',
+                'src' => "/pwa-icon/192?v={$ver}",
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => "/pwa-icon/512?v={$ver}",
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => "/pwa-icon/512?v={$ver}",
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
             ],
         ];
     }
