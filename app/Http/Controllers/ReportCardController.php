@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ReportConfirmation;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -477,38 +480,91 @@ class ReportCardController extends Controller
     }
 
     /**
-     * Mengunduh file dokumen resmi PDF rapor ananda.
+     * Mengunduh file dokumen resmi PDF rapor ananda dari service E-Rapor.
      * Jika belum dikonfirmasi, otomatis mencatat konfirmasi orang tua.
      */
-    public function download(Request $request): StreamedResponse
+    public function download(Request $request): StreamedResponse|RedirectResponse
     {
         $user = $request->user();
         $student = $user?->currentStudent();
 
-        $unit = strtolower($student?->unit ?? 'sd');
+        if (! $user || ! $student) {
+            return redirect()->route('reports')->with('error', 'Sesi siswa aktif tidak ditemukan.');
+        }
+
+        $unit = strtolower($student->unit ?? 'sd');
         $academicYear = $request->input('academic_year', '2026/2027');
         $semester = $request->input('semester', 'PAS-1');
         $reportKey = $request->input('report_key', 'reguler');
+        $classroomId = $request->input('classroom_id');
 
         // Otomatis catat konfirmasi orang tua jika belum
-        if ($user && $student) {
-            ReportConfirmation::firstOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'student_id' => $student->id,
-                    'academic_year' => $academicYear,
-                    'semester' => $semester,
-                    'report_key' => $reportKey,
-                ],
-                [
-                    'confirmed_at' => now(),
-                    'ip_address' => $request->ip(),
-                ]
-            );
+        ReportConfirmation::firstOrCreate(
+            [
+                'user_id' => $user->id,
+                'student_id' => $student->id,
+                'academic_year' => $academicYear,
+                'semester' => $semester,
+                'report_key' => $reportKey,
+            ],
+            [
+                'confirmed_at' => now(),
+                'ip_address' => $request->ip(),
+            ]
+        );
+
+        // Resolusi ID siswa dan tahun ajaran di DB unit
+        $unitStudentId = $student->unit_student_id ?: null;
+        $resolvedClassroomId = $classroomId ? (int) $classroomId : null;
+        try {
+            $nis = $student->nis;
+            $unitStudent = DB::connection($unit)->table('students')
+                ->where(function ($q) use ($nis, $student, $unitStudentId) {
+                    if ($unitStudentId) {
+                        $q->where('id', $unitStudentId);
+                    }
+                    if (! empty($nis)) {
+                        $q->orWhere('nis', $nis);
+                    }
+                    if (! empty($student->nisn)) {
+                        $q->orWhere('nisn', $student->nisn);
+                    }
+                })
+                ->first();
+
+            if (! $unitStudent && ! empty($student->name)) {
+                $cleanName = trim(explode(',', $student->name)[0]);
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where('full_name', 'like', "%{$cleanName}%")
+                    ->first();
+            }
+
+            if ($unitStudent) {
+                $unitStudentId = (int) $unitStudent->id;
+                if (! $resolvedClassroomId) {
+                    $resolvedClassroomId = match ($reportKey) {
+                        'daycare' => $unitStudent->daycare_classroom_id ?? $unitStudent->classroom_id ?? null,
+                        'tpq' => $unitStudent->tpq_classroom_id ?? $unitStudent->classroom_id ?? null,
+                        default => $unitStudent->classroom_id ?? null,
+                    };
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
-        $studentName = $student?->name ?? 'Siswa';
-        $nis = $student?->nis ?? '0000';
+        $unitStudentId = (int) ($unitStudentId ?: $student->id);
+
+        $academicYearId = null;
+        try {
+            $academicYearId = DB::connection($unit)->table('academic_years')
+                ->where('name', $academicYear)
+                ->value('id');
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $studentName = $student->name ?? 'Siswa';
         $slugStudent = Str::slug($studentName, '_');
 
         $docTitle = match ($reportKey) {
@@ -523,21 +579,88 @@ class ReportCardController extends Controller
         $filename = "{$docTitle}_{$slugStudent}_{$semester}_{$academicYear}.pdf";
         $filename = str_replace(['/', '\\'], '-', $filename);
 
-        $verificationCode = 'SANS-' . strtoupper($unit) . '-' . strtoupper(substr(md5($nis . $semester . $academicYear . $reportKey), 0, 8));
+        $raporBaseUrl = $this->resolveRaporBaseUrl($request);
+        [$endpointPath, $queryParams] = match (true) {
+            $unit === 'paud' && $reportKey === 'ekstra' => [
+                "/reports/print-extra/{$unitStudentId}",
+                array_filter([
+                    'unit' => 'paud',
+                    'academic_year_id' => $academicYearId,
+                    'semester' => $semester,
+                    'classroom_id' => $resolvedClassroomId,
+                ], fn ($v) => $v !== null && $v !== ''),
+            ],
+            $reportKey === 'mengaji' => [
+                "/mengaji/reports/print/{$unitStudentId}",
+                array_filter([
+                    'unit' => $unit,
+                    'academic_year_id' => $academicYearId,
+                    'semester' => $semester,
+                    'download' => 1,
+                ], fn ($v) => $v !== null && $v !== ''),
+            ],
+            default => [
+                "/reports/print/{$unitStudentId}",
+                array_filter([
+                    'unit' => $unit,
+                    'academic_year_id' => $academicYearId,
+                    'semester' => $semester,
+                    'classroom_id' => $resolvedClassroomId,
+                ], fn ($v) => $v !== null && $v !== ''),
+            ],
+        };
 
-        $pdfContent = "%PDF-1.4\n"
-            . "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
-            . "2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n"
-            . "3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\n"
-            . "xref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000052 00000 n\n0000000101 00000 n\n"
-            . "trailer<</Size 4/Root 1 0 R/Info<</Title ({$docTitle})/Author (Yayasan Pendidikan Anak Saleh)/Subject ({$studentName} - {$verificationCode})/CreationDate (D:" . date('YmdHis') . ")>>>>\n"
-            . "startxref\n178\n%%EOF\n";
+        try {
+            $response = Http::timeout(45)
+                ->withoutVerifying()
+                ->withHeaders(['Accept' => 'application/pdf'])
+                ->get($raporBaseUrl . $endpointPath, $queryParams);
 
-        return response()->streamDownload(function () use ($pdfContent) {
-            echo $pdfContent;
-        }, $filename, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
+            $body = $response->body();
+            if ($response->successful() && str_starts_with($body, '%PDF-')) {
+                return response()->streamDownload(function () use ($body) {
+                    echo $body;
+                }, $filename, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                ]);
+            }
+
+            Log::warning('Failed to fetch valid report PDF from sans-rapor', [
+                'url' => $raporBaseUrl . $endpointPath,
+                'query' => $queryParams,
+                'status' => $response->status(),
+                'content_type' => $response->header('Content-Type'),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Exception while fetching report PDF from sans-rapor', [
+                'url' => $raporBaseUrl . $endpointPath,
+                'query' => $queryParams,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('reports', [
+            'academic_year' => $academicYear,
+            'semester' => $semester,
+        ])->with('error', 'Dokumen PDF rapor gagal dimuat dari server E-Rapor. Silakan coba kembali atau hubungi admin sekolah.');
+    }
+
+    /**
+     * Tentukan base URL aplikasi E-Rapor sesuai konfigurasi environment / domain aktif.
+     */
+    protected function resolveRaporBaseUrl(Request $request): string
+    {
+        $configured = rtrim((string) config('services.rapor.url', ''), '/');
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $host = strtolower((string) $request->getHost());
+        if (str_contains($host, '.sans.sch.id')) {
+            return 'https://rapor.sans.sch.id';
+        }
+
+        return 'http://sans-rapor.test';
     }
 }

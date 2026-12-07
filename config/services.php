@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'rapor' => [
+        'url' => env('SANS_RAPOR_URL'),
+    ],
+
 ];

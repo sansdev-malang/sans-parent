@@ -32,27 +32,32 @@
 
         @php
             $sysSettings = \App\Models\SystemSetting::getSettings();
+            $brandingVer = substr(md5(($sysSettings->updated_at ?? '') . '|' . ($sysSettings->app_name ?? '') . '|' . ($sysSettings->app_favicon ?? '')), 0, 10);
+            $resolvedAppName = trim((string) ($sysSettings->app_name ?? '')) ?: config('app.name', 'SAANS Parent');
         @endphp
         @if (!empty($sysSettings->app_favicon))
-            <link rel="icon" href="{{ $sysSettings->app_favicon }}">
-            <link rel="apple-touch-icon" href="{{ $sysSettings->app_favicon }}">
+            <link rel="icon" href="{{ $sysSettings->app_favicon }}?v={{ $brandingVer }}">
+            <link rel="apple-touch-icon" href="/pwa-icon/180.png?v={{ $brandingVer }}">
         @else
             <link rel="icon" href="/favicon.ico" sizes="any">
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">
             <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         @endif
-        <link rel="manifest" href="/manifest.json">
+        <link rel="manifest" href="/manifest.json?v={{ $brandingVer }}">
         <meta name="theme-color" content="#0f172a">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <meta name="apple-mobile-web-app-title" content="{{ $sysSettings->app_name ?? 'SAANS Parent' }}">
+        <meta name="apple-mobile-web-app-title" content="{{ $resolvedAppName }}">
+        <script>
+            window.__APP_NAME__ = @json($resolvedAppName);
+        </script>
 
         @fonts
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ $resolvedAppName }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

@@ -7,7 +7,6 @@ import {
     EyeOff,
     Lock,
     MessageCircle,
-    Sparkles,
     UserCheck,
 } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
@@ -109,59 +108,6 @@ const submit = () => {
     form.post('/login', {
         onFinish: () => form.reset('password'),
     });
-};
-
-interface DemoAccount {
-    name: string;
-    badge: string;
-    badgeClass: string;
-    login: string;
-    studentInfo: string;
-    password?: string;
-}
-
-const demoAccounts: DemoAccount[] = [
-    {
-        name: "Ahmad Rifa'i Arifin, ST., MM",
-        badge: 'Multi-Anak (3 Unit)',
-        badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
-        login: '1966',
-        studentInfo: '3 Anak: SD (1966), SMP (26875009), PAUD (26873005)',
-        password: '04122017',
-    },
-    {
-        name: 'Zidna Ilma Al-Hasanah',
-        badge: 'PAUD',
-        badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
-        login: '20230109',
-        studentInfo: 'Ananda: Zidna Ilma (TK B2 Lebah Ceria)',
-        password: '03112019',
-    },
-    {
-        name: 'Anisa Nur Fadilah',
-        badge: 'SD',
-        badgeClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
-        login: '20210401',
-        studentInfo: 'Ananda: Anisa Nur Fadilah (4A Umar bin Khattab)',
-        password: '12052015',
-    },
-    {
-        name: 'Muhammad Farhan Al-Ghifari',
-        badge: 'SMP',
-        badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
-        login: '20240715',
-        studentInfo: 'Ananda: M. Farhan Al-Ghifari (7 Bilal bin Rabah)',
-        password: '20082012',
-    },
-];
-
-const selectedDemo = ref<string | null>(null);
-const showDemoAccounts = computed(() => settings.value.show_demo_accounts !== false);
-
-const fillDemoAccount = (acc: DemoAccount) => {
-    selectedDemo.value = acc.login;
-    form.email = acc.login;
-    form.password = acc.password || 'anak-saleh-2026';
 };
 </script>
 
@@ -490,58 +436,6 @@ const fillDemoAccount = (acc: DemoAccount) => {
                         </template>
                     </Button>
                 </form>
-
-                <!-- Shortcut Akun Riil Wali Murid (Dikontrol dari Switch Pengaturan Modul Portal) -->
-                <div v-if="showDemoAccounts" class="p-3.5 sm:p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2.5">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-foreground flex items-center gap-1.5">
-                            <Sparkles class="size-3.5 text-primary" />
-                            Uji Coba Cepat (Akun Riil Wali Murid):
-                        </span>
-                        <span class="text-[10px] text-muted-foreground">Klik untuk mengisi</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button
-                            v-for="acc in demoAccounts"
-                            :key="acc.login"
-                            type="button"
-                            @click="fillDemoAccount(acc)"
-                            :class="[
-                                'p-2.5 rounded-xl border text-left transition-all group cursor-pointer flex flex-col justify-between gap-1.5',
-                                selectedDemo === acc.login
-                                    ? 'bg-primary/5 border-primary shadow-2xs ring-1 ring-primary/40'
-                                    : 'bg-background hover:bg-muted/70 border-border/80 hover:border-primary/40'
-                            ]"
-                        >
-                            <div class="flex items-start justify-between gap-1.5">
-                                <div class="min-w-0 flex-1">
-                                    <div class="text-[11px] font-bold text-foreground truncate">
-                                        {{ acc.name }}
-                                    </div>
-                                    <div class="text-[10px] text-muted-foreground truncate">
-                                        {{ acc.studentInfo }}
-                                    </div>
-                                </div>
-                                <span
-                                    :class="[
-                                        'text-[9px] font-bold px-1.5 py-0.5 rounded-md border shrink-0',
-                                        acc.badgeClass
-                                    ]"
-                                >
-                                    {{ acc.badge }}
-                                </span>
-                            </div>
-
-                            <div class="flex items-center justify-between text-[10px] text-muted-foreground font-mono pt-1 border-t border-border/50">
-                                <span class="truncate max-w-[160px]">NIS: {{ acc.login }} &bull; Sandi: {{ acc.password }}</span>
-                                <span class="text-[9px] font-bold text-primary group-hover:translate-x-0.5 transition-transform shrink-0">
-                                    Pilih →
-                                </span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
 
                 <!-- Bantuan Layanan & WhatsApp Helpdesk -->
                 <div v-if="loginHelpdeskContacts.length > 0" class="pt-4 border-t border-border/60 text-center space-y-2.5">

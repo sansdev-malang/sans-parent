@@ -19,9 +19,15 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\PermitController;
 use App\Http\Controllers\PickupController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReportCardController;
 use App\Http\Controllers\StudentSwitchController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/pwa-icon/{size}.png', [PwaController::class, 'icon'])
+    ->where('size', '180|192|512')
+    ->name('pwa.icon');
 
 Route::get('/', function () {
     if (auth()->check()) {

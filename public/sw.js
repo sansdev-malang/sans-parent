@@ -1,5 +1,5 @@
 // SANS Parent Service Worker
-const CACHE_NAME = 'sans-parent-v1';
+const CACHE_NAME = 'sans-parent-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -19,8 +19,16 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Let network handle dynamic Laravel Inertia requests
+  // Let network handle dynamic Laravel Inertia requests, manifest, PWA icons, and PDF downloads
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (
+    url.pathname === '/manifest.json' ||
+    url.pathname.startsWith('/pwa-icon/') ||
+    url.pathname.startsWith('/reports/download')
+  ) {
+    return;
+  }
   event.respondWith(
     fetch(event.request).catch(() => {
       return caches.match(event.request);
