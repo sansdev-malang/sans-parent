@@ -10,6 +10,7 @@ import {
     UserCheck,
 } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
+import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -464,4 +465,5 @@ const submit = () => {
             </div>
         </div>
     </div>
+    <PwaInstallPrompt />
 </template>

@@ -7,6 +7,12 @@ import { initializeFlashToast } from '@/lib/flashToast';
 
 const appName = (window as any).__APP_NAME__ || import.meta.env.VITE_APP_NAME || 'SAANS Parent';
 
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    (window as any).__saansDeferredPrompt = event;
+    window.dispatchEvent(new CustomEvent('saans-pwa-prompt-ready'));
+});
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
