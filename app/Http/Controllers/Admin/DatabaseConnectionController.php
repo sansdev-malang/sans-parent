@@ -34,6 +34,7 @@ class DatabaseConnectionController extends Controller
                 'id' => $conn->id,
                 'unit_key' => $conn->unit_key,
                 'name' => $conn->name,
+                'app_url' => $conn->app_url,
                 'category' => $conn->category,
                 'driver' => $conn->driver,
                 'host' => $conn->host,
@@ -113,13 +114,21 @@ class DatabaseConnectionController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:100',
+            'app_url' => 'nullable|url|max:255',
             'host' => 'required|string|max:100',
             'port' => 'required|integer|min:1|max:65535',
             'database' => 'required|string|max:100',
             'username' => 'required|string|max:100',
             'password' => 'nullable|string|max:255',
             'is_active' => 'boolean',
+        ], [
+            'app_url.url' => 'Format URL aplikasi harus valid dan diawali http:// atau https://.',
         ]);
+
+        if (isset($validated['app_url'])) {
+            $trimmedUrl = rtrim(trim((string) $validated['app_url']), '/');
+            $validated['app_url'] = $trimmedUrl !== '' ? $trimmedUrl : null;
+        }
 
         // Jika password tidak diubah (kosong), pertahankan password lama
         if ($request->input('password') === null || $request->input('password') === '') {
@@ -146,6 +155,7 @@ class DatabaseConnectionController extends Controller
         $validated = $request->validate([
             'unit_key' => 'required|string|max:50|unique:unit_database_connections,unit_key',
             'name' => 'required|string|max:100',
+            'app_url' => 'nullable|url|max:255',
             'category' => 'required|string|in:unit,academic,service',
             'driver' => 'required|string|max:30',
             'host' => 'required|string|max:100',
@@ -154,7 +164,14 @@ class DatabaseConnectionController extends Controller
             'username' => 'required|string|max:100',
             'password' => 'nullable|string|max:255',
             'is_active' => 'boolean',
+        ], [
+            'app_url.url' => 'Format URL aplikasi harus valid dan diawali http:// atau https://.',
         ]);
+
+        if (isset($validated['app_url'])) {
+            $trimmedUrl = rtrim(trim((string) $validated['app_url']), '/');
+            $validated['app_url'] = $trimmedUrl !== '' ? $trimmedUrl : null;
+        }
 
         $connection = UnitDatabaseConnection::create($validated);
         $testResult = $connection->testConnection();

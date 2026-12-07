@@ -26,6 +26,7 @@ interface DatabaseConnectionItem {
     id: number;
     unit_key: string;
     name: string;
+    app_url?: string | null;
     category: 'unit' | 'academic' | 'service';
     driver: string;
     host: string;
@@ -72,6 +73,7 @@ const editingConnection = ref<DatabaseConnectionItem | null>(null);
 
 const form = useForm({
     name: '',
+    app_url: '',
     host: '127.0.0.1',
     port: 3306,
     database: '',
@@ -83,6 +85,7 @@ const form = useForm({
 const addForm = useForm({
     unit_key: '',
     name: '',
+    app_url: '',
     category: 'unit' as 'unit' | 'academic' | 'service',
     driver: 'mysql',
     host: '127.0.0.1',
@@ -124,6 +127,7 @@ const testAll = () => {
 const openEditModal = (conn: DatabaseConnectionItem) => {
     editingConnection.value = conn;
     form.name = conn.name;
+    form.app_url = conn.app_url || '';
     form.host = conn.host;
     form.port = conn.port;
     form.database = conn.database;
@@ -351,6 +355,19 @@ const getCategoryBadge = (category: string) => {
                                 <span class="text-muted-foreground font-sans text-[11px]">User / Sandi:</span>
                                 <span class="text-foreground">{{ conn.username }} / {{ conn.has_password ? '••••••••' : '(Tanpa Sandi)' }}</span>
                             </div>
+                            <div v-if="conn.app_url" class="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
+                                <span class="text-muted-foreground font-sans text-[11px] shrink-0">URL Aplikasi:</span>
+                                <a
+                                    :href="conn.app_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1 text-primary hover:underline font-medium truncate max-w-[200px]"
+                                    :title="conn.app_url"
+                                >
+                                    <span class="truncate">{{ conn.app_url }}</span>
+                                    <ExternalLink class="size-3 shrink-0" />
+                                </a>
+                            </div>
                         </div>
 
                         <!-- Statistik Tabel & Data -->
@@ -443,6 +460,20 @@ const getCategoryBadge = (category: string) => {
                             class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             required
                         />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-foreground">URL Aplikasi (Opsional)</label>
+                        <input
+                            type="url"
+                            v-model="form.app_url"
+                            :placeholder="editingConnection?.unit_key === 'rapor' || editingConnection?.unit_key === 'erapor' ? 'https://erapor.sans.sch.id' : 'https://subdomain.sans.sch.id'"
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                        <p class="text-[11px] text-muted-foreground">
+                            Dipakai untuk integrasi API / unduh PDF rapor langsung (contoh: <span class="font-mono">https://erapor.sans.sch.id</span>).
+                        </p>
+                        <p v-if="form.errors.app_url" class="text-[11px] text-rose-500 font-medium">{{ form.errors.app_url }}</p>
                     </div>
 
                     <div class="grid grid-cols-3 gap-3">
@@ -587,6 +618,17 @@ const getCategoryBadge = (category: string) => {
                             class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                             required
                         />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-foreground">URL Aplikasi (Opsional)</label>
+                        <input
+                            type="url"
+                            v-model="addForm.app_url"
+                            placeholder="Contoh: https://erapor.sans.sch.id"
+                            class="w-full h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                        />
+                        <p v-if="addForm.errors.app_url" class="text-[11px] text-rose-500 font-medium">{{ addForm.errors.app_url }}</p>
                     </div>
 
                     <div class="grid grid-cols-3 gap-3">

@@ -651,16 +651,6 @@ class ReportCardController extends Controller
      */
     protected function resolveRaporBaseUrl(Request $request): string
     {
-        $configured = rtrim((string) config('services.rapor.url', ''), '/');
-        if ($configured !== '') {
-            return $configured;
-        }
-
-        $host = strtolower((string) $request->getHost());
-        if (str_contains($host, '.sans.sch.id')) {
-            return 'https://rapor.sans.sch.id';
-        }
-
-        return 'http://sans-rapor.test';
+        return \App\Models\UnitDatabaseConnection::resolveRaporAppUrl($request->getHost());
     }
 }

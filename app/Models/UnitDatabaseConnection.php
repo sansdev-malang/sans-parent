@@ -16,6 +16,7 @@ class UnitDatabaseConnection extends Model
     protected $fillable = [
         'unit_key',
         'name',
+        'app_url',
         'category',
         'driver',
         'host',
@@ -85,6 +86,7 @@ class UnitDatabaseConnection extends Model
             [
                 'unit_key' => 'rapor',
                 'name' => 'SAANS E-Rapor Yayasan',
+                'app_url' => rtrim((string) env('SANS_RAPOR_URL', 'https://erapor.sans.sch.id'), '/'),
                 'category' => 'academic',
                 'host' => env('DB_RAPOR_HOST', $defaultHost),
                 'port' => (int) env('DB_RAPOR_PORT', $defaultPort),
@@ -99,6 +101,7 @@ class UnitDatabaseConnection extends Model
                 ['unit_key' => $item['unit_key']],
                 [
                     'name' => $item['name'],
+                    'app_url' => $item['app_url'] ?? null,
                     'category' => $item['category'],
                     'driver' => 'mysql',
                     'host' => $item['host'],
@@ -126,6 +129,7 @@ class UnitDatabaseConnection extends Model
         static::create([
             'unit_key' => 'rapor',
             'name' => 'SAANS E-Rapor Yayasan',
+            'app_url' => rtrim((string) env('SANS_RAPOR_URL', 'https://erapor.sans.sch.id'), '/'),
             'category' => 'academic',
             'driver' => 'mysql',
             'host' => env('DB_RAPOR_HOST', env('DB_HOST', '127.0.0.1')),
@@ -136,6 +140,37 @@ class UnitDatabaseConnection extends Model
             'is_active' => true,
             'status' => 'unknown',
         ]);
+    }
+
+    /**
+     * Resolve base URL aplikasi E-Rapor dari pengaturan Koneksi Database, .env, atau domain aktif.
+     */
+    public static function resolveRaporAppUrl(?string $requestHost = null): string
+    {
+        try {
+            if (Schema::hasTable('unit_database_connections') && Schema::hasColumn('unit_database_connections', 'app_url')) {
+                $conn = static::whereIn('unit_key', ['rapor', 'erapor'])
+                    ->where('is_active', true)
+                    ->first();
+                $dbUrl = rtrim(trim((string) ($conn?->app_url ?? '')), '/');
+                if ($dbUrl !== '') {
+                    return $dbUrl;
+                }
+            }
+        } catch (Throwable) {
+            // Gunakan fallback config/domain jika database belum siap
+        }
+
+        $configured = rtrim(trim((string) config('services.rapor.url', '')), '/');
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        if ($requestHost && str_contains(strtolower($requestHost), '.sans.sch.id')) {
+            return 'https://erapor.sans.sch.id';
+        }
+
+        return 'http://sans-rapor.test';
     }
 
     /**
