@@ -10,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const INSTALLED_KEY = 'sans_parent_pwa_installed_v1';
 const SNOOZE_KEY = 'sans_parent_pwa_snooze_until_v1';
-const SNOOZE_MS = 24 * 60 * 60 * 1000;
+const SNOOZE_MS = 6 * 60 * 60 * 1000;
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
@@ -57,9 +57,10 @@ const isSnoozed = (): boolean => {
 
 const detectPlatform = () => {
     const ua = navigator.userAgent || '';
+    const isAndroid = /Android/i.test(ua);
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isInApp = /FBAN|FBAV|Instagram|Line|MicroMessenger|WhatsApp|Twitter/i.test(ua);
-    return { isIOS, isInApp };
+    return { isAndroid, isIOS, isInApp };
 };
 
 const showForNative = () => {
@@ -170,14 +171,23 @@ onMounted(() => {
         return;
     }
 
-    const { isIOS, isInApp } = detectPlatform();
-    if (!isMarkedInstalled() && !isSnoozed() && (isIOS || isInApp)) {
-        mode.value = isInApp ? 'inapp' : 'ios';
-        setTimeout(() => {
-            if (!isStandalone() && !isSnoozed()) {
-                visible.value = true;
-            }
-        }, 900);
+    const { isAndroid, isIOS, isInApp } = detectPlatform();
+    if (!isMarkedInstalled() && !isSnoozed()) {
+        if (isIOS || isInApp) {
+            mode.value = isInApp ? 'inapp' : 'ios';
+            setTimeout(() => {
+                if (!isStandalone() && !isSnoozed() && !getDeferredPrompt()) {
+                    visible.value = true;
+                }
+            }, 900);
+        } else if (isAndroid) {
+            setTimeout(() => {
+                if (!isStandalone() && !isMarkedInstalled() && !isSnoozed() && !getDeferredPrompt() && !visible.value) {
+                    mode.value = 'browser';
+                    visible.value = true;
+                }
+            }, 1500);
+        }
     }
 });
 

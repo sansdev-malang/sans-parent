@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
+    Download,
     Eye,
     EyeOff,
     Lock,
@@ -98,6 +99,30 @@ const activeGradient = computed(() => {
 });
 
 const showPassword = ref(false);
+
+const isStandalonePwa = computed(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        (window.navigator as any).standalone === true
+    );
+});
+
+const pwaIconUrl = computed(() => {
+    const raw = settings.value.app_favicon || settings.value.app_logo || '';
+    const ver = encodeURIComponent(String(settings.value.updated_at || raw || '1'));
+    return `/pwa-icon/192?v=${ver}`;
+});
+
+const triggerPwaInstall = () => {
+    const fn = (window as any).__saansShowPwaInstall;
+    if (typeof fn === 'function') {
+        void fn();
+    } else {
+        window.dispatchEvent(new CustomEvent('saans-show-pwa-install'));
+    }
+};
 
 const form = useForm({
     email: '',
@@ -437,6 +462,37 @@ const submit = () => {
                         </template>
                     </Button>
                 </form>
+
+                <!-- Kartu Install Aplikasi (Play Store Style - Mobile Browser Only) -->
+                <div
+                    v-if="!isStandalonePwa"
+                    class="flex lg:hidden items-center justify-between gap-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20"
+                >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img
+                            :src="pwaIconUrl"
+                            :alt="settings.app_name || 'SAANS Parent'"
+                            class="w-9 h-9 rounded-xl object-contain bg-white border border-border/70 p-1 shrink-0"
+                        />
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-foreground truncate">
+                                Pasang {{ settings.app_name || 'SAANS Parent' }}
+                            </p>
+                            <p class="text-[10.5px] text-muted-foreground truncate">
+                                Akses lebih cepat dari layar utama HP
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        type="button"
+                        size="sm"
+                        @click="triggerPwaInstall"
+                        class="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+                    >
+                        <Download class="size-3.5 mr-1" />
+                        <span>Install</span>
+                    </Button>
+                </div>
 
                 <!-- Bantuan Layanan & WhatsApp Helpdesk -->
                 <div v-if="loginHelpdeskContacts.length > 0" class="pt-4 border-t border-border/60 text-center space-y-2.5">
