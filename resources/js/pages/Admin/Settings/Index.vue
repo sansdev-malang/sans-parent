@@ -119,7 +119,7 @@ const submitSettings = () => {
 </script>
 
 <template>
-    <Head title="Pengaturan Modul Portal - Panel Admin" />
+    <Head title="Pengaturan Modul Portal" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman -->

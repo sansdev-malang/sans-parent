@@ -197,7 +197,7 @@ const deleteUser = (user: AdminUserItem) => {
 </script>
 
 <template>
-    <Head title="Admin & Hak Akses - Super Admin" />
+    <Head title="Admin & Hak Akses" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->
@@ -300,7 +300,7 @@ const deleteUser = (user: AdminUserItem) => {
                 <div class="h-full bg-primary animate-pulse w-full"></div>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="hidden md:block overflow-x-auto">
                 <table
                     class="w-full text-left text-xs transition-opacity duration-200"
                     :class="{ 'opacity-40 select-none': isTableLoading }"
@@ -397,6 +397,67 @@ const deleteUser = (user: AdminUserItem) => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card View (md:hidden) -->
+            <div class="md:hidden divide-y divide-border/60" :class="{ 'opacity-40 select-none': isTableLoading }">
+                <div
+                    v-for="u in users.data"
+                    :key="`mob-u-${u.id}`"
+                    class="p-4 space-y-2.5 hover:bg-muted/20 transition-colors"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="font-bold text-sm text-foreground truncate">{{ u.name }}</div>
+                            <div class="text-[11px] text-muted-foreground truncate">{{ u.email || '-' }}</div>
+                            <div v-if="u.phone" class="text-[11px] text-muted-foreground font-mono">{{ u.phone }}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                @click="openEditModal(u)"
+                                class="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                                <Edit2 class="size-3.5" />
+                            </Button>
+                            <Button
+                                v-if="u.id !== currentUserId"
+                                variant="ghost"
+                                size="sm"
+                                @click="deleteUser(u)"
+                                class="h-8 w-8 p-0 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                            >
+                                <Trash2 class="size-3.5" />
+                            </Button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span
+                            v-if="u.role === 'super_admin'"
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20"
+                        >
+                            <ShieldCheck class="size-3" />
+                            Super Admin
+                        </span>
+                        <span
+                            v-else
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
+                        >
+                            <Lock class="size-3" />
+                            Admin Unit
+                        </span>
+                        <span v-if="u.role === 'super_admin'" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                            Semua Unit
+                        </span>
+                        <span v-else-if="u.unit" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 uppercase">
+                            {{ u.unit }}
+                        </span>
+                    </div>
+                </div>
+                <div v-if="users.data.length === 0" class="p-8 text-center text-muted-foreground text-xs font-semibold">
+                    Tidak ada data admin yang sesuai dengan filter.
+                </div>
             </div>
 
             <!-- Pagination -->

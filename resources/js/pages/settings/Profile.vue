@@ -98,7 +98,7 @@ const switchToStudent = (studentId: number) => {
 </script>
 
 <template>
-    <Head title="Profil Akun - Portal Wali Murid" />
+    <Head title="Profil Akun" />
 
     <div class="space-y-5">
         <!-- Flash Alerts -->

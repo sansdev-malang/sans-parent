@@ -246,7 +246,7 @@ const printDocument = () => {
 </script>
 
 <template>
-    <Head title="Buku Induk & Lembar Data Siswa - Portal Wali Murid" />
+    <Head title="Buku Induk Siswa" />
 
     <div class="flex-1 p-3.5 sm:p-6 lg:p-8 w-full font-sans space-y-5">
         <!-- TOOLBAR ATAS: Tombol Aksi (Cetak & Ubah Data) -->

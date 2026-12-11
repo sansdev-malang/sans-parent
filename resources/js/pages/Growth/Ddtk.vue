@@ -85,7 +85,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 </script>
 
 <template>
-    <Head title="Tumbuh Kembang - Portal Wali Murid" />
+    <Head title="Tumbuh Kembang" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman (Kompak & Rapi) -->
@@ -232,7 +232,8 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                             </p>
                         </div>
 
-                        <div class="overflow-x-auto">
+                        <!-- Desktop Table View -->
+                        <div class="hidden sm:block overflow-x-auto">
                             <table class="w-full text-left text-xs">
                                 <thead>
                                     <tr class="border-b border-border/60 bg-muted/30 text-muted-foreground font-semibold text-[11px]">
@@ -275,6 +276,44 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Mobile Card View -->
+                        <div class="sm:hidden divide-y divide-border/50">
+                            <div
+                                v-for="(row, idx) in history"
+                                :key="`mob-ddtk-${idx}`"
+                                class="p-4 space-y-2.5"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-foreground">{{ row.period }}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                        {{ row.status }}
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1.5 rounded-xl bg-muted/30 border border-border/50 p-2.5 text-center font-mono">
+                                    <div>
+                                        <span class="block font-sans text-[9.5px] text-muted-foreground">TB</span>
+                                        <strong class="text-xs text-foreground">{{ row.height.toFixed(1) }}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="block font-sans text-[9.5px] text-muted-foreground">BB</span>
+                                        <strong class="text-xs text-foreground">{{ row.weight.toFixed(1) }}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="block font-sans text-[9.5px] text-muted-foreground">LiKa</span>
+                                        <strong class="text-xs text-muted-foreground">{{ row.head_circumference ? row.head_circumference.toFixed(1) : '-' }}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="block font-sans text-[9.5px] text-muted-foreground">LiLA</span>
+                                        <strong class="text-xs text-muted-foreground">{{ row.arm_circumference ? row.arm_circumference.toFixed(1) : '-' }}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="block font-sans text-[9.5px] text-muted-foreground">IMT</span>
+                                        <strong class="text-xs text-muted-foreground">{{ row.bmi.toFixed(1) }}</strong>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

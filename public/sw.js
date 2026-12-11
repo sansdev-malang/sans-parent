@@ -1,5 +1,5 @@
 // SANS Parent Service Worker
-const CACHE_NAME = 'sans-parent-v3';
+const CACHE_NAME = 'sans-parent-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

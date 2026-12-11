@@ -5,7 +5,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-const appName = (window as any).__APP_NAME__ || import.meta.env.VITE_APP_NAME || 'SAANS Parent';
+const getAppName = (): string => (window as any).__APP_NAME__ || import.meta.env.VITE_APP_NAME || 'SAANS Parent';
 
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -14,7 +14,10 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => {
+        const appName = getAppName();
+        return title ? `${appName} — ${title}` : appName;
+    },
     layout: (name) => {
         switch (true) {
             case name === 'Welcome' || name === 'auth/Login':

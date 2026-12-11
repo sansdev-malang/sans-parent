@@ -30,7 +30,7 @@ class PwaController extends Controller
             'display' => 'standalone',
             'orientation' => 'portrait-primary',
             'background_color' => '#09090b',
-            'theme_color' => '#0f172a',
+            'theme_color' => '#059669',
             'icons' => $icons,
         ], 200, [
             'Content-Type' => 'application/manifest+json; charset=utf-8',
@@ -39,13 +39,16 @@ class PwaController extends Controller
     }
 
     /**
-     * Serve PNG PWA icon resized cleanly from the configured app_favicon.
+     * Serve PNG PWA icon resized cleanly from app_favicon or fallback to app_logo / apple-touch-icon.png.
      */
     public function icon(int $size): Response|BinaryFileResponse
     {
         $settings = SystemSetting::getSettings();
-        $faviconUrl = trim((string) ($settings->app_favicon ?? ''));
-        $sourcePath = $this->resolveLocalFile($faviconUrl);
+        $iconUrl = trim((string) ($settings->app_favicon ?? ''));
+        if ($iconUrl === '') {
+            $iconUrl = trim((string) ($settings->app_logo ?? ''));
+        }
+        $sourcePath = $this->resolveLocalFile($iconUrl);
 
         if (! $sourcePath || ! is_file($sourcePath)) {
             $fallback = public_path('apple-touch-icon.png');
@@ -75,7 +78,7 @@ class PwaController extends Controller
             ]);
         }
 
-        if (extension_loaded('gd') && $ext !== 'ico') {
+        if (extension_loaded('gd')) {
             $pngBinary = $this->resizeToSquarePng($sourcePath, $size);
             if ($pngBinary !== null) {
                 return response($pngBinary, 200, [
@@ -86,7 +89,7 @@ class PwaController extends Controller
         }
 
         return response()->file($sourcePath, [
-            'Content-Type' => $this->guessMime($faviconUrl),
+            'Content-Type' => $this->guessMime($iconUrl),
             'Cache-Control' => 'public, max-age=3600',
         ]);
     }
@@ -96,8 +99,12 @@ class PwaController extends Controller
      */
     protected function buildIcons(SystemSetting $settings): array
     {
-        $faviconUrl = trim((string) ($settings->app_favicon ?? ''));
-        if ($faviconUrl === '') {
+        $iconUrl = trim((string) ($settings->app_favicon ?? ''));
+        if ($iconUrl === '') {
+            $iconUrl = trim((string) ($settings->app_logo ?? ''));
+        }
+
+        if ($iconUrl === '') {
             return [
                 [
                     'src' => '/apple-touch-icon.png',
@@ -114,16 +121,16 @@ class PwaController extends Controller
             ];
         }
 
-        $ver = substr(md5($faviconUrl . '|' . ($settings->updated_at ?? '')), 0, 10);
-        $sourcePath = $this->resolveLocalFile($faviconUrl);
-        $ext = $sourcePath ? strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) : strtolower(pathinfo(parse_url($faviconUrl, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
+        $ver = substr(md5($iconUrl . '|' . ($settings->updated_at ?? '')), 0, 10);
+        $sourcePath = $this->resolveLocalFile($iconUrl);
+        $ext = $sourcePath ? strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) : strtolower(pathinfo(parse_url($iconUrl, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
 
         if ($ext === 'svg') {
-            $separator = str_contains($faviconUrl, '?') ? '&' : '?';
+            $separator = str_contains($iconUrl, '?') ? '&' : '?';
 
             return [
                 [
-                    'src' => "{$faviconUrl}{$separator}v={$ver}",
+                    'src' => "{$iconUrl}{$separator}v={$ver}",
                     'sizes' => 'any',
                     'type' => 'image/svg+xml',
                     'purpose' => 'any maskable',
@@ -207,6 +214,13 @@ class PwaController extends Controller
             return null;
         }
 
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'ico') {
+            $extracted = $this->extractLargestPngFromIco($raw);
+            if ($extracted !== null) {
+                $raw = $extracted;
+            }
+        }
+
         $src = @imagecreatefromstring($raw);
         if (! $src) {
             return null;
@@ -241,5 +255,45 @@ class PwaController extends Controller
         imagedestroy($dst);
 
         return is_string($binary) && $binary !== '' ? $binary : null;
+    }
+
+    /**
+     * Extract embedded PNG image inside an .ico container (picking the largest valid PNG chunk).
+     */
+    protected function extractLargestPngFromIco(string $icoData): ?string
+    {
+        if (strlen($icoData) < 6) {
+            return null;
+        }
+
+        $header = unpack('vreserved/vtype/vcount', substr($icoData, 0, 6));
+        if (! $header || $header['type'] !== 1 || $header['count'] < 1) {
+            return null;
+        }
+
+        $bestPng = null;
+        $bestWidth = -1;
+        $count = min((int) $header['count'], 32);
+
+        for ($i = 0; $i < $count; $i++) {
+            $offset = 6 + ($i * 16);
+            if ($offset + 16 > strlen($icoData)) {
+                break;
+            }
+            $entry = unpack('Cwidth/Cheight/Ccolors/Creserved/vplanes/vbpp/Vsize/Voffset', substr($icoData, $offset, 16));
+            if (! $entry || $entry['size'] <= 8) {
+                continue;
+            }
+            $chunk = substr($icoData, $entry['offset'], $entry['size']);
+            if (str_starts_with($chunk, "\x89PNG\r\n\x1a\n")) {
+                $width = $entry['width'] === 0 ? 256 : (int) $entry['width'];
+                if ($width > $bestWidth) {
+                    $bestWidth = $width;
+                    $bestPng = $chunk;
+                }
+            }
+        }
+
+        return $bestPng;
     }
 }

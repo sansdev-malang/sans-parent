@@ -113,7 +113,7 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="'Masuk - ' + (settings.app_name || 'SAANS Parent Portal')" />
+    <Head title="Masuk" />
 
     <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground font-sans selection:bg-foreground selection:text-background">
         <!-- Sisi Kiri: Visual Branding & Ekosistem SAANS (Desktop / Layar Lebar) -->
@@ -212,7 +212,7 @@ const submit = () => {
         </div>
 
         <!-- Sisi Kanan: Formulir Login Modern (Split Screen Desktop & Mobile) -->
-        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-background to-emerald-50/40 dark:from-background dark:via-background dark:to-emerald-950/15 min-h-screen lg:min-h-0">
+        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-background to-emerald-50/40 dark:from-background dark:via-background dark:to-emerald-950/15 min-h-dvh lg:min-h-0">
             <!-- Latar Belakang Emboss & Watermark SAANS / Logo Sekolah -->
             <div class="pointer-events-none select-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
                 <!-- Soft Ambient Radial Tint -->
@@ -342,7 +342,7 @@ const submit = () => {
             </div>
 
             <!-- Login Box Container: Desain Sleek, Modern & Elegan -->
-            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-6 py-8 sm:py-10 space-y-7">
+            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-5 sm:px-6 py-6 sm:py-10 space-y-5 sm:space-y-7">
                 <!-- Session Status Flash Alert -->
                 <div
                     v-if="status"

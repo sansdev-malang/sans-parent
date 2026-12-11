@@ -156,9 +156,45 @@ class SystemSettingController extends Controller
 
         unset($validated['login_bg_image_url'], $validated['login_bg_video_url']);
 
-        $settings->update($validated);
+        $settings->fill($validated);
+        $settings->updated_at = now();
+        $settings->save();
+
+        $this->bumpServiceWorkerCache();
 
         return back()->with('success', 'Konfigurasi identitas, data yayasan, dan background login berhasil disimpan.');
+    }
+
+    /**
+     * Bump CACHE_NAME in public/sw.js so browser installs updated PWA assets/icons immediately.
+     */
+    protected function bumpServiceWorkerCache(): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $swPath = public_path('sw.js');
+        if (! is_file($swPath) || ! is_writable($swPath)) {
+            return;
+        }
+
+        $contents = @file_get_contents($swPath);
+        if (! is_string($contents) || $contents === '') {
+            return;
+        }
+
+        $nextVersion = 'sans-parent-v' . time();
+        $updated = preg_replace(
+            "/(const\s+CACHE_NAME\s*=\s*['\"])sans-parent-v[^'\"]*(['\"])/",
+            '${1}' . $nextVersion . '${2}',
+            $contents,
+            1
+        );
+
+        if (is_string($updated) && $updated !== '' && $updated !== $contents) {
+            @file_put_contents($swPath, $updated);
+        }
     }
 
     /**

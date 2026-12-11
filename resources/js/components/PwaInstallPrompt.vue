@@ -10,19 +10,21 @@ interface BeforeInstallPromptEvent extends Event {
 
 const INSTALLED_KEY = 'sans_parent_pwa_installed_v1';
 const SNOOZE_KEY = 'sans_parent_pwa_snooze_until_v1';
-const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+const SNOOZE_MS = 24 * 60 * 60 * 1000;
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
 const appName = computed(() => settings.value.app_name || (window as any).__APP_NAME__ || 'SAANS Parent');
 const iconUrl = computed(() => {
-    const raw = settings.value.app_favicon || '';
-    return raw ? '/pwa-icon/192' : '/apple-touch-icon.png';
+    const raw = settings.value.app_favicon || settings.value.app_logo || '';
+    if (!raw) return '/apple-touch-icon.png';
+    const ver = encodeURIComponent(String(settings.value.updated_at || raw || '1'));
+    return `/pwa-icon/192?v=${ver}`;
 });
 
 const visible = ref(false);
 const showGuide = ref(false);
-const mode = ref<'native' | 'ios' | 'inapp'>('native');
+const mode = ref<'native' | 'ios' | 'inapp' | 'browser'>('native');
 
 const getDeferredPrompt = (): BeforeInstallPromptEvent | null => {
     return (window as any).__saansDeferredPrompt || null;
@@ -68,6 +70,28 @@ const showForNative = () => {
     }
 };
 
+const openInstallPromptManually = async () => {
+    if (isStandalone()) return;
+    try {
+        localStorage.removeItem(INSTALLED_KEY);
+        localStorage.removeItem(SNOOZE_KEY);
+    } catch {}
+
+    const deferred = getDeferredPrompt();
+    if (deferred) {
+        mode.value = 'native';
+        visible.value = true;
+        showGuide.value = false;
+        await handleInstallClick();
+        return;
+    }
+
+    const { isIOS, isInApp } = detectPlatform();
+    mode.value = isInApp ? 'inapp' : isIOS ? 'ios' : 'browser';
+    visible.value = true;
+    showGuide.value = true;
+};
+
 const handleInstallClick = async () => {
     const deferred = getDeferredPrompt();
     if (mode.value === 'native' && deferred) {
@@ -103,6 +127,11 @@ const dismiss = () => {
 };
 
 const onPromptReady = () => {
+    if (!isStandalone()) {
+        try {
+            localStorage.removeItem(INSTALLED_KEY);
+        } catch {}
+    }
     setTimeout(showForNative, 450);
 };
 
@@ -115,7 +144,14 @@ const onAppInstalled = () => {
     } catch {}
 };
 
+const onManualShow = () => {
+    void openInstallPromptManually();
+};
+
 onMounted(() => {
+    (window as any).__saansShowPwaInstall = openInstallPromptManually;
+    window.addEventListener('saans-show-pwa-install', onManualShow);
+
     if (isStandalone()) {
         try {
             localStorage.setItem(INSTALLED_KEY, '1');
@@ -127,6 +163,9 @@ onMounted(() => {
     window.addEventListener('appinstalled', onAppInstalled);
 
     if (getDeferredPrompt()) {
+        try {
+            localStorage.removeItem(INSTALLED_KEY);
+        } catch {}
         setTimeout(showForNative, 450);
         return;
     }
@@ -143,6 +182,10 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    if ((window as any).__saansShowPwaInstall === openInstallPromptManually) {
+        delete (window as any).__saansShowPwaInstall;
+    }
+    window.removeEventListener('saans-show-pwa-install', onManualShow);
     window.removeEventListener('saans-pwa-prompt-ready', onPromptReady);
     window.removeEventListener('appinstalled', onAppInstalled);
 });
@@ -209,11 +252,17 @@ onBeforeUnmount(() => {
                     <p>1. Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah Safari.</p>
                     <p>2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> lalu ketuk <strong>Tambah</strong>.</p>
                 </template>
-                <template v-else>
+                <template v-else-if="mode === 'inapp'">
                     <p class="font-bold text-slate-900 dark:text-white">
                         Buka di Browser Chrome / Safari:
                     </p>
                     <p>Ketuk menu titik tiga di pojok browser, lalu pilih <strong>Buka di Chrome/Safari</strong> untuk memasang aplikasi.</p>
+                </template>
+                <template v-else>
+                    <p class="font-bold text-slate-900 dark:text-white">
+                        Cara Pasang Aplikasi di Perangkat:
+                    </p>
+                    <p>Buka menu browser (ikon titik tiga / bagikan di pojok kanan atas atau bawah), lalu pilih <strong>Install App</strong> atau <strong>Tambahkan ke Layar Utama</strong>.</p>
                 </template>
             </div>
         </div>

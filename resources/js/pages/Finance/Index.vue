@@ -99,7 +99,7 @@ const copyToClipboard = (text: string) => {
 </script>
 
 <template>
-    <Head title="Tagihan & SPP Terpadu - Portal Wali Murid" />
+    <Head title="Tagihan & SPP" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->

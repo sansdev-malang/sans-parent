@@ -148,7 +148,7 @@ const handleDirectDownload = (report: ReportItem) => {
 </script>
 
 <template>
-    <Head title="Rapor Digital - Portal Wali Murid" />
+    <Head title="Rapor Digital" />
 
     <!-- Tampilan Konten Full Width (w-full) tanpa batas sempit -->
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">

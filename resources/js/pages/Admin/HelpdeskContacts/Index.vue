@@ -195,7 +195,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
 </script>
 
 <template>
-    <Head title="Kontak & Helpdesk Layanan - Panel Admin" />
+    <Head title="Kontak & Helpdesk Layanan" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->
@@ -396,7 +396,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
             </div>
 
             <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
-                <div class="overflow-x-auto">
+                <div class="hidden md:block overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                             <tr>
@@ -506,6 +506,90 @@ const deleteContact = (item: HelpdeskContactItem) => {
                             </tr>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Mobile Card View (md:hidden) -->
+                <div class="md:hidden divide-y divide-border/60">
+                    <div
+                        v-for="item in filteredContacts"
+                        :key="`mob-hc-${item.id}`"
+                        class="p-4 space-y-2.5"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="font-bold text-sm text-foreground">{{ item.name }}</div>
+                                <div v-if="item.service_hours" class="text-[11px] text-muted-foreground flex items-center gap-1">
+                                    <Clock class="size-3 shrink-0" />
+                                    <span>{{ item.service_hours }}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="openEditModal(item)"
+                                    class="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                                >
+                                    <Edit2 class="size-3.5" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="deleteContact(item)"
+                                    class="h-8 w-8 p-0 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                                >
+                                    <Trash2 class="size-3.5" />
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            <span class="px-2 py-0.5 rounded-md font-bold bg-primary/10 text-primary uppercase">
+                                {{ unitLabel(item.unit) }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md font-semibold bg-muted text-muted-foreground">
+                                {{ categoryLabel(item.category) }}
+                            </span>
+                            <span
+                                v-if="item.show_on_login"
+                                class="px-2 py-0.5 rounded-full font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20"
+                            >
+                                Tampil di Login
+                            </span>
+                            <span
+                                v-if="item.is_active"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                            >
+                                <CheckCircle2 class="size-3" />
+                                Aktif
+                            </span>
+                            <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-muted text-muted-foreground">
+                                <XCircle class="size-3" />
+                                Nonaktif
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1.5 border-t border-border/40 text-xs">
+                            <span class="font-mono font-semibold text-foreground">{{ item.whatsapp }}</span>
+                            <a
+                                v-if="buildWhatsappUrl(item.whatsapp)"
+                                :href="buildWhatsappUrl(item.whatsapp) || '#'"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 hover:text-emerald-700"
+                            >
+                                <span>Uji Chat WA</span>
+                                <ExternalLink class="size-3" />
+                            </a>
+                        </div>
+                    </div>
+
+                    <div v-if="filteredContacts.length === 0" class="p-8 text-center text-muted-foreground space-y-1 text-xs">
+                        <p class="font-semibold">Belum ada nomor layanan tambahan.</p>
+                        <p class="text-[11px]">Klik tombol <strong>Tambah Nomor Layanan</strong> untuk menambahkan kontak baru.</p>
+                    </div>
                 </div>
             </div>
         </div>

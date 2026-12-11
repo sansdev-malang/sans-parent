@@ -291,7 +291,7 @@ const submitSettings = () => {
 </script>
 
 <template>
-    <Head title="Pengaturan Identitas, Background & Yayasan - Super Admin" />
+    <Head title="Branding & Identitas Yayasan" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->

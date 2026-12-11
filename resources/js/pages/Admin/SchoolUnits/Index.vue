@@ -155,7 +155,7 @@ const deleteUnit = (unit: SchoolUnitItem) => {
 </script>
 
 <template>
-    <Head title="Kelola Unit Sekolah - Super Admin" />
+    <Head title="Kelola Unit Sekolah" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->

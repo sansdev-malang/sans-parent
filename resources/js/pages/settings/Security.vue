@@ -40,7 +40,7 @@ const flashSuccess = computed(() => (page.props.flash as any)?.success);
 </script>
 
 <template>
-    <Head title="Keamanan & Kata Sandi - Portal Wali Murid" />
+    <Head title="Keamanan & Kata Sandi" />
 
     <div class="space-y-5">
         <div

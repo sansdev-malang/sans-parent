@@ -203,7 +203,7 @@ const methodOptions = [
 </script>
 
 <template>
-    <Head title="Digital Pickup - Portal Wali Murid" />
+    <Head title="Digital Pickup" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Identitas Halaman -->
@@ -532,7 +532,8 @@ const methodOptions = [
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
+            <!-- Desktop Table View -->
+            <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead>
                         <tr class="border-b border-border/60 bg-muted/20 text-muted-foreground font-semibold text-[11px]">
@@ -593,6 +594,53 @@ const methodOptions = [
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card View -->
+            <div class="sm:hidden divide-y divide-border/50">
+                <div
+                    v-for="item in history"
+                    :key="`mob-pick-${item.id}`"
+                    class="p-4 space-y-2 hover:bg-muted/15 transition-colors"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-bold text-foreground">{{ item.date }}</p>
+                            <p class="text-[11px] text-muted-foreground">
+                                {{ item.method }}
+                                <span v-if="item.vehicle_plate" class="font-mono text-foreground font-semibold"> &bull; {{ item.vehicle_plate }}</span>
+                            </p>
+                        </div>
+                        <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                            :class="[
+                                item.status === 'completed'
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                                    : item.status === 'called'
+                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20'
+                                      : 'bg-muted text-muted-foreground border border-border'
+                            ]"
+                        >
+                            {{ item.status_label }}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-border/40 text-[11px]">
+                        <div>
+                            <span class="block text-[10px] text-muted-foreground">Penjemput</span>
+                            <span class="font-semibold text-foreground">{{ item.picker_name || '-' }}</span>
+                        </div>
+                        <div>
+                            <span class="block text-[10px] text-muted-foreground">Selesai / Batas</span>
+                            <span class="font-mono font-semibold text-foreground">{{ item.completed_at || (item.pickup_time_limit ? item.pickup_time_limit + ' WIB' : '-') }}</span>
+                        </div>
+                    </div>
+                    <p v-if="item.confirmed_by" class="text-[10.5px] text-muted-foreground">
+                        Konfirmasi: <strong class="text-foreground font-semibold">{{ item.confirmed_by }}</strong>
+                    </p>
+                </div>
+                <div v-if="history.length === 0" class="py-8 px-4 text-center text-xs text-muted-foreground">
+                    Belum ada data riwayat penjemputan.
+                </div>
             </div>
         </div>
     </div>

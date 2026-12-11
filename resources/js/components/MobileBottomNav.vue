@@ -27,6 +27,7 @@ import {
     Database,
     ShieldCheck,
     PhoneCall,
+    Smartphone,
 } from '@lucide/vue';
 import { useAiAssistant } from '@/composables/useAiAssistant';
 import { logout } from '@/routes';
@@ -290,6 +291,25 @@ const drawerMenuItems = computed(() => (isAdminMode.value ? adminMenuItems.value
 const closeMenu = () => {
     isMenuSheetOpen.value = false;
 };
+
+const isStandalonePwa = computed(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        (window.navigator as any).standalone === true
+    );
+});
+
+const triggerPwaInstall = () => {
+    closeMenu();
+    const fn = (window as any).__saansShowPwaInstall;
+    if (typeof fn === 'function') {
+        void fn();
+    } else {
+        window.dispatchEvent(new CustomEvent('saans-show-pwa-install'));
+    }
+};
 </script>
 
 <template>
@@ -417,6 +437,21 @@ const closeMenu = () => {
                 <span class="text-[9.5px] font-bold mt-0.5 text-foreground leading-tight">Digital Pickup</span>
             </Link>
 
+            <!-- 3B. Fallback Buku Induk saat Pickup tidak aktif (mis. Mode Alumni / Arsip) -->
+            <Link
+                v-else-if="isFeatureActive('dossier')"
+                href="/student/dossier"
+                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
+                :class="[isTabActive('/student/dossier') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                @click="closeMenu"
+            >
+                <div class="relative flex items-center justify-center mb-0.5">
+                    <FileText class="w-5 h-5 transition-transform" :class="[isTabActive('/student/dossier') ? 'scale-110 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <span v-if="isTabActive('/student/dossier')" class="absolute -bottom-1 w-1 h-1 rounded-full bg-emerald-500"></span>
+                </div>
+                <span>Buku Induk</span>
+            </Link>
+
             <!-- 4. Rapor Digital -->
             <Link
                 v-if="isFeatureActive('reports')"
@@ -520,6 +555,24 @@ const closeMenu = () => {
                     </div>
                     <ChevronRight class="w-4 h-4 text-muted-foreground/60 shrink-0" />
                 </Link>
+
+                <button
+                    v-if="!isStandalonePwa"
+                    type="button"
+                    @click="triggerPwaInstall"
+                    class="w-full flex items-center justify-between p-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 hover:bg-emerald-500/10 active:scale-[0.99] transition-all cursor-pointer text-left mt-1"
+                >
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-emerald-600 bg-emerald-500/15">
+                            <Smartphone class="w-4.5 h-4.5" />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Pasang Aplikasi di HP</div>
+                            <div class="text-[11px] text-muted-foreground truncate">Install ke layar utama untuk akses cepat</div>
+                        </div>
+                    </div>
+                    <ChevronRight class="w-4 h-4 text-emerald-500 shrink-0" />
+                </button>
 
                 <Link
                     :href="logout()"

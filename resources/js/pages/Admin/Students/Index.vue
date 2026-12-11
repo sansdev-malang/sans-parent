@@ -282,7 +282,7 @@ const previewAsStudent = (st: StudentRow) => {
 </script>
 
 <template>
-    <Head title="Data Siswa & Manajemen Akun Wali - Panel Admin" />
+    <Head title="Data Siswa & Akun Wali" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header & Stats Cards -->
@@ -463,7 +463,7 @@ const previewAsStudent = (st: StudentRow) => {
                 </div>
             </Transition>
 
-            <div class="overflow-x-auto">
+            <div class="hidden md:block overflow-x-auto">
                 <table
                     class="w-full text-left text-xs transition-opacity duration-150"
                     :class="{ 'opacity-40 select-none': isTableLoading }"
@@ -629,6 +629,130 @@ const previewAsStudent = (st: StudentRow) => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card View (md:hidden) -->
+            <div class="md:hidden divide-y divide-border/60" :class="{ 'opacity-40 select-none': isTableLoading }">
+                <div
+                    v-for="st in students"
+                    :key="`mob-st-${st.id}`"
+                    class="p-4 space-y-3 hover:bg-muted/20 transition-colors"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-sm text-foreground">{{ st.name }}</span>
+                                <span
+                                    :class="[
+                                        'text-[9px] px-1.5 py-0.2 rounded font-extrabold',
+                                        st.gender === 'P' ? 'bg-pink-500/10 text-pink-600' : 'bg-blue-500/10 text-blue-600'
+                                    ]"
+                                >
+                                    {{ st.gender }}
+                                </span>
+                                <span
+                                    v-if="st.status === 'graduated'"
+                                    class="text-[9px] px-1.5 py-0.2 rounded font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                >
+                                    Lulus / Alumni
+                                </span>
+                                <span
+                                    v-else-if="st.status === 'moved'"
+                                    class="text-[9px] px-1.5 py-0.2 rounded font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                >
+                                    Mutasi / Pindah
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-muted-foreground font-mono">
+                                NIS <strong class="text-foreground">{{ st.nis }}</strong>
+                                <span v-if="st.nisn && st.nisn !== '-'"> &bull; NISN {{ st.nisn }}</span>
+                            </p>
+                        </div>
+                        <span
+                            :class="[
+                                'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0',
+                                st.unit === 'paud' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' :
+                                st.unit === 'smp' ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400' :
+                                'bg-blue-500/10 text-blue-700 dark:text-blue-400'
+                            ]"
+                        >
+                            {{ st.unit_label }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-[11px] rounded-xl bg-muted/30 border border-border/50 p-2.5">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] text-muted-foreground">Rombel / Kelas</span>
+                            <span class="font-semibold text-foreground truncate block">{{ st.classroom }}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[10px] text-muted-foreground">Orang Tua</span>
+                            <span class="font-semibold text-foreground truncate block">{{ st.parent_name }}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span
+                            v-if="st.has_account"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                        >
+                            <CheckCircle2 class="size-3" />
+                            Akun Aktif
+                        </span>
+                        <span
+                            v-else
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20"
+                        >
+                            <AlertCircle class="size-3" />
+                            Belum Ada Akun
+                        </span>
+                        <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                            Sandi default: <code class="px-1 rounded bg-muted font-mono font-bold">{{ st.birth_date_raw }}</code>
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <Button
+                            v-if="!st.has_account"
+                            type="button"
+                            size="sm"
+                            @click="createAccount(st)"
+                            :disabled="processingId === st.id"
+                            class="flex-1 h-8 rounded-xl text-[11px] font-bold bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                            <UserPlus class="size-3" />
+                            <span>{{ processingId === st.id ? 'Membuat...' : 'Buat Akun Wali' }}</span>
+                        </Button>
+                        <Button
+                            v-else
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            @click="resetPassword(st)"
+                            :disabled="processingId === st.id"
+                            class="flex-1 h-8 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                            <KeyRound class="size-3" />
+                            <span>Reset Sandi</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            @click="previewAsStudent(st)"
+                            class="flex-1 h-8 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                            <Eye class="size-3" />
+                            <span>Impersonate</span>
+                        </Button>
+                    </div>
+                </div>
+
+                <div v-if="students.length === 0" class="p-8 text-center text-muted-foreground space-y-2">
+                    <Users class="size-8 mx-auto opacity-30" />
+                    <p class="text-sm font-bold">Tidak ada data siswa ditemukan</p>
+                    <p class="text-xs">Coba sesuaikan kata kunci pencarian atau ganti filter unit dan rombel.</p>
+                </div>
             </div>
 
             <!-- Footer Pagination -->

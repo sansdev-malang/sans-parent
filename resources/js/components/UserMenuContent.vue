@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings } from '@lucide/vue';
+import { LogOut, Settings, Smartphone } from '@lucide/vue';
+import { computed } from 'vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -20,6 +21,24 @@ const handleLogout = () => {
     router.flushAll();
 };
 
+const isStandalonePwa = computed(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        (window.navigator as any).standalone === true
+    );
+});
+
+const triggerPwaInstall = () => {
+    const fn = (window as any).__saansShowPwaInstall;
+    if (typeof fn === 'function') {
+        void fn();
+    } else {
+        window.dispatchEvent(new CustomEvent('saans-show-pwa-install'));
+    }
+};
+
 defineProps<Props>();
 </script>
 
@@ -36,6 +55,10 @@ defineProps<Props>();
                 <Settings class="mr-2 h-4 w-4" />
                 Profil & Pengaturan
             </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="!isStandalonePwa" @click="triggerPwaInstall" class="cursor-pointer text-emerald-700 dark:text-emerald-300">
+            <Smartphone class="mr-2 h-4 w-4" />
+            Pasang Aplikasi
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <DropdownMenuSeparator />

@@ -21,8 +21,9 @@ import {
     Phone,
     Radio,
     UserCheck,
+    UtensilsCrossed,
+    Wallet,
 } from '@lucide/vue';
-import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue';
 import { dashboard } from '@/routes';
 import type { Auth, StudentEnrollment } from '@/types';
 
@@ -322,6 +323,39 @@ const quickTiles = computed(() => {
                   border: 'border-cyan-500/25 hover:bg-cyan-500/5 hover:border-cyan-500/50',
                   hoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
               },
+              {
+                  featureKey: 'attendance',
+                  title: 'Presensi',
+                  subtitle: 'Rekap kehadiran',
+                  href: '/attendance',
+                  icon: CalendarCheck,
+                  gradient: 'from-teal-500 to-emerald-600',
+                  shadow: 'shadow-teal-500/25',
+                  border: 'border-teal-500/25 hover:bg-teal-500/5 hover:border-teal-500/50',
+                  hoverText: 'group-hover:text-teal-600 dark:group-hover:text-teal-400',
+              },
+              {
+                  featureKey: 'finance',
+                  title: 'Tagihan & SPP',
+                  subtitle: 'Riwayat bayar',
+                  href: '/finance',
+                  icon: Wallet,
+                  gradient: 'from-sky-500 to-blue-600',
+                  shadow: 'shadow-sky-500/25',
+                  border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
+                  hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
+              },
+              {
+                  featureKey: 'canteen',
+                  title: 'Kantin Sehat',
+                  subtitle: 'Dompet SANS Pay',
+                  href: '/canteen',
+                  icon: UtensilsCrossed,
+                  gradient: 'from-pink-500 to-rose-600',
+                  shadow: 'shadow-pink-500/25',
+                  border: 'border-pink-500/25 hover:bg-pink-500/5 hover:border-pink-500/50',
+                  hoverText: 'group-hover:text-pink-600 dark:group-hover:text-pink-400',
+              },
           ]
         : [
               {
@@ -390,6 +424,28 @@ const quickTiles = computed(() => {
                   border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
                   hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
               },
+              {
+                  featureKey: 'finance',
+                  title: 'Tagihan & SPP',
+                  subtitle: 'Riwayat bayar',
+                  href: '/finance',
+                  icon: Wallet,
+                  gradient: 'from-sky-500 to-blue-600',
+                  shadow: 'shadow-sky-500/25',
+                  border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
+                  hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
+              },
+              {
+                  featureKey: 'canteen',
+                  title: 'Kantin Sehat',
+                  subtitle: 'Dompet SANS Pay',
+                  href: '/canteen',
+                  icon: UtensilsCrossed,
+                  gradient: 'from-pink-500 to-rose-600',
+                  shadow: 'shadow-pink-500/25',
+                  border: 'border-pink-500/25 hover:bg-pink-500/5 hover:border-pink-500/50',
+                  hoverText: 'group-hover:text-pink-600 dark:group-hover:text-pink-400',
+              },
           ];
 
     return tiles.filter((tile) => isFeatureActive(tile.featureKey));
@@ -413,11 +469,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Head title="Beranda - Portal Wali Murid" />
+    <Head title="Beranda" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
-        <!-- PWA Install Banner -->
-        <PwaInstallPrompt />
 
         <!-- Status Pemeliharaan Sistem Unit (jika diaktifkan di Pengaturan Portal) -->
         <div
@@ -704,7 +758,17 @@ onUnmounted(() => {
         </div>
 
         <!-- 3. Quick Access Hub (Kontekstual per Jenjang Unit & Modul Aktif) -->
-        <div v-if="quickTiles.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+        <div
+            v-if="quickTiles.length > 0"
+            class="grid gap-2.5 sm:gap-3"
+            :class="[
+                quickTiles.length <= 4
+                    ? 'grid-cols-2 sm:grid-cols-4'
+                    : quickTiles.length <= 6
+                      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+                      : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-4',
+            ]"
+        >
             <Link
                 v-for="tile in quickTiles"
                 :key="tile.href"

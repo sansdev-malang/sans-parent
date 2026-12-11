@@ -32,19 +32,23 @@
 
         @php
             $sysSettings = \App\Models\SystemSetting::getSettings();
-            $brandingVer = substr(md5(($sysSettings->updated_at ?? '') . '|' . ($sysSettings->app_name ?? '') . '|' . ($sysSettings->app_favicon ?? '')), 0, 10);
+            $brandingVer = substr(md5(($sysSettings->updated_at ?? '') . '|' . ($sysSettings->app_name ?? '') . '|' . ($sysSettings->app_favicon ?? '') . '|' . ($sysSettings->app_logo ?? '')), 0, 10);
             $resolvedAppName = trim((string) ($sysSettings->app_name ?? '')) ?: config('app.name', 'SAANS Parent');
+            $hasCustomPwaIcon = !empty($sysSettings->app_favicon) || !empty($sysSettings->app_logo);
         @endphp
         @if (!empty($sysSettings->app_favicon))
             <link rel="icon" href="{{ $sysSettings->app_favicon }}?v={{ $brandingVer }}">
-            <link rel="apple-touch-icon" href="/pwa-icon/180?v={{ $brandingVer }}">
         @else
             <link rel="icon" href="/favicon.ico" sizes="any">
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @endif
+        @if ($hasCustomPwaIcon)
+            <link rel="apple-touch-icon" href="/pwa-icon/180?v={{ $brandingVer }}">
+        @else
             <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         @endif
         <link rel="manifest" href="/pwa-manifest?v={{ $brandingVer }}">
-        <meta name="theme-color" content="#0f172a">
+        <meta name="theme-color" content="#059669">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -65,7 +69,7 @@
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
-                    navigator.serviceWorker.register('/sw.js').catch(() => {});
+                    navigator.serviceWorker.register('/sw.js?v={{ $brandingVer }}', { updateViaCache: 'none' }).catch(() => {});
                 });
             }
         </script>

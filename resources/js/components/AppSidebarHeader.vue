@@ -26,14 +26,14 @@ const mobileHomeHref = computed(() => (isAdmin.value && !isImpersonating.value ?
 
 <template>
     <header
-        class="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/70 px-3.5 sm:px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 bg-background/80 backdrop-blur sticky top-0 z-30"
+        class="flex h-15 sm:h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/70 px-3 sm:px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 bg-background/80 backdrop-blur sticky top-0 z-30"
     >
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
             <!-- Sidebar Trigger (Desktop Only, di mobile navigasi menu diwakilkan Bottom Nav) -->
             <SidebarTrigger class="-ml-1 hidden md:flex" />
 
             <!-- Logo di Mobile (Identik dengan Logo Sidebar Desktop) -->
-            <Link :href="mobileHomeHref" class="flex items-center md:hidden min-w-0 max-w-[195px]">
+            <Link :href="mobileHomeHref" class="flex items-center md:hidden min-w-0 max-w-full">
                 <AppLogo />
             </Link>
 
@@ -42,7 +42,7 @@ const mobileHomeHref = computed(() => (isAdmin.value && !isImpersonating.value ?
             </template>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <!-- Tombol Switcher Dark / Light Mode -->
             <ThemeToggle />
 

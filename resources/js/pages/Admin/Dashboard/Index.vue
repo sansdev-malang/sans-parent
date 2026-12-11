@@ -253,8 +253,8 @@ const getRoleBadgeClass = (role: string) => {
             <!-- SISI KIRI (8 Kolom): Status Jenjang / Status Modul Portal -->
             <div class="lg:col-span-8 space-y-6">
                 <!-- KHUSUS SUPER ADMIN: Status Seluruh Unit Sekolah -->
-                <div v-if="isSuperAdmin" class="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-border/60">
+                <div v-if="isSuperAdmin" class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
                         <div>
                             <h2 class="text-base font-bold text-foreground flex items-center gap-2">
                                 <Building2 class="size-4 text-emerald-600" />
@@ -316,8 +316,8 @@ const getRoleBadgeClass = (role: string) => {
                 </div>
 
                 <!-- KHUSUS ADMIN UNIT: Status Modul Portal Unit Anda -->
-                <div v-else class="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-border/60">
+                <div v-else class="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
                         <div>
                             <h2 class="text-base font-bold text-foreground flex items-center gap-2">
                                 <Sliders class="size-4 text-primary" />
@@ -400,7 +400,7 @@ const getRoleBadgeClass = (role: string) => {
                                 <div class="text-lg font-black text-foreground">{{ stats.attendance_breakdown.sakit }}%</div>
                             </div>
                             <div class="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-0.5">
-                                <div class="text-[10px] font-bold text-rose-600 dark:text-rose-400">Alpha / Tanpa Ket.</div>
+                                <div class="text-[10px] font-bold text-rose-600 dark:text-rose-400">Alpa / Tanpa Ket.</div>
                                 <div class="text-lg font-black text-foreground">{{ stats.attendance_breakdown.alpha }}%</div>
                             </div>
                         </div>

@@ -247,7 +247,7 @@ const onMonthChange = (event: Event) => {
 </script>
 
 <template>
-    <Head title="Jurnal Belajar Kelas - Portal Wali Murid" />
+    <Head title="Jurnal Belajar Kelas" />
 
     <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header Halaman (Kompak & Rapi) -->

@@ -93,7 +93,7 @@ const filterByUnit = (unit: string) => {
 </script>
 
 <template>
-    <Head title="Broadcast Pengumuman Wali Murid - Panel Admin" />
+    <Head title="Broadcast Pengumuman" />
 
     <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
         <!-- Header -->
