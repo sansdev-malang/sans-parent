@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { Moon, Sun } from '@lucide/vue';
+import PwaInstallPrompt from '@/components/PwaInstallPrompt.vue';
+import { syncThemeChrome, useAppearance } from '@/composables/useAppearance';
+
+const page = usePage();
+const { resolvedAppearance, updateAppearance } = useAppearance();
+const toggleTheme = () => {
+    updateAppearance(resolvedAppearance.value === 'dark' ? 'light' : 'dark');
+};
+
+onMounted(() => {
+    void nextTick(() => syncThemeChrome());
+});
+const settings = computed(() => (page.props as any).systemSettings || {});
+const appName = computed(() => settings.value.app_name || (page.props as any).name || 'SAANS Parent');
+const foundationName = computed(() => settings.value.foundation_name || 'Yayasan Pendidikan Anak Saleh');
+
+const brandingVer = computed(() =>
+    encodeURIComponent(String(settings.value.updated_at || settings.value.app_favicon || settings.value.app_logo || '1')),
+);
+const embossIconUrl = computed(() => `/pwa-icon/512?v=${brandingVer.value}`);
+const logoUrl = computed(() => settings.value.app_logo || settings.value.login_logo || settings.value.app_favicon || null);
+</script>
+
+<template>
+    <div class="saans-auth-shell text-slate-900 dark:text-slate-50 overflow-x-hidden">
+        <!-- EMERALD HERO HEADER (Identik gaya sans-hrd) -->
+        <div
+            class="saans-auth-hero bg-linear-to-br from-[#009846] via-emerald-600 to-teal-700 px-5 text-white overflow-hidden"
+        >
+            <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+            <div class="absolute -left-10 bottom-0 w-32 h-32 rounded-full bg-black/10 blur-xl pointer-events-none"></div>
+
+            <!-- Theme Toggle pojok kanan atas -->
+            <div class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-4 z-20">
+                <button
+                    type="button"
+                    @click="toggleTheme"
+                    :title="resolvedAppearance === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'"
+                    aria-label="Ubah Tema"
+                    class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 border border-white/25 text-white backdrop-blur-sm flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                >
+                    <Sun v-if="resolvedAppearance === 'dark'" class="w-4 h-4 text-amber-300" />
+                    <Moon v-else class="w-4 h-4 text-white" />
+                </button>
+            </div>
+
+            <div class="relative z-10 max-w-md mx-auto flex flex-col items-center text-center">
+                <div class="w-12 h-12 rounded-2xl bg-white shadow-lg p-1.5 flex items-center justify-center mb-1.5">
+                    <img
+                        v-if="logoUrl"
+                        :src="logoUrl"
+                        :alt="`Logo ${appName}`"
+                        class="w-full h-full object-contain select-none"
+                    />
+                    <div
+                        v-else
+                        class="w-full h-full rounded-xl bg-[#009846] text-white font-black text-lg flex items-center justify-center"
+                    >
+                        {{ appName.slice(0, 1).toUpperCase() }}
+                    </div>
+                </div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                    {{ appName }}
+                </h1>
+                <p class="text-[11px] text-emerald-100/90 mt-0.5 font-medium truncate max-w-xs">
+                    {{ foundationName }}
+                </p>
+            </div>
+        </div>
+
+        <!-- EMBOSS WATERMARK LOGO DI LATAR BAWAH -->
+        <div aria-hidden="true" class="saans-bg-watermark">
+            <img :src="embossIconUrl" alt="" class="saans-logo-emboss" />
+        </div>
+
+        <!-- CONTENT CARD + BOTTOM EMBOSS -->
+        <div class="saans-auth-body relative z-10 px-4">
+            <div class="relative z-10 w-full max-w-md mx-auto space-y-3">
+                <div
+                    class="saans-auth-card w-full bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-slate-200/70 dark:border-zinc-800 p-4 sm:p-5 space-y-2.5"
+                >
+                    <slot />
+                </div>
+
+                <slot name="after-card" />
+            </div>
+
+            <!-- Emboss Nama Aplikasi -->
+            <div
+                aria-hidden="true"
+                class="relative z-10 pt-2 pb-0.5 shrink-0 flex flex-col items-center justify-center text-center select-none pointer-events-none"
+            >
+                <span class="saans-footer-emboss text-sm sm:text-base font-black leading-none">
+                    {{ String(appName).toUpperCase() }}
+                </span>
+            </div>
+        </div>
+
+        <PwaInstallPrompt />
+    </div>
+</template>
+
+<style>
+.saans-auth-shell {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: #e7ebe8;
+}
+html.dark .saans-auth-shell {
+    background-color: #090d0b;
+}
+.saans-auth-hero {
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    padding-top: max(0.85rem, env(safe-area-inset-top));
+    padding-bottom: 1.85rem;
+}
+html.dark .saans-auth-hero {
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 55%, #115e59 100%) !important;
+}
+.saans-auth-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    margin-top: -1.15rem;
+    padding-bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+}
+@media all and (display-mode: standalone) {
+    .saans-auth-body {
+        padding-bottom: max(1.35rem, calc(env(safe-area-inset-bottom, 0px) + 0.9rem));
+    }
+}
+.saans-footer-emboss {
+    display: inline-block;
+    font-size: 0.95rem;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(15, 23, 42, 0.22);
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95),
+        0 -1px 1px rgba(15, 23, 42, 0.12);
+}
+html.dark .saans-footer-emboss {
+    color: rgba(226, 232, 240, 0.36);
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.16),
+        0 -1px 2px rgba(0, 0, 0, 0.95);
+}
+.saans-bg-watermark {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44vh;
+    height: 44dvh;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+.saans-logo-emboss {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: grayscale(100%) contrast(1.18) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.95));
+    opacity: 0.11;
+    mix-blend-mode: multiply;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 100%);
+}
+html.dark .saans-logo-emboss {
+    filter: grayscale(100%) contrast(1.2) brightness(1.65) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.95));
+    opacity: 0.2;
+    mix-blend-mode: screen;
+}
+.saans-auth-card {
+    background: linear-gradient(180deg, #ffffff 0%, #ffffff 55%, #f1f9f4 100%);
+}
+html.dark .saans-auth-card {
+    background: linear-gradient(180deg, #161b18 0%, #161b18 68%, #101714 100%);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+</style>

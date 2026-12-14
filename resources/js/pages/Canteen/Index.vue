@@ -163,10 +163,11 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
             <div
                 v-if="showDevNoticeModal"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs overscroll-contain"
                 @click.self="showDevNoticeModal = false"
             >
-                <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 max-h-[90dvh] overflow-y-auto">
+                <div class="bg-card text-card-foreground border-t sm:border border-border rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl relative animate-in slide-in-from-bottom-8 sm:fade-in sm:zoom-in-95 duration-200 max-h-[90dvh] overflow-y-auto">
+                    <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mb-3"></div>
                     <button
                         type="button"
                         @click="showDevNoticeModal = false"

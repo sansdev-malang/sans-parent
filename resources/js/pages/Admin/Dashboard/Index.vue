@@ -67,13 +67,12 @@ const props = defineProps<{
         total_parents: number;
         total_admins: number;
         total_announcements: number;
-        today_attendance_rate: number;
-        attendance_breakdown: {
-            hadir: number;
-            izin: number;
-            sakit: number;
-            alpha: number;
-        };
+        active_features: number;
+        total_features: number;
+        portal_readiness_rate: number;
+        connected_units: number;
+        total_units: number;
+        today_pickups: number;
     };
     unitsStats: Record<string, UnitStat>;
     recentAnnouncements: Announcement[];
@@ -205,23 +204,23 @@ const getRoleBadgeClass = (role: string) => {
                 </div>
             </div>
 
-            <!-- Stat 3: Presensi Hari Ini -->
+            <!-- Stat 3: Kesiapan Modul Portal -->
             <div class="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:shadow-xs transition-shadow space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        Kehadiran Hari Ini
+                        Modul Portal Aktif
                     </span>
                     <div class="size-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                        <CalendarCheck class="size-5" />
+                        <Sliders class="size-5" />
                     </div>
                 </div>
                 <div>
                     <div class="text-3xl font-black text-foreground tracking-tight">
-                        {{ stats.today_attendance_rate }}%
+                        {{ stats.active_features }}/{{ stats.total_features }}
                     </div>
                     <p class="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
                         <CheckCircle2 class="size-3.5 text-emerald-500" />
-                        <span>Presensi masuk tepat waktu</span>
+                        <span>{{ stats.portal_readiness_rate }}% layanan portal diaktifkan</span>
                     </p>
                 </div>
             </div>
@@ -367,41 +366,41 @@ const getRoleBadgeClass = (role: string) => {
                     </div>
                 </div>
 
-                <!-- Komponen Breakdown Presensi Hari Ini -->
+                <!-- Komponen Status Konfigurasi & Aktivasi Portal -->
                 <div class="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-border/60">
                         <h2 class="text-base font-bold text-foreground flex items-center gap-2">
                             <Activity class="size-4 text-teal-600" />
-                            Rincian Kehadiran Siswa Hari Ini
+                            Status Kesiapan Konfigurasi Portal
                         </h2>
                         <span class="text-xs font-medium text-muted-foreground">
-                            Update Real-time
+                            Data Konfigurasi Aktual
                         </span>
                     </div>
 
                     <div class="space-y-3">
                         <div>
                             <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="font-bold text-emerald-600 dark:text-emerald-400">Hadir ({{ stats.attendance_breakdown.hadir }}%)</span>
-                                <span class="text-muted-foreground font-medium">Tepat waktu via Fingerprint & Presensi</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400">Modul Layanan Aktif ({{ stats.portal_readiness_rate }}%)</span>
+                                <span class="text-muted-foreground font-medium">{{ stats.active_features }} dari {{ stats.total_features }} modul terbuka untuk wali</span>
                             </div>
                             <div class="w-full h-2 rounded-full bg-muted overflow-hidden">
-                                <div class="h-full bg-emerald-500 rounded-full" :style="{ width: stats.attendance_breakdown.hadir + '%' }"></div>
+                                <div class="h-full bg-emerald-500 rounded-full" :style="{ width: stats.portal_readiness_rate + '%' }"></div>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-3 gap-3 pt-2">
                             <div class="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-0.5">
-                                <div class="text-[10px] font-bold text-amber-600 dark:text-amber-400">Izin Terkonfirmasi</div>
-                                <div class="text-lg font-black text-foreground">{{ stats.attendance_breakdown.izin }}%</div>
+                                <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Database Unit</div>
+                                <div class="text-lg font-black text-foreground">{{ stats.connected_units }}/{{ stats.total_units }}</div>
                             </div>
                             <div class="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-0.5">
-                                <div class="text-[10px] font-bold text-blue-600 dark:text-blue-400">Sakit (Surat Dokter)</div>
-                                <div class="text-lg font-black text-foreground">{{ stats.attendance_breakdown.sakit }}%</div>
+                                <div class="text-[10px] font-bold text-blue-600 dark:text-blue-400">Pengelola Admin</div>
+                                <div class="text-lg font-black text-foreground">{{ stats.total_admins }}</div>
                             </div>
                             <div class="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-0.5">
-                                <div class="text-[10px] font-bold text-rose-600 dark:text-rose-400">Alpa / Tanpa Ket.</div>
-                                <div class="text-lg font-black text-foreground">{{ stats.attendance_breakdown.alpha }}%</div>
+                                <div class="text-[10px] font-bold text-amber-600 dark:text-amber-400">Pickup Hari Ini</div>
+                                <div class="text-lg font-black text-foreground">{{ stats.today_pickups }}</div>
                             </div>
                         </div>
                     </div>

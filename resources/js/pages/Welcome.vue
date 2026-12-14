@@ -275,99 +275,13 @@ const submit = () => {
                     </span>
                 </div>
             </div>
-            <!-- Header Minimalis Hero Modern (Khusus Tampilan Mobile / Layar Kecil) -->
-            <div class="block lg:hidden relative overflow-hidden bg-slate-950 text-white rounded-b-3xl shadow-lg border-b border-white/10">
-                <!-- Dynamic Background: Video / Gambar / Gradient -->
-                <video
-                    v-if="settings.login_bg_type === 'video' && settings.login_bg_video"
-                    :src="settings.login_bg_video"
-                    autoplay
-                    loop
-                    muted
-                    playsinline
-                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                ></video>
-                <img
-                    v-else-if="settings.login_bg_type === 'image' && settings.login_bg_image"
-                    :src="settings.login_bg_image"
-                    alt="Background Mobile"
-                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                />
-                <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', activeGradient.classes]"></div>
-
-                <!-- Ambient Glow Pattern -->
-                <div v-if="!settings.login_bg_type || settings.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-40">
-                    <div :class="['absolute -top-16 -left-16 w-60 h-60 rounded-full blur-[80px]', activeGradient.glow1]"></div>
-                    <div :class="['absolute -bottom-16 -right-16 w-60 h-60 rounded-full blur-[80px]', activeGradient.glow2]"></div>
-                </div>
-
-                <!-- Dark Overlay Dimmer Dinamis Sesuai Slider -->
-                <div
-                    class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity duration-200"
-                    :style="{ opacity: (settings.login_bg_overlay_opacity ?? 60) / 100 }"
-                ></div>
-
-                <!-- Konten Header Hero Mobile -->
-                <div class="relative z-10 p-5 sm:p-6 space-y-3.5">
-                    <!-- Top Bar: Logo Bersih (Tanpa Badge) & Theme Toggle -->
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <img
-                                v-if="settings.login_logo || settings.app_logo"
-                                :src="settings.login_logo || settings.app_logo"
-                                :alt="settings.app_name"
-                                class="h-9 w-auto max-w-[130px] object-contain drop-shadow-md shrink-0 select-none"
-                            />
-                            <span v-else class="text-emerald-400 font-black text-lg shrink-0">
-                                {{ settings.app_logo_text || 'SAANS' }}
-                            </span>
-                            <div class="border-l border-white/20 pl-2.5 min-w-0">
-                                <span class="text-sm font-extrabold tracking-tight text-white block truncate leading-tight">
-                                    {{ settings.app_name || 'SAANS Parent' }}
-                                </span>
-                                <span class="text-[10px] text-emerald-200/90 block truncate">
-                                    {{ settings.foundation_name || 'Sekolah Alam Anak Saleh' }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Theme Toggle Button -->
-                        <div class="shrink-0">
-                            <ThemeToggle />
-                        </div>
-                    </div>
-
-                    <!-- Teks Hero Minimalis Modern -->
-                    <div class="space-y-1 pt-1">
-                        <h1 class="text-base sm:text-lg font-extrabold text-white leading-snug drop-shadow-xs line-clamp-2">
-                            {{ settings.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
-                        </h1>
-                        <p class="text-[11px] text-slate-200/90 font-normal leading-relaxed line-clamp-2">
-                            {{ settings.login_hero_subtitle || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
-                        </p>
-                    </div>
-
-                    <!-- Chips Jenjang Unit Sekolah (Horizontal Scroll Pill Badges) -->
-                    <div class="pt-2 border-t border-white/15 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                        <div
-                            v-for="u in schoolUnits"
-                            :key="u.slug"
-                            class="px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-semibold text-white shrink-0 flex items-center gap-1.5 shadow-2xs"
-                        >
-                            <span class="size-1.5 rounded-full bg-emerald-400"></span>
-                            <span>{{ u.short_name }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Top Right Theme Toggle (Khusus Desktop / Layar Lebar) -->
             <div class="relative z-10 hidden lg:flex items-center justify-end p-8 lg:p-12 pb-0 w-full">
                 <ThemeToggle />
             </div>
 
-            <!-- Login Box Container: Desain Sleek, Modern & Elegan -->
-            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-5 sm:px-6 py-6 sm:py-10 space-y-5 sm:space-y-7">
+            <!-- Login Box Container: Desain Desktop & Mode Desktop -->
+            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-5 sm:px-6 py-8 sm:py-10 space-y-6">
                 <!-- Session Status Flash Alert -->
                 <div
                     v-if="status"
@@ -376,8 +290,12 @@ const submit = () => {
                     {{ status }}
                 </div>
 
-                <!-- Form Header -->
+                <!-- Form Header Desktop -->
                 <div class="space-y-1.5 text-left">
+                    <div class="flex items-center justify-between gap-2 lg:hidden pb-2">
+                        <span class="text-sm font-extrabold text-foreground">{{ settings.app_name || 'SAANS Parent' }}</span>
+                        <ThemeToggle />
+                    </div>
                     <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                         Masuk ke Akun
                     </h2>
@@ -424,7 +342,7 @@ const submit = () => {
                                 :type="showPassword ? 'text' : 'password'"
                                 v-model="form.password"
                                 required
-                                placeholder="Tanggal lahir anak (DDMMYYYY)"
+                                placeholder="Masukkan kata sandi"
                                 class="h-12 pl-10 pr-11 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
                             />
                             <button
@@ -516,8 +434,16 @@ const submit = () => {
             </div>
 
             <!-- Footer Bawah Sisi Kanan -->
-            <div class="relative z-10 text-center text-[11px] text-muted-foreground p-6 pt-2">
-                {{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}
+            <div class="relative z-10 text-center text-[11px] text-muted-foreground p-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-1.5">
+                <div>{{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}</div>
+                <div>
+                    <a
+                        href="/ui-mode/mobile"
+                        class="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                        Mode Mobile
+                    </a>
+                </div>
             </div>
         </div>
     </div>

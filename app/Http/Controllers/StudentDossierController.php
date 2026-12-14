@@ -25,7 +25,7 @@ class StudentDossierController extends Controller
         $student = $user?->currentStudent();
 
         if (! $student) {
-            return Inertia::render('Student/Dossier', [
+            return mobile_inertia('Student/Dossier', [
                 'hasStudent' => false,
                 'student' => null,
                 'dossier' => null,
@@ -73,7 +73,7 @@ class StudentDossierController extends Controller
         // Susun Data Dossier Lengkap
         $dossier = $this->buildDossierData($unitStudent, $student, $classroom, $academicYear);
 
-        return Inertia::render('Student/Dossier', [
+        return mobile_inertia('Student/Dossier', [
             'hasStudent' => true,
             'unit' => $unit,
             'schoolInfo' => $schoolInfo,

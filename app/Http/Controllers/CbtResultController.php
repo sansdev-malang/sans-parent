@@ -24,7 +24,7 @@ class CbtResultController extends Controller
 
         // Untuk jenjang PAUD tidak ada ujian CBT
         if ($isPaud) {
-            return Inertia::render('Academics/CbtScores', [
+            return mobile_inertia('Academics/CbtScores', [
                 'isPaud' => true,
                 'scores' => [],
                 'summary' => [
@@ -115,7 +115,7 @@ class CbtResultController extends Controller
             'completion_rate' => $completionRate,
         ];
 
-        return Inertia::render('Academics/CbtScores', [
+        return mobile_inertia('Academics/CbtScores', [
             'isPaud' => false,
             'scores' => $scores,
             'summary' => $summary,

@@ -100,7 +100,7 @@ class PermitController extends Controller
             'homeroom_teacher' => $homeroomTeacher,
         ];
 
-        return Inertia::render('Permits/Index', [
+        return mobile_inertia('Permits/Index', [
             'permits' => $permits,
             'summary' => $summary,
             'student' => $student,

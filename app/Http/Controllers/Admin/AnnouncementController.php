@@ -31,7 +31,7 @@ class AnnouncementController extends Controller
 
         $announcements = $query->paginate(15);
 
-        return Inertia::render('Admin/Announcements/Index', [
+        return mobile_inertia('Admin/Announcements/Index', [
             'isSuperAdmin' => $user->isSuperAdmin(),
             'userUnit' => $user->unit,
             'announcements' => $announcements,

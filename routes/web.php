@@ -39,8 +39,32 @@ Route::get('/', function () {
         }
         return redirect()->route('dashboard');
     }
-    return inertia('Welcome');
+    return mobile_inertia('Welcome');
 })->name('home');
+
+Route::get('/ui-mode/{mode}', function (\Illuminate\Http\Request $request, string $mode) {
+    if (! in_array($mode, ['mobile', 'desktop'], true)) {
+        abort(404);
+    }
+
+    set_ui_mode_cookie($mode, $request);
+
+    $previous = url()->previous();
+    $prevPath = $previous ? (string) parse_url($previous, PHP_URL_PATH) : '';
+    if ($mode === 'desktop' && str_starts_with($prevPath, '/mobile-')) {
+        return redirect('/');
+    }
+
+    if ($previous && str_contains($previous, 'ui=')) {
+        $parsed = parse_url($previous);
+        parse_str($parsed['query'] ?? '', $qs);
+        unset($qs['ui']);
+        $cleanTarget = ($parsed['path'] ?? '/') . ($qs !== [] ? '?' . http_build_query($qs) : '');
+        return redirect($cleanTarget);
+    }
+
+    return redirect()->back(fallback: '/');
+})->name('ui-mode.switch');
 
 // Penyajian media (foto siswa & logo unit) lintas penyimpanan antar aplikasi
 Route::get('/unit-media/{unit}/{path}', function (string $unit, string $path) {
@@ -117,6 +141,16 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('students/bulk-create-accounts', [AdminStudentMonitoringController::class, 'createBulkParentAccounts'])->name('students.bulk-create-accounts');
     Route::post('students/{unit}/{nis}/preview', [AdminStudentMonitoringController::class, 'previewAsStudent'])->name('students.preview');
     Route::post('impersonate/stop', [AdminStudentMonitoringController::class, 'stopImpersonate'])->name('impersonate.stop');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('mobile-menu', function () {
+        if (! is_mobile_ui()) {
+            return redirect('/');
+        }
+
+        return mobile_inertia('Menu');
+    })->name('mobile.menu');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

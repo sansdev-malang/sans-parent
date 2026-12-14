@@ -10,24 +10,56 @@ export type UseAppearanceReturn = {
     updateAppearance: (value: Appearance) => void;
 };
 
+export function syncThemeChrome(): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const isMobileAuth = document.querySelector('.saans-auth-shell') !== null;
+    const themeName = isDark ? 'dark' : 'light';
+
+    document.documentElement.style.colorScheme = themeName;
+    document.documentElement.style.backgroundColor = isDark
+        ? isMobileAuth
+            ? '#090d0b'
+            : '#0c0e12'
+        : isMobileAuth
+          ? '#e7ebe8'
+          : '#ffffff';
+
+    document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = isDark ? (isMobileAuth ? '#064e3b' : '#0c0e12') : '#009846';
+    document.head.appendChild(meta);
+
+    const manifestEl = document.getElementById('saans-pwa-manifest') as HTMLLinkElement | null;
+    if (manifestEl?.href) {
+        try {
+            const url = new URL(manifestEl.href, window.location.origin);
+            url.searchParams.set('theme', themeName);
+            if (manifestEl.href !== url.toString()) {
+                manifestEl.href = url.toString();
+            }
+        } catch {
+            // ignore invalid manifest url
+        }
+    }
+}
+
 export function updateTheme(value: Appearance): void {
     if (typeof window === 'undefined') {
         return;
     }
 
-    if (value === 'system') {
-        const mediaQueryList = window.matchMedia(
-            '(prefers-color-scheme: dark)',
-        );
-        const systemTheme = mediaQueryList.matches ? 'dark' : 'light';
+    const isDark =
+        value === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            : value === 'dark';
 
-        document.documentElement.classList.toggle(
-            'dark',
-            systemTheme === 'dark',
-        );
-    } else {
-        document.documentElement.classList.toggle('dark', value === 'dark');
-    }
+    document.documentElement.classList.toggle('dark', isDark);
+    syncThemeChrome();
 }
 
 const setCookie = (name: string, value: string, days = 365) => {
@@ -81,6 +113,7 @@ export function initializeTheme(): void {
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+    window.addEventListener('pageshow', syncThemeChrome);
 }
 
 const appearance = ref<Appearance>('system');

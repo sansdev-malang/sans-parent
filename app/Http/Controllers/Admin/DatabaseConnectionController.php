@@ -57,7 +57,7 @@ class DatabaseConnectionController extends Controller
         $connectedCount = $connections->where('status', 'connected')->count();
         $totalStudents = $connections->sum('records_count');
 
-        return Inertia::render('Admin/DatabaseConnections/Index', [
+        return mobile_inertia('Admin/DatabaseConnections/Index', [
             'connections' => $connections,
             'summary' => [
                 'total_databases' => $totalDatabases,

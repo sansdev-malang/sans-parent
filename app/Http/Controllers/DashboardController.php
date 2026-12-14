@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DigitalPickup;
 use App\Models\SchoolUnit;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -15,9 +16,13 @@ class DashboardController extends Controller
     /**
      * Menampilkan dashboard utama portal wali murid berbasis 100% data riil koneksi unit sekolah.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+        if ($user && $user->isAdmin() && ! $request->session()->has('impersonating_student_id')) {
+            return redirect()->route('admin.dashboard');
+        }
+
         $student = $user?->currentStudent();
         if ($student) {
             $student->syncFromUnitDatabase();
@@ -71,7 +76,7 @@ class DashboardController extends Controller
         // 15. Jejak Pendidikan & Riwayat Kelas Lintas Tahun/Jenjang (KB -> TK -> SD -> SMP)
         $academicTimeline = $this->resolveAcademicTimeline($student);
 
-        return Inertia::render('Dashboard', [
+        return mobile_inertia('Dashboard', [
             'studentProfile' => $studentProfile,
             'todayPickup' => $todayPickup,
             'activePermit' => $activePermit,

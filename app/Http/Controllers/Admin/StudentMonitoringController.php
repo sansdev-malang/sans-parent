@@ -51,7 +51,7 @@ class StudentMonitoringController extends Controller
 
         // Filter Rombel / Kelas
         if (! empty($classroom) && $classroom !== 'all') {
-            $query->where('classroom', $classroom);
+            $query->inClassroom($classroom);
         }
 
         // Filter Pencarian (Nama, NIS, NISN, Orang Tua)
@@ -109,6 +109,7 @@ class StudentMonitoringController extends Controller
                 'nickname' => $st->nickname,
                 'gender' => $st->gender ?? 'L',
                 'classroom' => $st->classroom ?: '-',
+                'classrooms' => $st->resolvedClassrooms(),
                 'unit' => $st->unit,
                 'sub_unit' => $st->sub_unit,
                 'unit_label' => match ($st->unit) {
@@ -134,11 +135,24 @@ class StudentMonitoringController extends Controller
             ];
         }
 
-        // Daftar rombel bertingkat per unit untuk filter dinamis
+        // Daftar rombel bertingkat per unit (gabungan rombel utama + multi-rombel TPA/TPQ)
+        $collectClassrooms = static function (string $unit): array {
+            $names = Student::where('unit', $unit)
+                ->get(['classroom', 'classrooms'])
+                ->flatMap(fn (Student $s) => $s->resolvedClassrooms())
+                ->unique()
+                ->values()
+                ->all();
+
+            natcasesort($names);
+
+            return array_values($names);
+        };
+
         $classroomsByUnit = [
-            'paud' => Student::where('unit', 'paud')->whereNotNull('classroom')->where('classroom', '!=', '')->distinct()->orderBy('classroom')->pluck('classroom')->values(),
-            'sd' => Student::where('unit', 'sd')->whereNotNull('classroom')->where('classroom', '!=', '')->distinct()->orderBy('classroom')->pluck('classroom')->values(),
-            'smp' => Student::where('unit', 'smp')->whereNotNull('classroom')->where('classroom', '!=', '')->distinct()->orderBy('classroom')->pluck('classroom')->values(),
+            'paud' => $collectClassrooms('paud'),
+            'sd' => $collectClassrooms('sd'),
+            'smp' => $collectClassrooms('smp'),
         ];
 
         $availableUnits = $user->isSuperAdmin()
@@ -152,7 +166,7 @@ class StudentMonitoringController extends Controller
                 ['value' => $user->unit, 'label' => strtoupper((string) $user->unit) . ' Anak Saleh'],
             ];
 
-        return Inertia::render('Admin/Students/Index', [
+        return mobile_inertia('Admin/Students/Index', [
             'isSuperAdmin' => $user->isSuperAdmin(),
             'userUnit' => $user->unit,
             'selectedUnit' => $selectedUnit,
@@ -289,7 +303,7 @@ class StudentMonitoringController extends Controller
             $query->where('unit', $unit);
         }
         if (! empty($classroom) && $classroom !== 'all') {
-            $query->where('classroom', $classroom);
+            $query->inClassroom($classroom);
         }
 
         $students = $query->get();

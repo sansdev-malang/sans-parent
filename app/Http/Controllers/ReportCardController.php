@@ -424,7 +424,7 @@ class ReportCardController extends Controller
             ];
         }
 
-        return Inertia::render('Reports/Index', [
+        return mobile_inertia('Reports/Index', [
             'unit' => $unit,
             'academicYear' => $selectedAcademicYear,
             'availableAcademicYears' => $availableAcademicYears,

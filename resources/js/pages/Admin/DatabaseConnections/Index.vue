@@ -429,10 +429,11 @@ const getCategoryBadge = (category: string) => {
             <div
                 v-if="isEditModalOpen"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200 overscroll-contain"
                 @click.self="closeEditModal"
             >
-            <div class="bg-card border border-border rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-w-lg space-y-4 animate-in zoom-in-95 duration-200">
+            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-lg space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-center justify-between pb-3 border-b border-border/60">
                     <div>
                         <h3 class="text-base font-bold text-foreground">
@@ -562,10 +563,11 @@ const getCategoryBadge = (category: string) => {
             <div
                 v-if="isAddModalOpen"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200 overscroll-contain"
                 @click.self="isAddModalOpen = false"
             >
-            <div class="bg-card border border-border rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-w-lg space-y-4 animate-in zoom-in-95 duration-200">
+            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 w-full max-w-lg space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-center justify-between pb-3 border-b border-border/60">
                     <div>
                         <h3 class="text-base font-bold text-foreground">

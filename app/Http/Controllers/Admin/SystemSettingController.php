@@ -25,7 +25,7 @@ class SystemSettingController extends Controller
 
         $settings = SystemSetting::getSettings();
 
-        return Inertia::render('Admin/SystemSettings/Index', [
+        return mobile_inertia('Admin/SystemSettings/Index', [
             'settings' => $settings,
         ]);
     }

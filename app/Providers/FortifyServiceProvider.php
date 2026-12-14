@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -19,7 +22,30 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $loginResponse = new class implements LoginResponseContract, TwoFactorLoginResponseContract
+        {
+            public function toResponse($request)
+            {
+                if ($request->wantsJson()) {
+                    return new JsonResponse(['two_factor' => false], 200);
+                }
+
+                $user = $request->user();
+                if ($user && $user->isAdmin()) {
+                    $intended = (string) $request->session()->pull('url.intended', '');
+                    if ($intended !== '' && str_contains($intended, '/admin')) {
+                        return redirect()->to($intended);
+                    }
+
+                    return redirect()->route('admin.dashboard');
+                }
+
+                return redirect()->intended(route('dashboard'));
+            }
+        };
+
+        $this->app->instance(LoginResponseContract::class, $loginResponse);
+        $this->app->instance(TwoFactorLoginResponseContract::class, $loginResponse);
     }
 
     /**
@@ -186,17 +212,17 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('Welcome', [
+        Fortify::loginView(fn (Request $request) => mobile_inertia('Welcome', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
+        Fortify::verifyEmailView(fn (Request $request) => mobile_inertia('auth/VerifyEmail', [
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
+        Fortify::twoFactorChallengeView(fn () => mobile_inertia('auth/TwoFactorChallenge'));
 
-        Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+        Fortify::confirmPasswordView(fn () => mobile_inertia('auth/ConfirmPassword'));
     }
 
     /**

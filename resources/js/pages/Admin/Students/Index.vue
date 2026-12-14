@@ -23,6 +23,7 @@ import {
     Sparkles,
     Layers,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 
 interface StudentRow {
@@ -33,6 +34,7 @@ interface StudentRow {
     nickname?: string | null;
     gender: string;
     classroom: string;
+    classrooms?: string[];
     unit: string;
     sub_unit?: string | null;
     unit_label: string;
@@ -365,72 +367,72 @@ const previewAsStudent = (st: StudentRow) => {
 
             <!-- 2. Filter Unit Sekolah -->
             <div class="lg:col-span-2">
-                <select
+                <ModernSelect
                     v-model="currentUnit"
-                    @change="onUnitChange"
+                    :options="availableUnits"
                     :disabled="!isSuperAdmin"
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer disabled:opacity-60"
-                >
-                    <option v-for="u in availableUnits" :key="u.value" :value="u.value">
-                        {{ u.label }}
-                    </option>
-                </select>
+                    trigger-class="bg-background border-border/80"
+                    @change="onUnitChange"
+                />
             </div>
 
             <!-- 3. Filter Rombel / Kelas Bertingkat -->
             <div class="lg:col-span-2">
-                <select
+                <ModernSelect
                     v-model="currentClassroom"
+                    :options="[
+                        { value: 'all', label: 'Semua Rombel' },
+                        ...availableClassrooms.map((cls) => ({ value: cls, label: cls })),
+                    ]"
+                    placeholder="Semua Rombel"
+                    trigger-class="bg-background border-border/80"
                     @change="applyFilters"
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option value="all">Semua Rombel</option>
-                    <option v-for="cls in availableClassrooms" :key="cls" :value="cls">
-                        {{ cls }}
-                    </option>
-                </select>
+                />
             </div>
 
             <!-- 4. Filter Status Siswa (Aktif / Lulus / Mutasi) -->
             <div class="lg:col-span-2">
-                <select
+                <ModernSelect
                     v-model="studentStatus"
+                    :options="[
+                        { value: 'all', label: 'Semua Status Siswa' },
+                        { value: 'active', label: 'Siswa Aktif' },
+                        { value: 'graduated', label: 'Lulus / Alumni' },
+                        { value: 'moved', label: 'Mutasi / Pindah' },
+                    ]"
+                    trigger-class="bg-background border-border/80"
                     @change="applyFilters"
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option value="all">Semua Status Siswa</option>
-                    <option value="active">Siswa Aktif</option>
-                    <option value="graduated">Lulus / Alumni</option>
-                    <option value="moved">Mutasi / Pindah</option>
-                </select>
+                />
             </div>
 
             <!-- 5. Filter Status Akun Wali -->
             <div class="lg:col-span-2">
-                <select
+                <ModernSelect
                     v-model="accountStatus"
+                    :options="[
+                        { value: 'all', label: 'Semua Akun' },
+                        { value: 'registered', label: 'Sudah Punya Akun' },
+                        { value: 'unregistered', label: 'Belum Punya Akun' },
+                    ]"
+                    trigger-class="bg-background border-border/80"
                     @change="applyFilters"
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option value="all">Semua Akun</option>
-                    <option value="registered">Sudah Punya Akun</option>
-                    <option value="unregistered">Belum Punya Akun</option>
-                </select>
+                />
             </div>
 
             <!-- 6. Jumlah Baris per Halaman -->
             <div class="lg:col-span-1 flex items-center justify-end gap-1.5">
-                <select
+                <ModernSelect
                     v-model="perPage"
-                    @change="applyFilters"
+                    :options="[
+                        { value: 10, label: '10' },
+                        { value: 20, label: '20' },
+                        { value: 50, label: '50' },
+                        { value: 100, label: '100' },
+                    ]"
                     title="Baris per halaman"
-                    class="w-full h-9 rounded-xl border border-border/80 bg-background px-2 text-xs font-semibold focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer"
-                >
-                    <option :value="10">10</option>
-                    <option :value="20">20</option>
-                    <option :value="50">50</option>
-                    <option :value="100">100</option>
-                </select>
+                    trigger-class="bg-background border-border/80 px-2"
+                    @change="applyFilters"
+                />
             </div>
         </div>
 
@@ -529,7 +531,26 @@ const previewAsStudent = (st: StudentRow) => {
 
                             <!-- Unit & Rombel -->
                             <td class="p-3.5">
-                                <div class="font-semibold text-foreground">{{ st.classroom }}</div>
+                                <div
+                                    v-if="(st.classrooms?.length || 0) > 1"
+                                    class="flex flex-wrap items-center gap-1"
+                                >
+                                    <span
+                                        v-for="cls in st.classrooms"
+                                        :key="cls"
+                                        :class="[
+                                            'inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold border',
+                                            cls.toUpperCase().includes('TPA') || cls.toUpperCase().includes('DAYCARE')
+                                                ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/25'
+                                                : cls.toUpperCase().includes('TPQ')
+                                                  ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                                                  : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+                                        ]"
+                                    >
+                                        {{ cls }}
+                                    </span>
+                                </div>
+                                <div v-else class="font-semibold text-foreground">{{ st.classroom }}</div>
                                 <span
                                     :class="[
                                         'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold mt-1',
@@ -683,7 +704,9 @@ const previewAsStudent = (st: StudentRow) => {
                     <div class="grid grid-cols-2 gap-2 text-[11px] rounded-xl bg-muted/30 border border-border/50 p-2.5">
                         <div class="min-w-0">
                             <span class="block text-[10px] text-muted-foreground">Rombel / Kelas</span>
-                            <span class="font-semibold text-foreground truncate block">{{ st.classroom }}</span>
+                            <span class="font-semibold text-foreground truncate block">
+                                {{ st.classrooms && st.classrooms.length > 0 ? st.classrooms.join(' • ') : st.classroom }}
+                            </span>
                         </div>
                         <div class="min-w-0">
                             <span class="block text-[10px] text-muted-foreground">Orang Tua</span>
@@ -790,8 +813,9 @@ const previewAsStudent = (st: StudentRow) => {
 
         <!-- Modal Konfirmasi Sinkronisasi Data Unit -->
         <Teleport to="body">
-            <div v-if="isSyncModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="!isSyncing && (isSyncModalOpen = false)">
-            <div class="bg-card border border-border rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div v-if="isSyncModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" @click.self="!isSyncing && (isSyncModalOpen = false)">
+            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-5 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:fade-in sm:zoom-in-95 duration-150">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-start gap-3.5">
                     <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 flex items-center justify-center shrink-0">
                         <Sparkles class="size-5" />

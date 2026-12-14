@@ -313,7 +313,7 @@ class AttendanceController extends Controller
             ];
         }
 
-        return Inertia::render('Attendance/Index', [
+        return mobile_inertia('Attendance/Index', [
             'summary' => $summary,
             'logs' => $records, // dipertahankan untuk backward compatibility props
             'records' => $records,

@@ -197,3 +197,41 @@ test('invalid credentials error message is in indonesian', function () {
         'email' => 'Kombinasi email / nomor WhatsApp atau kata sandi yang Anda masukkan tidak sesuai.',
     ]);
 });
+
+test('super admins and unit admins are redirected to admin dashboard after login', function (string $role) {
+    $admin = User::factory()->create([
+        'role' => $role,
+        'unit' => $role === 'admin' ? 'sd' : null,
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $admin->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect(route('admin.dashboard'));
+})->with(['super_admin', 'admin']);
+
+test('admin visiting parent dashboard without impersonation is redirected to admin dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => 'super_admin',
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('dashboard'));
+
+    $response->assertRedirect(route('admin.dashboard'));
+});
+
+test('admin impersonating a student can access parent dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => 'super_admin',
+    ]);
+    $student = \App\Models\Student::factory()->create();
+
+    $response = $this->actingAs($admin)
+        ->withSession(['impersonating_student_id' => $student->id])
+        ->get(route('dashboard'));
+
+    $response->assertOk();
+});

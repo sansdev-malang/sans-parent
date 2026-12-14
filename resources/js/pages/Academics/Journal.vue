@@ -18,6 +18,7 @@ import {
     X,
     ZoomIn,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 import type { Auth, Student } from '@/types';
@@ -204,12 +205,11 @@ const closePhotoModal = () => {
 };
 
 // Event Handler: Ganti Rombel / Kelas (Untuk PAUD Multi-Rombel)
-const onClassroomChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onClassroomChange = (val: string | number) => {
     router.get(
         '/academics/journal',
         {
-            classroom_id: target.value,
+            classroom_id: val,
             academic_year_id: props.selectedAcademicYearId,
             month: 'all',
         },
@@ -218,13 +218,12 @@ const onClassroomChange = (event: Event) => {
 };
 
 // Event Handler: Ganti Tahun Ajaran
-const onAcademicYearChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onAcademicYearChange = (val: string | number) => {
     router.get(
         '/academics/journal',
         {
             classroom_id: props.selectedClassroomId,
-            academic_year_id: target.value,
+            academic_year_id: val,
             month: 'all',
         },
         { preserveState: true, preserveScroll: true },
@@ -232,14 +231,13 @@ const onAcademicYearChange = (event: Event) => {
 };
 
 // Event Handler: Ganti Bulan / Periode
-const onMonthChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onMonthChange = (val: string | number) => {
     router.get(
         '/academics/journal',
         {
             classroom_id: props.selectedClassroomId,
             academic_year_id: props.selectedAcademicYearId,
-            month: target.value,
+            month: val,
         },
         { preserveState: true, preserveScroll: true },
     );
@@ -433,16 +431,13 @@ const onMonthChange = (event: Event) => {
                             <label for="classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                                 Rombel:
                             </label>
-                            <select
+                            <ModernSelect
                                 id="classroom-select"
-                                :value="selectedClassroomId"
-                                @change="onClassroomChange"
-                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                            >
-                                <option v-for="cr in enrolledClassrooms" :key="cr.id" :value="cr.id">
-                                    {{ cr.full_name }}
-                                </option>
-                            </select>
+                                :model-value="selectedClassroomId"
+                                :options="enrolledClassrooms.map((cr) => ({ value: cr.id, label: cr.full_name }))"
+                                trigger-class="w-auto min-w-[140px] bg-card border-border/70"
+                                @update:model-value="onClassroomChange"
+                            />
                         </div>
 
                         <!-- Dropdown Tahun Ajaran -->
@@ -450,16 +445,13 @@ const onMonthChange = (event: Event) => {
                             <label for="ay-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                                 Tahun Ajaran:
                             </label>
-                            <select
+                            <ModernSelect
                                 id="ay-select"
-                                :value="selectedAcademicYearId"
-                                @change="onAcademicYearChange"
-                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                            >
-                                <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
-                                    {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
-                                </option>
-                            </select>
+                                :model-value="selectedAcademicYearId"
+                                :options="academicYears.map((ay) => ({ value: ay.id, label: `${ay.name}${ay.is_active ? ' (Aktif)' : ''}` }))"
+                                trigger-class="w-auto min-w-[155px] bg-card border-border/70"
+                                @update:model-value="onAcademicYearChange"
+                            />
                         </div>
 
                         <!-- Dropdown Periode (Bulan) -->
@@ -467,16 +459,13 @@ const onMonthChange = (event: Event) => {
                             <label for="month-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                                 Periode:
                             </label>
-                            <select
+                            <ModernSelect
                                 id="month-select"
-                                :value="selectedMonth"
-                                @change="onMonthChange"
-                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                            >
-                                <option v-for="m in availableMonths" :key="m.value" :value="m.value">
-                                    {{ m.label }}
-                                </option>
-                            </select>
+                                :model-value="selectedMonth"
+                                :options="availableMonths"
+                                trigger-class="w-auto min-w-[135px] bg-card border-border/70"
+                                @update:model-value="onMonthChange"
+                            />
                         </div>
                     </div>
                 </div>
@@ -630,16 +619,13 @@ const onMonthChange = (event: Event) => {
 
                     <div v-if="enrolledClassrooms && enrolledClassrooms.length > 1" class="flex items-center gap-1.5">
                         <label for="wf-classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">Rombel:</label>
-                        <select
+                        <ModernSelect
                             id="wf-classroom-select"
-                            :value="selectedClassroomId"
-                            @change="onClassroomChange"
-                            class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs cursor-pointer"
-                        >
-                            <option v-for="cr in enrolledClassrooms" :key="cr.id" :value="cr.id">
-                                {{ cr.full_name }}
-                            </option>
-                        </select>
+                            :model-value="selectedClassroomId"
+                            :options="enrolledClassrooms.map((cr) => ({ value: cr.id, label: cr.full_name }))"
+                            trigger-class="w-auto min-w-[140px] bg-card border-border/70"
+                            @update:model-value="onClassroomChange"
+                        />
                     </div>
                 </div>
 
@@ -807,10 +793,11 @@ const onMonthChange = (event: Event) => {
             <div
                 v-if="activePhotoModal"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-200 overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200 overscroll-contain"
                 @click.self="closePhotoModal"
             >
-            <div class="relative max-w-3xl w-full bg-card rounded-2xl overflow-hidden shadow-2xl border border-border/80 space-y-3 p-4 sm:p-5">
+            <div class="relative max-w-3xl w-full bg-card rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl border-t sm:border border-border/80 space-y-3 p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-0.5"></div>
                 <div class="flex items-center justify-between pb-2 border-b border-border/60">
                     <div>
                         <h4 class="text-xs sm:text-sm font-bold text-foreground leading-snug">

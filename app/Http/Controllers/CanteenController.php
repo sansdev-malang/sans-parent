@@ -107,7 +107,7 @@ class CanteenController extends Controller
             'healthy_score' => '96% Menu Terakreditasi Sehat & Bebas Pengawet',
         ];
 
-        return Inertia::render('Canteen/Index', [
+        return mobile_inertia('Canteen/Index', [
             'cardInfo' => $cardInfo,
             'transactions' => $transactions,
             'summary' => $summary,

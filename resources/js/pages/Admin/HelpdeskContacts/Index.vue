@@ -18,6 +18,7 @@ import {
     Search,
     X,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 
@@ -265,7 +266,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
             </div>
 
             <template v-if="isSuperAdmin">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div class="space-y-1.5">
                         <label class="text-xs font-semibold text-foreground">WhatsApp Helpdesk Utama</label>
                         <input
@@ -382,17 +383,18 @@ const deleteContact = (item: HelpdeskContactItem) => {
                     </button>
                 </div>
 
-                <select
+                <ModernSelect
                     v-if="isSuperAdmin"
                     v-model="selectedUnitFilter"
-                    class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold cursor-pointer"
-                >
-                    <option value="all_filter">Semua Unit</option>
-                    <option value="all">Global (Semua Unit)</option>
-                    <option value="paud">Unit PAUD</option>
-                    <option value="sd">Unit SD</option>
-                    <option value="smp">Unit SMP</option>
-                </select>
+                    :options="[
+                        { value: 'all_filter', label: 'Semua Unit' },
+                        { value: 'all', label: 'Global (Semua Unit)' },
+                        { value: 'paud', label: 'Unit PAUD' },
+                        { value: 'sd', label: 'Unit SD' },
+                        { value: 'smp', label: 'Unit SMP' },
+                    ]"
+                    trigger-class="w-auto min-w-[170px] bg-background border-border/80 shrink-0"
+                />
             </div>
 
             <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
@@ -596,8 +598,9 @@ const deleteContact = (item: HelpdeskContactItem) => {
 
         <!-- Modal Tambah / Edit Kontak Layanan -->
         <Teleport to="body">
-            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="isModalOpen = false">
-            <div class="bg-card border border-border rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" @click.self="isModalOpen = false">
+            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-center justify-between border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
                         <PhoneCall class="size-4 text-emerald-600" />

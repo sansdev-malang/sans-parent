@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Edit3, HeartPulse, Monitor, Save, Sparkles, User, Users, X } from '@lucide/vue';
+
+const props = defineProps<{
+    unit: string;
+    dossier: Record<string, any>;
+}>();
+
+const page = usePage();
+const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
+const isEditModalOpen = ref(false);
+const activeTab = ref<'identity' | 'physical' | 'address' | 'parents' | 'photo'>('identity');
+
+const valOrEmpty = (v: any) => (v && v !== '-' ? v : '');
+
+const form = useForm({
+    nickname: valOrEmpty(props.dossier?.nickname),
+    nisn: valOrEmpty(props.dossier?.nisn),
+    nik: valOrEmpty(props.dossier?.nik),
+    no_kk: valOrEmpty(props.dossier?.no_kk),
+    birth_certificate_no: valOrEmpty(props.dossier?.birth_certificate_no),
+    birth_place: valOrEmpty(props.dossier?.birth_place),
+    birth_date: props.dossier?.birth_date || '',
+    blood_type: valOrEmpty(props.dossier?.blood_type),
+    height: props.dossier?.height_num || '',
+    weight: props.dossier?.weight_num || '',
+    address: valOrEmpty(props.dossier?.address),
+    rt: valOrEmpty(props.dossier?.rt),
+    rw: valOrEmpty(props.dossier?.rw),
+    village: valOrEmpty(props.dossier?.village),
+    district: valOrEmpty(props.dossier?.district),
+    city: props.dossier?.city !== '-' ? props.dossier?.city : 'Malang',
+    father_name: valOrEmpty(props.dossier?.father_name),
+    father_phone: valOrEmpty(props.dossier?.father_phone),
+    father_job: valOrEmpty(props.dossier?.father_job),
+    mother_name: valOrEmpty(props.dossier?.mother_name),
+    mother_phone: valOrEmpty(props.dossier?.mother_phone),
+    mother_job: valOrEmpty(props.dossier?.mother_job),
+    emergency_contact_name: valOrEmpty(props.dossier?.emergency_contact_name),
+    emergency_contact_phone: valOrEmpty(props.dossier?.emergency_contact_phone),
+    student_hobby: valOrEmpty(props.dossier?.student_hobby),
+    student_aspiration: valOrEmpty(props.dossier?.student_aspiration),
+    photo: null as File | null,
+});
+
+const photoPreview = ref<string | null>(props.dossier?.photo_url || null);
+const onPhoto = (e: Event) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) {
+        form.photo = f;
+        photoPreview.value = URL.createObjectURL(f);
+    }
+};
+
+const submitUpdate = () => {
+    form.post('/student/dossier', {
+        preserveScroll: true,
+        onSuccess: () => {
+            form.photo = null;
+            isEditModalOpen.value = false;
+        },
+    });
+};
+</script>
+
+<template>
+    <Head title="Buku Induk Siswa" />
+
+    <div class="p-4 space-y-3.5">
+        <!-- Profile Header Card -->
+        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs flex items-center gap-3.5">
+            <div class="w-16 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                <img v-if="dossier?.photo_url" :src="dossier.photo_url" :alt="dossier?.full_name" class="w-full h-full object-cover" />
+                <User v-else class="w-7 h-7 text-slate-400" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">{{ dossier?.full_name }}</h2>
+                <div class="flex flex-wrap gap-1.5 text-[10px]">
+                    <span class="px-2 py-0.5 rounded-full bg-[#009846]/12 text-[#007a38] dark:text-emerald-300 font-bold">{{ dossier?.classroom }}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 font-mono font-semibold">NIS {{ dossier?.nis }}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-zinc-400">{{ dossier?.birth_place }}, {{ dossier?.birth_date_formatted }}</p>
+            </div>
+        </section>
+
+        <!-- Aksi -->
+        <section class="flex gap-2">
+            <button
+                v-if="!isAlumni"
+                type="button"
+                @click="isEditModalOpen = true"
+                class="flex-1 h-10 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+            >
+                <Edit3 class="w-4 h-4" />
+                <span>Lengkapi / Ubah Data</span>
+            </button>
+            <a
+                href="/ui-mode/desktop"
+                class="h-10 px-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1.5 shrink-0"
+            >
+                <Monitor class="w-3.5 h-3.5 text-[#009846]" />
+                <span>A4 / PDF</span>
+            </a>
+        </section>
+
+        <!-- Identitas -->
+        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
+                <User class="w-4 h-4 text-[#009846]" /><span>I. Identitas Murid</span>
+            </div>
+            <div class="flex justify-between"><span class="text-slate-500">Panggilan</span><strong>{{ dossier?.nickname }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Jenis Kelamin</span><strong>{{ dossier?.gender_label }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">NISN</span><strong class="font-mono">{{ dossier?.nisn }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">NIK Siswa</span><strong class="font-mono">{{ dossier?.nik }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">No. KK</span><strong class="font-mono">{{ dossier?.no_kk }}</strong></div>
+        </section>
+
+        <!-- Fisik & Domisili -->
+        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
+                <HeartPulse class="w-4 h-4 text-rose-500" /><span>II. Fisik &amp; Alamat</span>
+            </div>
+            <div class="flex justify-between"><span class="text-slate-500">TB / BB / Darah</span><strong>{{ dossier?.height }} / {{ dossier?.weight }} / {{ dossier?.blood_type }}</strong></div>
+            <div class="flex justify-between gap-3"><span class="text-slate-500">Alamat</span><strong class="text-right">{{ dossier?.address }} RT {{ dossier?.rt }}/RW {{ dossier?.rw }}</strong></div>
+            <div class="flex justify-between gap-3"><span class="text-slate-500">Wilayah</span><strong class="text-right">{{ dossier?.village }}, {{ dossier?.district }}, {{ dossier?.city }}</strong></div>
+        </section>
+
+        <!-- Orang Tua -->
+        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2.5 text-xs">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
+                <Users class="w-4 h-4 text-sky-500" /><span>III. Orang Tua &amp; Darurat</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 space-y-0.5">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Ayah</div>
+                <div class="font-extrabold">{{ dossier?.father_name }}</div>
+                <div class="text-[11px] text-slate-500">{{ dossier?.father_job }} &bull; {{ dossier?.father_phone }}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950 space-y-0.5">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Ibu</div>
+                <div class="font-extrabold">{{ dossier?.mother_name }}</div>
+                <div class="text-[11px] text-slate-500">{{ dossier?.mother_job }} &bull; {{ dossier?.mother_phone }}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/35 space-y-0.5">
+                <div class="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Kontak Darurat</div>
+                <div class="font-extrabold">{{ dossier?.emergency_contact_name }} ({{ dossier?.emergency_contact_relation }})</div>
+                <div class="text-[11px] font-mono">{{ dossier?.emergency_contact_phone }}</div>
+            </div>
+        </section>
+
+        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2 text-xs">
+            <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
+                <Sparkles class="w-4 h-4 text-purple-500" /><span>IV. Sekolah Asal &amp; Minat</span>
+            </div>
+            <div class="flex justify-between"><span class="text-slate-500">Sekolah Asal</span><strong>{{ dossier?.previous_school }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Hobi</span><strong>{{ dossier?.student_hobby }}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Cita-cita</span><strong>{{ dossier?.student_aspiration }}</strong></div>
+        </section>
+    </div>
+
+    <Teleport to="body">
+        <div v-if="isEditModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center overscroll-contain" @click.self="isEditModalOpen = false">
+            <div class="bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 rounded-t-3xl w-full max-w-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom-8 duration-200">
+                <div class="w-10 h-1 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto shrink-0"></div>
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2.5 shrink-0">
+                    <h2 class="text-sm font-extrabold">Ubah Data Buku Induk</h2>
+                    <button type="button" @click="isEditModalOpen = false" class="p-1 text-slate-400"><X class="w-5 h-5" /></button>
+                </div>
+
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                    <button
+                        v-for="t in [
+                            { k: 'identity', l: 'Identitas' },
+                            { k: 'physical', l: 'Fisik' },
+                            { k: 'address', l: 'Alamat' },
+                            { k: 'parents', l: 'Orang Tua' },
+                            { k: 'photo', l: 'Foto' },
+                        ]"
+                        :key="t.k"
+                        type="button"
+                        @click="activeTab = t.k as any"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer"
+                        :class="activeTab === t.k ? 'bg-[#009846] text-white' : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300'"
+                    >
+                        {{ t.l }}
+                    </button>
+                </div>
+
+                <form @submit.prevent="submitUpdate" class="space-y-3 overflow-y-auto flex-1 pr-0.5">
+                    <template v-if="activeTab === 'identity'">
+                        <input v-model="form.nickname" type="text" placeholder="Nama Panggilan" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        <input v-model="form.nisn" type="text" placeholder="NISN" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                        <input v-model="form.nik" type="text" placeholder="NIK Siswa" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                        <input v-model="form.no_kk" type="text" placeholder="Nomor KK" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                    </template>
+                    <template v-else-if="activeTab === 'physical'">
+                        <div class="grid grid-cols-3 gap-2">
+                            <input v-model="form.height" type="number" placeholder="Tinggi (cm)" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <input v-model="form.weight" type="number" placeholder="Berat (kg)" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <input v-model="form.blood_type" type="text" placeholder="Gol. Darah" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        </div>
+                        <input v-model="form.student_hobby" type="text" placeholder="Hobi / Minat Anak" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        <input v-model="form.student_aspiration" type="text" placeholder="Cita-cita" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                    </template>
+                    <template v-else-if="activeTab === 'address'">
+                        <textarea v-model="form.address" rows="2" placeholder="Alamat Jalan / Perumahan" class="w-full rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-3 text-xs"></textarea>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input v-model="form.rt" type="text" placeholder="RT" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <input v-model="form.rw" type="text" placeholder="RW" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input v-model="form.village" type="text" placeholder="Kelurahan / Desa" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <input v-model="form.district" type="text" placeholder="Kecamatan" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        </div>
+                    </template>
+                    <template v-else-if="activeTab === 'parents'">
+                        <input v-model="form.father_name" type="text" placeholder="Nama Ayah" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        <input v-model="form.father_phone" type="text" placeholder="HP Ayah" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                        <input v-model="form.mother_name" type="text" placeholder="Nama Ibu" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        <input v-model="form.mother_phone" type="text" placeholder="HP Ibu" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                        <input v-model="form.emergency_contact_phone" type="text" placeholder="HP Kontak Darurat" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                    </template>
+                    <template v-else>
+                        <img v-if="photoPreview" :src="photoPreview" alt="Pas Foto" class="w-28 h-36 object-cover rounded-2xl mx-auto border" />
+                        <input type="file" accept="image/*" @change="onPhoto" class="w-full text-xs" />
+                    </template>
+
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" @click="isEditModalOpen = false" class="flex-1 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-xs font-bold">Batal</button>
+                        <button type="submit" :disabled="form.processing" class="flex-1 h-10 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+                            <Save class="w-4 h-4" />
+                            <span>{{ form.processing ? 'Menyimpan...' : 'Simpan Data' }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </Teleport>
+</template>

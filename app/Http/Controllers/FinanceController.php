@@ -145,7 +145,7 @@ class FinanceController extends Controller
             'latest_payment_date' => '08 September 2026',
         ];
 
-        return Inertia::render('Finance/Index', [
+        return mobile_inertia('Finance/Index', [
             'activeBills' => $activeBills,
             'paidHistory' => $paidHistory,
             'virtualAccounts' => $virtualAccounts,

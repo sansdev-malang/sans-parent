@@ -13,6 +13,7 @@ import {
     ArrowRight,
     X,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 import type { Auth } from '@/types';
 
@@ -258,37 +259,38 @@ const deleteUser = (user: AdminUserItem) => {
                 </button>
             </div>
 
-            <select
+            <ModernSelect
                 v-model="roleFilter"
+                :options="[
+                    { value: 'all', label: 'Semua Peran Admin' },
+                    { value: 'super_admin', label: 'Super Admin Yayasan' },
+                    { value: 'admin', label: 'Admin Unit' },
+                ]"
+                trigger-class="w-auto min-w-[160px] bg-background border-border/80 shrink-0"
                 @change="applyFilters"
-                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
-            >
-                <option value="all">Semua Peran Admin</option>
-                <option value="super_admin">Super Admin Yayasan</option>
-                <option value="admin">Admin Unit</option>
-            </select>
+            />
 
-            <select
+            <ModernSelect
                 v-model="unitFilter"
+                :options="[
+                    { value: 'all', label: 'Semua Unit' },
+                    ...schoolUnits.map((u) => ({ value: u.slug, label: u.short_name })),
+                ]"
+                trigger-class="w-auto min-w-[140px] bg-background border-border/80 shrink-0"
                 @change="applyFilters"
-                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
-            >
-                <option value="all">Semua Unit</option>
-                <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">
-                    {{ u.short_name }}
-                </option>
-            </select>
+            />
 
-            <select
+            <ModernSelect
                 v-model="perPageFilter"
+                :options="[
+                    { value: 10, label: '10 Baris' },
+                    { value: 15, label: '15 Baris' },
+                    { value: 25, label: '25 Baris' },
+                    { value: 50, label: '50 Baris' },
+                ]"
+                trigger-class="w-auto min-w-[110px] bg-background border-border/80 shrink-0"
                 @change="applyFilters"
-                class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-ring focus:outline-none cursor-pointer shrink-0"
-            >
-                <option :value="10">10 Baris</option>
-                <option :value="15">15 Baris</option>
-                <option :value="25">25 Baris</option>
-                <option :value="50">50 Baris</option>
-            </select>
+            />
         </div>
 
         <!-- Tabel Admin -->
@@ -498,8 +500,9 @@ const deleteUser = (user: AdminUserItem) => {
 
         <!-- Modal Tambah / Edit Admin -->
         <Teleport to="body">
-            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain" @click.self="isModalOpen = false">
-            <div class="bg-card border border-border rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" @click.self="isModalOpen = false">
+            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
                 <div class="flex items-center justify-between border-b border-border/60 pb-3">
                     <h2 class="text-base font-bold text-foreground flex items-center gap-2">
                         <UserPlus v-if="!editingUser" class="size-4 text-primary" />

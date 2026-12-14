@@ -181,8 +181,8 @@ class ParentSyncService
             $result['scanned'] = $unitStudents->count();
 
             foreach ($unitStudents as $st) {
-                $cId = $st->classroom_id ?? null;
-                $classroomName = $cId && isset($classroomsMap[$cId]) ? $classroomsMap[$cId] : ($st->classroom ?? '-');
+                $resolvedClassrooms = Student::resolveUnitClassrooms($unit, $st, $classroomsMap);
+                $classroomName = $resolvedClassrooms[0] ?? ($st->classroom ?? '-');
 
                 // Ekstrak informasi kontak wali murid
                 $rawFatherPhone = $st->father_phone ?? null;
@@ -258,6 +258,7 @@ class ParentSyncService
                         'nickname' => $st->nickname ?: null,
                         'gender' => $gender,
                         'classroom' => $classroomName,
+                        'classrooms' => $resolvedClassrooms,
                         'academic_year' => $academicYearName,
                         'birth_date' => $st->birth_date ?: null,
                         'birth_place' => $st->birth_place ?: null,
@@ -362,6 +363,7 @@ class ParentSyncService
                                 'nickname' => $st->nickname ?: null,
                                 'gender' => strtoupper(trim((string) ($st->gender ?? 'L'))),
                                 'classroom' => $classroomName,
+                        'classrooms' => $resolvedClassrooms,
                                 'academic_year' => $st->academic_year ?? '2026/2027',
                                 'birth_date' => $st->birth_date ?: null,
                                 'birth_place' => $st->birth_place ?: null,

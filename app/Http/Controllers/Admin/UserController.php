@@ -55,7 +55,7 @@ class UserController extends Controller
         $users = $query->paginate($perPage)->withQueryString();
         $schoolUnits = SchoolUnit::where('is_active', true)->orderBy('order')->get();
 
-        return Inertia::render('Admin/Users/Index', [
+        return mobile_inertia('Admin/Users/Index', [
             'users' => $users,
             'schoolUnits' => $schoolUnits,
             'filters' => [

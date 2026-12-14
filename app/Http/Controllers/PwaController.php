@@ -20,6 +20,11 @@ class PwaController extends Controller
 
         $icons = $this->buildIcons($settings);
 
+        $themeParam = request()->query('theme');
+        $cookieTheme = request()->cookie('appearance') ?: ($_COOKIE['appearance'] ?? null);
+        $isLight = ($themeParam === 'light') || ($themeParam === null && $cookieTheme === 'light');
+        $isDark = ! $isLight;
+
         return response()->json([
             'id' => '/',
             'name' => $appName,
@@ -29,8 +34,8 @@ class PwaController extends Controller
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'portrait-primary',
-            'background_color' => '#09090b',
-            'theme_color' => '#059669',
+            'background_color' => $isDark ? '#0c0e12' : '#ffffff',
+            'theme_color' => $isDark ? '#0c0e12' : '#009846',
             'icons' => $icons,
         ], 200, [
             'Content-Type' => 'application/manifest+json; charset=utf-8',

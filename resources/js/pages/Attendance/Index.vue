@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     UserCheck,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 import type { Auth, Student } from '@/types';
@@ -152,12 +153,11 @@ const recapTotals = computed(() => {
 });
 
 // Event Handler: Ganti Tahun Ajaran
-const onAcademicYearChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onAcademicYearChange = (val: string | number) => {
     router.get(
         '/attendance',
         {
-            academic_year_id: target.value,
+            academic_year_id: val,
             month: 'all',
             tab: activeTab.value,
         },
@@ -166,13 +166,12 @@ const onAcademicYearChange = (event: Event) => {
 };
 
 // Event Handler: Ganti Bulan
-const onMonthChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onMonthChange = (val: string | number) => {
     router.get(
         '/attendance',
         {
             academic_year_id: props.selectedAcademicYearId,
-            month: target.value,
+            month: val,
             tab: activeTab.value,
         },
         { preserveState: true, preserveScroll: true },
@@ -380,16 +379,13 @@ const getStatusDisplay = (status: string) => {
                             <label for="ay-select-daily" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                                 Tahun Ajaran:
                             </label>
-                            <select
+                            <ModernSelect
                                 id="ay-select-daily"
-                                :value="selectedAcademicYearId"
-                                @change="onAcademicYearChange"
-                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                            >
-                                <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
-                                    {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
-                                </option>
-                            </select>
+                                :model-value="selectedAcademicYearId"
+                                :options="academicYears.map((ay) => ({ value: ay.id, label: `${ay.name}${ay.is_active ? ' (Aktif)' : ''}` }))"
+                                trigger-class="w-auto min-w-[155px] bg-card border-border/70"
+                                @update:model-value="onAcademicYearChange"
+                            />
                         </div>
 
                         <!-- Dropdown Periode (Bulan) -->
@@ -397,16 +393,13 @@ const getStatusDisplay = (status: string) => {
                             <label for="month-select-daily" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                                 Periode:
                             </label>
-                            <select
+                            <ModernSelect
                                 id="month-select-daily"
-                                :value="selectedMonth"
-                                @change="onMonthChange"
-                                class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                            >
-                                <option v-for="m in availableMonths" :key="m.value" :value="m.value">
-                                    {{ m.label }}
-                                </option>
-                            </select>
+                                :model-value="selectedMonth"
+                                :options="availableMonths"
+                                trigger-class="w-auto min-w-[135px] bg-card border-border/70"
+                                @update:model-value="onMonthChange"
+                            />
                         </div>
                     </div>
                 </div>
@@ -583,16 +576,13 @@ const getStatusDisplay = (status: string) => {
                         <label for="ay-select-recap" class="text-xs text-muted-foreground font-medium hidden sm:inline">
                             Tahun Ajaran:
                         </label>
-                        <select
+                        <ModernSelect
                             id="ay-select-recap"
-                            :value="selectedAcademicYearId"
-                            @change="onAcademicYearChange"
-                            class="h-9 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-semibold text-foreground shadow-xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                        >
-                            <option v-for="ay in academicYears" :key="ay.id" :value="ay.id">
-                                {{ ay.name }} {{ ay.is_active ? '(Aktif)' : '' }}
-                            </option>
-                        </select>
+                            :model-value="selectedAcademicYearId"
+                            :options="academicYears.map((ay) => ({ value: ay.id, label: `${ay.name}${ay.is_active ? ' (Aktif)' : ''}` }))"
+                            trigger-class="w-auto min-w-[155px] bg-card border-border/70"
+                            @update:model-value="onAcademicYearChange"
+                        />
                     </div>
                 </div>
 

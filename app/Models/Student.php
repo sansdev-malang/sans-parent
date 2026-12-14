@@ -27,6 +27,7 @@ class Student extends Model
         'nickname',
         'gender',
         'classroom',
+        'classrooms',
         'academic_year',
         'birth_date',
         'birth_place',
@@ -52,7 +53,95 @@ class Student extends Model
             'birth_date' => 'date',
             'graduated_at' => 'date',
             'unit_student_id' => 'integer',
+            'classrooms' => 'array',
         ];
+    }
+
+    /**
+     * Scope filter siswa berdasarkan nama rombel utama maupun daftar rombel multi-kelas.
+     */
+    public function scopeInClassroom($query, string $classroom)
+    {
+        return $query->where(function ($q) use ($classroom) {
+            $q->where('classroom', $classroom)
+                ->orWhereJsonContains('classrooms', $classroom);
+        });
+    }
+
+    /**
+     * Daftar lengkap rombel siswa (menggabungkan rombel utama + daycare/TPA + TPQ tanpa duplikat).
+     *
+     * @return array<int, string>
+     */
+    public function resolvedClassrooms(): array
+    {
+        $clean = [];
+        $primary = trim((string) $this->classroom);
+        if ($primary !== '' && $primary !== '-') {
+            $clean[] = $primary;
+        }
+
+        if (is_array($this->classrooms)) {
+            foreach ($this->classrooms as $item) {
+                $name = trim((string) $item);
+                if ($name !== '' && $name !== '-' && ! in_array($name, $clean, true)) {
+                    $clean[] = $name;
+                }
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Menyusun daftar nama rombel dari baris siswa di database unit (termasuk PAUD Daycare/TPA & TPQ).
+     *
+     * @param  array<int, string>  $classroomsMap
+     * @return array<int, string>
+     */
+    public static function resolveUnitClassrooms(string $unit, ?object $unitStudent, array $classroomsMap = []): array
+    {
+        if (! $unitStudent) {
+            return [];
+        }
+
+        $unit = strtolower(trim($unit));
+        $lookupName = static function (?int $cid) use ($unit, $classroomsMap): ?string {
+            if (! $cid) {
+                return null;
+            }
+            if (isset($classroomsMap[$cid])) {
+                return $classroomsMap[$cid];
+            }
+            $row = DB::connection($unit)->table('classrooms')->where('id', $cid)->first();
+
+            return $row ? static::formatClassroomName($row, $unit) : null;
+        };
+
+        $list = [];
+        $push = static function (?string $name) use (&$list): void {
+            $clean = trim((string) $name);
+            if ($clean !== '' && $clean !== '-' && ! in_array($clean, $list, true)) {
+                $list[] = $clean;
+            }
+        };
+
+        $primary = ! empty($unitStudent->classroom_id) ? $lookupName((int) $unitStudent->classroom_id) : null;
+        $push($primary ?: ($unitStudent->classroom ?? null));
+
+        if ($unit === 'paud') {
+            if (! empty($unitStudent->daycare_classroom_id)) {
+                $push($lookupName((int) $unitStudent->daycare_classroom_id));
+            }
+            if (! empty($unitStudent->tpq_classroom_id)) {
+                $push($lookupName((int) $unitStudent->tpq_classroom_id));
+            } elseif (! empty($unitStudent->is_tpq)) {
+                $tpqFallback = collect($classroomsMap)->first(fn ($n) => stripos((string) $n, 'TPQ') !== false) ?: 'TPQ';
+                $push($tpqFallback);
+            }
+        }
+
+        return $list;
     }
 
     /**
@@ -165,13 +254,8 @@ class Student extends Model
                 return;
             }
 
-            $classroomName = $this->classroom;
-            if (! empty($unitStudent->classroom_id)) {
-                $cls = DB::connection($unit)->table('classrooms')->where('id', $unitStudent->classroom_id)->first();
-                if ($cls) {
-                    $classroomName = static::formatClassroomName($cls, $unit);
-                }
-            }
+            $resolvedClassrooms = static::resolveUnitClassrooms($unit, $unitStudent);
+            $classroomName = $resolvedClassrooms[0] ?? $this->classroom;
 
             $academicYear = $this->academic_year;
             if (! empty($unitStudent->academic_year_id)) {
@@ -205,6 +289,7 @@ class Student extends Model
                 'birth_date' => $birthDateStr ?: $this->birth_date,
                 'person_key' => static::buildPersonKey($nik, $nisn, $studentName, $birthDateStr),
                 'classroom' => $classroomName ?: $this->classroom,
+                'classrooms' => ! empty($resolvedClassrooms) ? $resolvedClassrooms : ($this->resolvedClassrooms()),
                 'academic_year' => $academicYear,
                 'photo_url' => ! empty($unitPhoto) ? (string) $unitPhoto : $this->photo_url,
                 'status' => $newStatus,

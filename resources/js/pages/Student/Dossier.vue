@@ -145,9 +145,10 @@ const props = defineProps<Props>();
 const page = usePage();
 const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
 
-// State Modal Edit
+// State Modal Edit & Mode Tampilan Mobile
 const isEditModalOpen = ref(false);
 const activeTab = ref<'identity' | 'physical' | 'address' | 'parents' | 'photo'>('identity');
+const mobileViewMode = ref<'cards' | 'a4'>('cards');
 
 // Form Edit Data
 const form = useForm({
@@ -265,13 +266,13 @@ const printDocument = () => {
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <Button
                     v-if="!isAlumni"
                     type="button"
                     variant="outline"
                     size="sm"
-                    class="h-9 px-3 text-xs font-bold gap-1.5 cursor-pointer rounded-xl"
+                    class="h-9 px-3 text-xs font-bold gap-1.5 cursor-pointer rounded-xl flex-1 sm:flex-none"
                     @click="isEditModalOpen = true"
                 >
                     <Edit3 class="w-3.5 h-3.5 text-primary" />
@@ -287,7 +288,7 @@ const printDocument = () => {
                 <Button
                     type="button"
                     size="sm"
-                    class="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                    class="h-9 px-4 text-xs font-bold gap-1.5 cursor-pointer rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex-1 sm:flex-none"
                     @click="printDocument"
                 >
                     <Printer class="w-3.5 h-3.5 text-amber-300" />
@@ -305,10 +306,134 @@ const printDocument = () => {
             <span class="font-medium">{{ (page.props.flash as any).success }}</span>
         </div>
 
+        <!-- Mobile Segmented View Toggle (Cards HP vs Pratinjau A4) -->
+        <div class="sm:hidden no-print flex items-center gap-1 p-1 rounded-2xl bg-muted/60 border border-border/70">
+            <button
+                type="button"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                :class="mobileViewMode === 'cards' ? 'bg-card text-foreground shadow-xs border border-border/60' : 'text-muted-foreground'"
+                @click="mobileViewMode = 'cards'"
+            >
+                Ringkasan HP
+            </button>
+            <button
+                type="button"
+                class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                :class="mobileViewMode === 'a4' ? 'bg-card text-foreground shadow-xs border border-border/60' : 'text-muted-foreground'"
+                @click="mobileViewMode = 'a4'"
+            >
+                Pratinjau Kertas A4
+            </button>
+        </div>
+
+        <!-- Mobile Native Cards View (Nyaman dibaca di HP & Dark Mode) -->
+        <div v-if="mobileViewMode === 'cards'" class="sm:hidden no-print space-y-3.5">
+            <!-- Header Foto & Identitas Utama -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs flex items-center gap-3.5">
+                <div class="w-16 h-20 rounded-xl overflow-hidden bg-muted border border-border/70 shrink-0 flex items-center justify-center">
+                    <img
+                        v-if="props.dossier?.photo_url"
+                        :src="props.dossier.photo_url"
+                        :alt="props.dossier?.full_name"
+                        class="w-full h-full object-cover"
+                    />
+                    <User v-else class="w-7 h-7 text-muted-foreground" />
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                    <h2 class="text-sm font-extrabold text-foreground leading-snug">{{ props.dossier?.full_name }}</h2>
+                    <div class="flex flex-wrap gap-1.5 text-[10.5px]">
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+                            {{ props.dossier?.classroom }}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-mono font-semibold">
+                            NIS {{ props.dossier?.nis }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground">
+                        {{ props.dossier?.birth_place }}, {{ props.dossier?.birth_date_formatted }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kartu I: Identitas Murid -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5">
+                <div class="flex items-center gap-2 pb-2 border-b border-border/60">
+                    <User class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-foreground">I. Identitas Murid</h3>
+                </div>
+                <div class="grid grid-cols-1 gap-2 text-xs">
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Nama Panggilan</span><span class="font-semibold text-right">{{ props.dossier?.nickname }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Jenis Kelamin</span><span class="font-semibold text-right">{{ props.dossier?.gender_label }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">NISN</span><span class="font-mono font-semibold text-right">{{ props.dossier?.nisn }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">NIK Siswa</span><span class="font-mono font-semibold text-right">{{ props.dossier?.nik }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">No. Kartu Keluarga</span><span class="font-mono font-semibold text-right">{{ props.dossier?.no_kk }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">No. Akta Lahir</span><span class="font-mono font-semibold text-right">{{ props.dossier?.birth_certificate_no }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Anak ke / Jml Saudara</span><span class="font-semibold text-right">{{ props.dossier?.child_number }} / {{ props.dossier?.siblings_count }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Kebutuhan Khusus</span><span class="font-semibold text-right">{{ props.dossier?.special_needs_type }}</span></div>
+                </div>
+            </div>
+
+            <!-- Kartu II: Fisik & Tempat Tinggal -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5">
+                <div class="flex items-center gap-2 pb-2 border-b border-border/60">
+                    <HeartPulse class="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-foreground">II. Fisik &amp; Domisili</h3>
+                </div>
+                <div class="grid grid-cols-1 gap-2 text-xs">
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Tinggi / Berat / Gol. Darah</span><span class="font-semibold text-right">{{ props.dossier?.height }} / {{ props.dossier?.weight }} / {{ props.dossier?.blood_type }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Alamat</span><span class="font-semibold text-right">{{ props.dossier?.address }} RT {{ props.dossier?.rt }} / RW {{ props.dossier?.rw }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Wilayah</span><span class="font-semibold text-right">{{ props.dossier?.village }}, {{ props.dossier?.district }}, {{ props.dossier?.city }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Tinggal Bersama</span><span class="font-semibold text-right">{{ props.dossier?.living_with }} ({{ props.dossier?.residence_status }})</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Transportasi</span><span class="font-semibold text-right">{{ props.dossier?.transportation }}</span></div>
+                </div>
+            </div>
+
+            <!-- Kartu III: Data Orang Tua / Wali -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
+                <div class="flex items-center gap-2 pb-2 border-b border-border/60">
+                    <Users class="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-foreground">III. Orang Tua &amp; Kontak Darurat</h3>
+                </div>
+                <div class="space-y-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-muted/35 border border-border/60 space-y-1">
+                        <div class="text-[10.5px] font-bold uppercase text-muted-foreground">Ayah Kandung</div>
+                        <div class="font-bold text-foreground">{{ props.dossier?.father_name }}</div>
+                        <div class="text-[11px] text-muted-foreground">{{ props.dossier?.father_job }} &bull; {{ props.dossier?.father_phone }}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-muted/35 border border-border/60 space-y-1">
+                        <div class="text-[10.5px] font-bold uppercase text-muted-foreground">Ibu Kandung</div>
+                        <div class="font-bold text-foreground">{{ props.dossier?.mother_name }}</div>
+                        <div class="text-[11px] text-muted-foreground">{{ props.dossier?.mother_job }} &bull; {{ props.dossier?.mother_phone }}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-500/8 border border-amber-500/25 space-y-1">
+                        <div class="text-[10.5px] font-bold uppercase text-amber-700 dark:text-amber-300">Kontak Darurat</div>
+                        <div class="font-bold text-foreground">{{ props.dossier?.emergency_contact_name }} ({{ props.dossier?.emergency_contact_relation }})</div>
+                        <div class="text-[11px] text-muted-foreground font-mono">{{ props.dossier?.emergency_contact_phone }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu IV: Pendidikan & Minat -->
+            <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs space-y-2.5">
+                <div class="flex items-center gap-2 pb-2 border-b border-border/60">
+                    <Sparkles class="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-foreground">IV. Sekolah Asal &amp; Minat</h3>
+                </div>
+                <div class="grid grid-cols-1 gap-2 text-xs">
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Sekolah Asal</span><span class="font-semibold text-right">{{ props.dossier?.previous_school }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Hobi / Minat</span><span class="font-semibold text-right">{{ props.dossier?.student_hobby }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-muted-foreground">Cita-cita</span><span class="font-semibold text-right">{{ props.dossier?.student_aspiration }}</span></div>
+                </div>
+            </div>
+        </div>
+
         <!-- ============================================================== -->
         <!-- REALISTIC PAPER SHEET (A4 FORMAT ALA SANS-SPMB)                -->
         <!-- ============================================================== -->
-        <div class="print-paper-container max-w-4xl mx-auto">
+        <div
+            class="print-paper-container max-w-4xl mx-auto"
+            :class="[mobileViewMode === 'a4' ? 'block' : 'hidden sm:block print:block']"
+        >
             <div class="print-paper bg-white text-slate-900 border border-slate-200/90 shadow-xl rounded-2xl p-5 sm:p-8 md:p-10 font-sans print:p-0 print:border-none print:shadow-none print:rounded-none">
 
                 <!-- KOP SURAT RESMI YAYASAN -->
@@ -658,10 +783,11 @@ const printDocument = () => {
             <div
                 v-if="isEditModalOpen"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-xs overflow-y-auto overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-slate-950/70 backdrop-blur-xs overflow-y-auto overscroll-contain"
                 @click.self="isEditModalOpen = false"
             >
-            <div class="bg-card text-card-foreground border border-border rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 my-auto max-h-[90vh] flex flex-col">
+            <div class="bg-card text-card-foreground border-t sm:border border-border rounded-t-3xl sm:rounded-3xl max-w-3xl w-full p-5 sm:p-7 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-7 shadow-2xl relative animate-in slide-in-from-bottom-8 sm:fade-in sm:zoom-in-95 duration-200 sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col">
+                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mb-2.5 shrink-0"></div>
                 <!-- Header Modal -->
                 <div class="flex items-center justify-between pb-4 border-b border-border/70 shrink-0">
                     <div class="flex items-center gap-3">
@@ -998,11 +1124,11 @@ const printDocument = () => {
                     </div>
 
                     <!-- Footer Modal -->
-                    <div class="pt-4 border-t border-border flex items-center justify-end gap-2.5 shrink-0">
+                    <div class="pt-4 border-t border-border flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 sm:gap-2.5 shrink-0">
                         <Button
                             type="button"
                             variant="outline"
-                            class="rounded-xl h-9 text-xs font-semibold cursor-pointer"
+                            class="rounded-xl h-10 sm:h-9 text-xs font-semibold cursor-pointer w-full sm:w-auto"
                             @click="isEditModalOpen = false"
                         >
                             Batal
@@ -1010,7 +1136,7 @@ const printDocument = () => {
                         <Button
                             type="submit"
                             :disabled="form.processing"
-                            class="rounded-xl h-9 text-xs font-bold gap-1.5 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                            class="rounded-xl h-10 sm:h-9 text-xs font-bold gap-1.5 cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs w-full sm:w-auto"
                         >
                             <Save class="w-4 h-4" />
                             <span>{{ form.processing ? 'Menyimpan...' : 'Simpan Data Buku Induk' }}</span>

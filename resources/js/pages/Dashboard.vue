@@ -523,7 +523,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 1. Hero Card Profil Ananda Personal (Bersih & Nyaman di Layar HP maupun Desktop) -->
-        <div class="rounded-3xl bg-linear-to-br from-emerald-700 via-teal-800 to-emerald-950 text-white p-4 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden">
+        <div class="rounded-3xl bg-linear-to-br from-emerald-700 via-teal-800 to-emerald-950 dark:from-emerald-900/95 dark:via-teal-950 dark:to-slate-950 dark:border dark:border-emerald-500/20 text-white p-4 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden">
             <!-- Decorative Glow -->
             <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-emerald-400/20 blur-2xl pointer-events-none"></div>
             <div class="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-teal-400/15 blur-2xl pointer-events-none"></div>

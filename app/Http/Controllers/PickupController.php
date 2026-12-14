@@ -109,7 +109,7 @@ class PickupController extends Controller
             'is_active' => true,
         ];
 
-        return Inertia::render('Pickup/Index', [
+        return mobile_inertia('Pickup/Index', [
             'todayPickup' => $todayPickup,
             'history' => $history,
             'passData' => $passData,

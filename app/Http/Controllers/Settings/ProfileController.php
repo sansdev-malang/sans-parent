@@ -34,7 +34,7 @@ class ProfileController extends Controller
             ])
             ->values();
 
-        return Inertia::render('settings/Profile', [
+        return mobile_inertia('settings/Profile', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'linkedStudents' => $linkedStudents,

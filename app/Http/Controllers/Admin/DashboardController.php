@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DigitalPickup;
 use App\Models\PortalAnnouncement;
 use App\Models\PortalSetting;
 use App\Models\SchoolUnit;
@@ -10,7 +11,6 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
@@ -27,33 +27,43 @@ class DashboardController extends Controller
         // 1. Data Unit Sekolah Aktif
         $schoolUnits = SchoolUnit::where('is_active', true)->orderBy('order')->get();
 
-        // 2. Agregasi Jumlah Siswa per Unit
+        // 2. Agregasi Data Riil Siswa, Akun Wali, Koneksi DB & Pengaturan Modul per Unit
         $unitsStats = [];
         $totalStudentsAllUnits = 0;
+        $totalActiveFeaturesAll = 0;
+        $totalFeaturesAll = 0;
+        $connectedUnitsCount = 0;
 
         foreach ($schoolUnits as $unit) {
             $slug = strtolower($unit->slug);
             $studentCount = 0;
+            $dbConnected = false;
 
-            // Coba ambil dari koneksi database unit
             try {
                 $studentCount = DB::connection($slug)->table('students')->count();
+                $dbConnected = true;
             } catch (\Throwable $e) {
-                // Fallback ke tabel students lokal jika koneksi unit belum siap
-                $studentCount = Student::where('unit', $slug)->count() ?: 45;
+                $studentCount = Student::where('unit', $slug)->count();
+            }
+
+            if ($dbConnected) {
+                $connectedUnitsCount++;
             }
 
             $totalStudentsAllUnits += $studentCount;
 
-            // Ambil pengaturan modul untuk unit ini
             $setting = PortalSetting::where('unit', $slug)->first();
             $defaultFeatures = PortalSetting::defaultFeatures($slug);
-            if ($setting) {
-                $resolved = $setting->resolvedFeatures();
-                $activeFeatures = count(array_filter($resolved));
-            } else {
-                $activeFeatures = count(array_filter($defaultFeatures));
-            }
+            $resolvedFeatures = $setting ? $setting->resolvedFeatures() : $defaultFeatures;
+            $activeFeatures = count(array_filter($resolvedFeatures));
+            $totalFeatures = count($defaultFeatures);
+
+            $totalActiveFeaturesAll += $activeFeatures;
+            $totalFeaturesAll += $totalFeatures;
+
+            $parentsLinked = User::where('role', 'parent')
+                ->whereHas('students', fn ($q) => $q->where('unit', $slug))
+                ->count();
 
             $unitsStats[$slug] = [
                 'name' => $unit->name,
@@ -61,18 +71,29 @@ class DashboardController extends Controller
                 'level' => $unit->level,
                 'headmaster' => $unit->headmaster ?: 'Kepala Sekolah',
                 'students_count' => $studentCount,
+                'parents_count' => $parentsLinked,
                 'active_features' => $activeFeatures,
-                'total_features' => count($defaultFeatures),
+                'total_features' => $totalFeatures,
+                'db_connected' => $dbConnected,
+                'is_maintenance' => (bool) ($setting?->is_maintenance ?? false),
                 'phone' => $unit->phone,
             ];
         }
 
-        // 3. Statistik Pengguna & Wali Murid
-        $totalParents = User::where('role', 'parent')->count();
-        $totalAdmins = User::whereIn('role', ['admin', 'super_admin'])->count();
+        // 3. Statistik Pengguna & Wali Murid Riil
+        $parentsQuery = User::where('role', 'parent');
+        if (! $isSuperAdmin) {
+            $parentsQuery->whereHas('students', fn ($q) => $q->where('unit', $userUnit));
+        }
+        $totalParents = $parentsQuery->count();
+
+        $totalAdmins = $isSuperAdmin
+            ? User::whereIn('role', ['admin', 'super_admin'])->count()
+            : User::whereIn('role', ['admin', 'super_admin'])->where('unit', $userUnit)->count();
+
         $recentUsers = User::latest()->limit(5)->get(['id', 'name', 'email', 'phone', 'role', 'unit', 'created_at']);
 
-        // 4. Data Pengumuman Terkini
+        // 4. Data Pengumuman Terkini Riil
         $announcementsQuery = PortalAnnouncement::with('creator');
         if (! $isSuperAdmin) {
             $announcementsQuery->forUnit($userUnit);
@@ -80,22 +101,28 @@ class DashboardController extends Controller
         $recentAnnouncements = $announcementsQuery->latest('published_at')->limit(4)->get();
         $totalAnnouncements = $announcementsQuery->count();
 
-        // 5. Presensi Rata-rata Hari Ini (Simulasi Agregat Realistis)
-        $todayAttendanceRate = 96.8;
-        $attendanceBreakdown = [
-            'hadir' => 96.8,
-            'izin' => 1.8,
-            'sakit' => 1.0,
-            'alpha' => 0.4,
-        ];
-
-        // 6. Pengaturan Fitur Khusus Unit (Jika Admin Unit)
+        // 5. Pengaturan Fitur Khusus Unit (Jika Admin Unit) & Metrik Konfigurasi Portal Riil
         $myUnitSetting = null;
         if (! $isSuperAdmin) {
             $myUnitSetting = PortalSetting::getForUnit($userUnit);
         }
 
-        return Inertia::render('Admin/Dashboard/Index', [
+        $scopedActiveFeatures = $isSuperAdmin
+            ? $totalActiveFeaturesAll
+            : ($unitsStats[$userUnit]['active_features'] ?? count(array_filter($myUnitSetting?->resolvedFeatures() ?? [])));
+        $scopedTotalFeatures = $isSuperAdmin
+            ? $totalFeaturesAll
+            : ($unitsStats[$userUnit]['total_features'] ?? count(PortalSetting::defaultFeatures($userUnit)));
+
+        $portalReadinessRate = $scopedTotalFeatures > 0
+            ? (int) round(($scopedActiveFeatures / $scopedTotalFeatures) * 100)
+            : 100;
+
+        $todayPickupsCount = DigitalPickup::whereDate('pickup_date', now()->toDateString())
+            ->when(! $isSuperAdmin, fn ($q) => $q->where('unit', $userUnit))
+            ->count();
+
+        return mobile_inertia('Admin/Dashboard/Index', [
             'isSuperAdmin' => $isSuperAdmin,
             'userUnit' => $userUnit,
             'stats' => [
@@ -103,8 +130,12 @@ class DashboardController extends Controller
                 'total_parents' => $totalParents,
                 'total_admins' => $totalAdmins,
                 'total_announcements' => $totalAnnouncements,
-                'today_attendance_rate' => $todayAttendanceRate,
-                'attendance_breakdown' => $attendanceBreakdown,
+                'active_features' => $scopedActiveFeatures,
+                'total_features' => $scopedTotalFeatures,
+                'portal_readiness_rate' => $portalReadinessRate,
+                'connected_units' => $isSuperAdmin ? $connectedUnitsCount : (($unitsStats[$userUnit]['db_connected'] ?? false) ? 1 : 0),
+                'total_units' => $isSuperAdmin ? $schoolUnits->count() : 1,
+                'today_pickups' => $todayPickupsCount,
             ],
             'unitsStats' => $unitsStats,
             'recentAnnouncements' => $recentAnnouncements,

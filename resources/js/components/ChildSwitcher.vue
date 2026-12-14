@@ -31,14 +31,23 @@ const linkForm = useForm({
     verification_key: '',
 });
 
-const getInitials = (name?: string) => {
-    if (!name) return 'S';
-    return name
-        .split(' ')
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
+const getInitials = (name?: string | null) => {
+    const words = (name || '')
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+    }
+    return (words[0]?.slice(0, 2) || 'S').toUpperCase();
+};
+
+const getShortDisplayName = (student?: { nickname?: string | null; name?: string | null } | null) => {
+    if (!student) return 'Pilih Anak';
+    const rawNick = (student.nickname || '').split('/')[0]?.trim();
+    if (rawNick) return rawNick;
+    return (student.name || '').trim().split(/\s+/)[0] || 'Pilih Anak';
 };
 
 const switchStudent = (student: { id: number }) => {
@@ -75,18 +84,18 @@ const submitLinkChild = () => {
                 <DropdownMenuTrigger as-child>
                     <Button
                         variant="outline"
-                        class="h-8.5 sm:h-9 px-2 sm:px-3 gap-1.5 sm:gap-2.5 rounded-xl bg-card hover:bg-accent/60 border border-border/70 shadow-xs transition-all cursor-pointer"
+                        class="h-8.5 sm:h-9 px-2 sm:px-3 gap-1.5 sm:gap-2 rounded-full sm:rounded-xl bg-card hover:bg-accent/60 border border-border/70 shadow-xs transition-all cursor-pointer"
                     >
                         <Avatar class="h-5.5 w-5.5 sm:h-6 sm:w-6 rounded-full ring-1 ring-border text-[11px] font-semibold shrink-0">
                             <AvatarImage v-if="activeStudent?.photo_url" :src="activeStudent.photo_url" :alt="activeStudent.name" />
                             <AvatarFallback class="bg-primary/10 text-primary font-bold text-[10px]">
-                                {{ getInitials(activeStudent?.nickname || activeStudent?.name) }}
+                                {{ getInitials(activeStudent?.name || activeStudent?.nickname) }}
                             </AvatarFallback>
                         </Avatar>
 
                         <div class="flex items-center text-left leading-none gap-1">
-                            <span class="text-xs sm:text-sm font-semibold max-w-[78px] sm:max-w-[130px] truncate">
-                                {{ activeStudent?.nickname || (activeStudent?.name ? activeStudent.name.split(' ')[0] : 'Pilih Anak') }}
+                            <span class="text-xs sm:text-sm font-semibold max-w-[74px] sm:max-w-[130px] truncate">
+                                {{ getShortDisplayName(activeStudent) }}
                             </span>
                             <span
                                 v-if="activeStudent?.is_alumni"
@@ -96,7 +105,7 @@ const submitLinkChild = () => {
                             </span>
                         </div>
 
-                        <ChevronDown class="h-3.5 w-3.5 text-muted-foreground/80 ml-0.5 shrink-0" />
+                        <ChevronDown class="h-3.5 w-3.5 text-muted-foreground/80 shrink-0" />
                     </Button>
                 </DropdownMenuTrigger>
 
@@ -121,7 +130,7 @@ const submitLinkChild = () => {
                                 <Avatar class="h-8 w-8 rounded-full ring-1 ring-border text-xs shrink-0">
                                     <AvatarImage v-if="student.photo_url" :src="student.photo_url" :alt="student.name" />
                                     <AvatarFallback class="bg-primary/10 text-primary font-semibold">
-                                        {{ getInitials(student.nickname || student.name) }}
+                                        {{ getInitials(student.name || student.nickname) }}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div class="flex flex-col min-w-0">

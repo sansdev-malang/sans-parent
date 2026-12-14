@@ -23,7 +23,7 @@ class JournalController extends Controller
 
         // Jika murid BUKAN dari unit PAUD (misal SD / SMP)
         if (! $isPaud) {
-            return Inertia::render('Academics/Journal', [
+            return mobile_inertia('Academics/Journal', [
                 'isPaud' => false,
                 'unitName' => $student?->unit_label ?: strtoupper($unit),
                 'classroomName' => $student?->classroom,
@@ -373,7 +373,7 @@ class JournalController extends Controller
 
         $pendingFeedbackCount = collect($weeklyFeedbacks)->filter(fn ($wf) => empty($wf['parent_feedback']))->count();
 
-        return Inertia::render('Academics/Journal', [
+        return mobile_inertia('Academics/Journal', [
             'isPaud' => true,
             'unitName' => 'PAUD / TK',
             'classroomName' => $classroomName,

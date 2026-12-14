@@ -650,10 +650,11 @@ const methodOptions = [
         <div
             v-if="showQrModal"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
             @click.self="showQrModal = false"
         >
-        <div class="relative w-full max-w-sm rounded-3xl bg-card border border-border/80 p-5 sm:p-6 shadow-2xl space-y-4 text-center">
+        <div class="relative w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-card border-t sm:border border-border/80 p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 text-center max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+            <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
             <div class="flex items-center justify-between pb-2 border-b border-border/60">
                 <div class="flex items-center gap-2">
                     <QrCode class="size-5 text-primary" />

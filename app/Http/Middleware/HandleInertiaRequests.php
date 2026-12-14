@@ -155,6 +155,8 @@ class HandleInertiaRequests extends Middleware
                 'warning' => $flashWarning,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'uiMode' => is_mobile_ui() ? 'mobile' : 'desktop',
+            'nativeDevice' => native_ui_device($request),
         ];
     }
 }

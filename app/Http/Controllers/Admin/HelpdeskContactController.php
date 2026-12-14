@@ -49,7 +49,7 @@ class HelpdeskContactController extends Controller
             ];
         }
 
-        return Inertia::render('Admin/HelpdeskContacts/Index', [
+        return mobile_inertia('Admin/HelpdeskContacts/Index', [
             'isSuperAdmin' => $isSuperAdmin,
             'userUnit' => $userUnit,
             'contacts' => $contacts,

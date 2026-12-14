@@ -43,7 +43,7 @@ class SchoolUnitController extends Controller
             return $unit;
         });
 
-        return Inertia::render('Admin/SchoolUnits/Index', [
+        return mobile_inertia('Admin/SchoolUnits/Index', [
             'units' => $units,
         ]);
     }

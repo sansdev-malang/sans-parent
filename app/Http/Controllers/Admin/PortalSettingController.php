@@ -58,7 +58,7 @@ class PortalSettingController extends Controller
 
         $selectedUnitMeta = collect($availableUnits)->firstWhere('value', $selectedUnit);
 
-        return Inertia::render('Admin/Settings/Index', [
+        return mobile_inertia('Admin/Settings/Index', [
             'isSuperAdmin' => $user->isSuperAdmin(),
             'userRole' => $user->role,
             'userUnit' => $user->unit,

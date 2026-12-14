@@ -138,7 +138,7 @@ class AnnouncementController extends Controller
             'academic_period' => 'Tahun Ajaran ' . ($student?->academic_year ?? '2026/2027'),
         ];
 
-        return Inertia::render('Announcements/Index', [
+        return mobile_inertia('Announcements/Index', [
             'announcements' => $announcements,
             'summary' => $summary,
             'selectedCategory' => $selectedCategory,

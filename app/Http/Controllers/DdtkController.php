@@ -23,7 +23,7 @@ class DdtkController extends Controller
 
         // Jika jenjang SD atau SMP, tampilkan informasi bahwa DDTK khusus PAUD
         if (! $isPaud) {
-            return Inertia::render('Growth/Ddtk', [
+            return mobile_inertia('Growth/Ddtk', [
                 'isPaud' => false,
                 'latest' => [
                     'check_date' => '-',
@@ -242,7 +242,7 @@ class DdtkController extends Controller
             ];
         }
 
-        return Inertia::render('Growth/Ddtk', [
+        return mobile_inertia('Growth/Ddtk', [
             'isPaud' => true,
             'latest' => $latest,
             'history' => $history,

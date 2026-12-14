@@ -15,6 +15,7 @@ import {
     UserCheck,
     X,
 } from '@lucide/vue';
+import ModernSelect from '@/components/ModernSelect.vue';
 import { Button } from '@/components/ui/button';
 import type { Auth, Student } from '@/types';
 
@@ -89,12 +90,11 @@ const closeConfirmModal = () => {
 };
 
 // Filter change handlers
-const onAcademicYearChange = (event: Event) => {
-    const target = event.target as HTMLSelectElement;
+const onAcademicYearChange = (val: string | number) => {
     router.get(
         '/reports',
         {
-            academic_year: target.value,
+            academic_year: val,
             semester: props.selectedSemester,
         },
         { preserveState: true, preserveScroll: true }
@@ -204,18 +204,13 @@ const handleDirectDownload = (report: ReportItem) => {
             <!-- Filter Tahun Ajaran di Pojok Kanan Sejajar -->
             <div class="flex items-center gap-2 shrink-0 self-start lg:self-auto">
                 <label for="ay-select" class="text-xs font-bold text-muted-foreground whitespace-nowrap">Tahun Ajaran:</label>
-                <div class="relative">
-                    <select
-                        id="ay-select"
-                        :value="academicYear"
-                        @change="onAcademicYearChange"
-                        class="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-bold text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                    >
-                        <option v-for="ay in availableAcademicYears" :key="ay" :value="ay">
-                            TA {{ ay }}
-                        </option>
-                    </select>
-                </div>
+                <ModernSelect
+                    id="ay-select"
+                    :model-value="academicYear"
+                    :options="availableAcademicYears.map((ay) => ({ value: ay, label: `TA ${ay}` }))"
+                    trigger-class="w-auto min-w-[140px] bg-background border-border/80 font-bold"
+                    @update:model-value="onAcademicYearChange"
+                />
             </div>
         </div>
 
@@ -377,10 +372,11 @@ const handleDirectDownload = (report: ReportItem) => {
         <div
             v-if="showConfirmModal && activeReportToConfirm"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
+            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity overscroll-contain"
             @click.self="closeConfirmModal"
         >
-        <div class="relative w-full max-w-lg rounded-2xl bg-card border border-border/80 p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="relative w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-card border-t sm:border border-border/80 p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
+            <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
             <!-- Modal Header -->
             <div class="flex items-start justify-between pb-3 border-b border-border/60">
                 <div class="flex items-center gap-2.5">
@@ -444,13 +440,13 @@ const handleDirectDownload = (report: ReportItem) => {
             </div>
 
             <!-- Modal Footer -->
-            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-border/60">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 sm:gap-2.5 pt-3 border-t border-border/60">
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     @click="closeConfirmModal"
-                    class="h-9 px-4 rounded-xl text-xs font-semibold cursor-pointer"
+                    class="h-10 sm:h-9 px-4 rounded-xl text-xs font-semibold cursor-pointer w-full sm:w-auto"
                 >
                     Batal
                 </Button>
@@ -459,7 +455,7 @@ const handleDirectDownload = (report: ReportItem) => {
                     size="sm"
                     :disabled="!isAgreed || isSubmitting"
                     @click="handleConfirmAndDownload"
-                    class="h-9 px-4 rounded-xl text-xs font-bold gap-1.5 shadow-xs cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+                    class="h-10 sm:h-9 px-4 rounded-xl text-xs font-bold gap-1.5 shadow-xs cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto"
                 >
                     <ArrowDownToLine class="size-3.5" />
                     <span>{{ isSubmitting ? 'Memproses...' : 'Konfirmasi & Unduh PDF' }}</span>
