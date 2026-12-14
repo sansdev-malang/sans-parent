@@ -194,7 +194,7 @@ const adminMenuItems = computed(() => {
                 color: 'text-pink-600 dark:text-pink-400 bg-pink-500/15 dark:bg-pink-500/20',
             },
             {
-                title: 'Yayasan & Unit Sekolah',
+                title: 'Unit Sekolah',
                 description: 'Kelola unit PAUD, SD & SMP',
                 href: '/admin/school-units',
                 icon: Building2,

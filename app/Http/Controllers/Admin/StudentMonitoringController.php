@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\SchoolUnit;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -112,11 +113,7 @@ class StudentMonitoringController extends Controller
                 'classrooms' => $st->resolvedClassrooms(),
                 'unit' => $st->unit,
                 'sub_unit' => $st->sub_unit,
-                'unit_label' => match ($st->unit) {
-                    'paud' => 'PAUD Anak Saleh',
-                    'smp' => 'SMP Anak Saleh',
-                    default => 'SD Anak Saleh',
-                },
+                'unit_label' => SchoolUnit::officialNameFor($st->unit, $st->unit_label),
                 'status' => $st->status ?: 'active',
                 'status_label' => $st->status_label,
                 'graduation_year' => $st->graduation_year,
@@ -387,11 +384,7 @@ class StudentMonitoringController extends Controller
             $student = Student::create([
                 'nis' => $nis,
                 'unit' => $unit,
-                'unit_label' => match ($unit) {
-                    'paud' => 'PAUD / TK Anak Saleh',
-                    'smp' => 'SMP Anak Saleh',
-                    default => 'SD Anak Saleh',
-                },
+                'unit_label' => SchoolUnit::officialNameFor($unit),
                 'name' => $request->input('name', "Siswa {$nis}"),
                 'classroom' => $request->input('classroom', 'Rombel Aktif'),
                 'academic_year' => '2026/2027',

@@ -295,7 +295,7 @@ class DashboardController extends Controller
             'nis' => $unitStudent?->nis ?? $student?->nis ?? '-',
             'nisn' => $unitStudent?->nisn ?? $student?->nisn,
             'unit' => $unit,
-            'unit_label' => $student?->unit_label ?: strtoupper($unit),
+            'unit_label' => SchoolUnit::officialNameFor($unit, $student?->unit_label),
             'sub_unit' => $unitStudent?->sub_unit ?? $student?->sub_unit,
             'academic_year' => $academicYear,
             'photo_url' => $photoUrl,
@@ -843,7 +843,7 @@ class DashboardController extends Controller
                         'id' => "{$unit}_{$h->id}",
                         'enrollment_id' => $enroll->id,
                         'unit' => $unit,
-                        'unit_label' => $enroll->unit_label ?: strtoupper($unit),
+                        'unit_label' => SchoolUnit::officialNameFor($unit, $enroll->unit_label),
                         'sub_unit' => $h->sub_unit ?? $enroll->sub_unit,
                         'academic_year' => ($h->academic_year_id && isset($years[$h->academic_year_id]))
                             ? $years[$h->academic_year_id]

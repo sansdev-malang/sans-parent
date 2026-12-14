@@ -81,7 +81,7 @@ const navGroups = computed<NavGroup[]>(() => {
                         color: 'bg-pink-500/15 text-pink-600 dark:text-pink-400',
                     },
                     {
-                        title: 'Yayasan & Unit Sekolah',
+                        title: 'Unit Sekolah',
                         href: '/admin/school-units',
                         icon: Building2,
                         color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',

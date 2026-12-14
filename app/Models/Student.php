@@ -58,6 +58,16 @@ class Student extends Model
     }
 
     /**
+     * Selalu resolusi label unit berdasarkan Nama Resmi Lembaga dari tabel school_units.
+     */
+    public function getUnitLabelAttribute(?string $value): string
+    {
+        $unit = (string) ($this->attributes['unit'] ?? '');
+
+        return SchoolUnit::officialNameFor($unit, $value);
+    }
+
+    /**
      * Scope filter siswa berdasarkan nama rombel utama maupun daftar rombel multi-kelas.
      */
     public function scopeInClassroom($query, string $classroom)

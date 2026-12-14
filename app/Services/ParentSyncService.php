@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\SchoolUnit;
 use App\Models\Student;
 use App\Models\UnitDatabaseConnection;
 use App\Models\User;
@@ -247,7 +248,7 @@ class ParentSyncService
                         'nis' => (string) $st->nis,
                     ],
                     [
-                        'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
+                        'unit_label' => SchoolUnit::officialNameFor($unit, $this->unitLabels[$unit] ?? null),
                         'sub_unit' => $st->sub_unit ?? null,
                         'unit_student_id' => $st->id,
                         'nisn' => $nisn,
@@ -352,7 +353,7 @@ class ParentSyncService
                                 'nis' => (string) $st->nis,
                             ],
                             [
-                                'unit_label' => $this->unitLabels[$unit] ?? strtoupper($unit),
+                                'unit_label' => SchoolUnit::officialNameFor($unit, $this->unitLabels[$unit] ?? null),
                                 'sub_unit' => $st->sub_unit ?? null,
                                 'unit_student_id' => $st->id,
                                 'nisn' => $nisn,
