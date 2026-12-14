@@ -13,6 +13,30 @@ window.addEventListener('beforeinstallprompt', (event) => {
     window.dispatchEvent(new CustomEvent('saans-pwa-prompt-ready'));
 });
 
+window.addEventListener('message', (event) => {
+    const dialog = document.getElementById('inertia-error-dialog') as HTMLDialogElement | null;
+    const frame = dialog?.querySelector('iframe');
+    if (!dialog || !frame || event.source !== frame.contentWindow) {
+        return;
+    }
+
+    if (event.data?.type === 'sans-close-error-dialog') {
+        dialog.close();
+        return;
+    }
+
+    if (event.data?.type === 'sans-error-dialog-ready') {
+        dialog.classList.add('sans-error-compact');
+        frame.contentWindow?.postMessage(
+            {
+                type: 'sans-sync-theme',
+                isDark: document.documentElement.classList.contains('dark'),
+            },
+            '*',
+        );
+    }
+});
+
 void createInertiaApp({
     title: (title) => {
         const appName = getAppName();

@@ -270,3 +270,20 @@ html.dark #mobile-page-content a[class*="rounded-"][class*="border"] {
 html.dark nav.saans-bottom-nav {
     border-top-color: rgba(255, 255, 255, 0.14) !important;
 }
+
+dialog#inertia-error-dialog {
+    border-radius: 1.25rem !important;
+    overflow: hidden !important;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 32px) !important;
+}
+dialog#inertia-error-dialog.sans-error-compact {
+    width: min(464px, calc(100vw - 24px)) !important;
+    height: min(420px, calc(100vh - 32px)) !important;
+    background-color: transparent !important;
+}
+dialog#inertia-error-dialog.sans-error-compact iframe {
+    background-color: transparent !important;
+    border-radius: 1.25rem !important;
+}
