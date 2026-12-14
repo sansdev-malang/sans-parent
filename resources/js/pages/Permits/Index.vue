@@ -158,7 +158,7 @@ const submitPermit = () => {
                     {{ props.summary.total_permits }}
                 </div>
                 <p class="text-[11px] text-muted-foreground mt-1">
-                    Semester Ganjil 2026/2027
+                    {{ (props.summary as any).active_period || 'Tahun Ajaran Aktif' }}
                 </p>
             </div>
 

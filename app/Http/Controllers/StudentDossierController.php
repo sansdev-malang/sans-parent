@@ -403,7 +403,7 @@ class StudentDossierController extends Controller
         $classroomFullName = $classroom
             ? Student::formatClassroomName($classroom, $unit)
             : ($parentStudent?->classroom ?: '-');
-        $academicYearName = $academicYear?->name ?? ($parentStudent?->academic_year ?: '2026/2027');
+        $academicYearName = $academicYear?->name ?? ($parentStudent?->academic_year ?: '-');
 
         return [
             // Identitas Pokok
@@ -435,7 +435,7 @@ class StudentDossierController extends Controller
             // Akademik & Rombel
             'classroom' => $classroomFullName,
             'academic_year' => $academicYearName,
-            'enrolled_date' => $st?->enrolled_date ? Carbon::parse($st->enrolled_date)->translatedFormat('d F Y') : '15 Juli 2026',
+            'enrolled_date' => $st?->enrolled_date ? Carbon::parse($st->enrolled_date)->translatedFormat('d F Y') : '-',
             'previous_school' => $st?->previous_school ?? '-',
             'previous_school_address' => $st?->previous_school_address ?? '-',
 

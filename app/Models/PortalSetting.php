@@ -24,6 +24,16 @@ class PortalSetting extends Model
     ];
 
     /**
+     * Fitur yang sementara disembunyikan dari portal & konfigurasi admin.
+     */
+    public const HIDDEN_FEATURES = ['canteen'];
+
+    public static function isFeatureHidden(string $feature): bool
+    {
+        return in_array($feature, self::HIDDEN_FEATURES, true);
+    }
+
+    /**
      * Default konfigurasi fitur modul portal sesuai unit sekolah.
      */
     public static function defaultFeatures(?string $unit = null): array
@@ -34,7 +44,6 @@ class PortalSetting extends Model
             'reports' => true,       // Rapor Digital Resmi
             'attendance' => true,    // Presensi & Kehadiran
             'permits' => true,       // Surat Izin Digital
-            'canteen' => true,       // Kantin Sehat & Uang Saku
             'pickup' => true,        // Digital Pickup & Delegasi
             'dossier' => true,       // Buku Induk Siswa
             'announcements' => true, // Pengumuman Sekolah

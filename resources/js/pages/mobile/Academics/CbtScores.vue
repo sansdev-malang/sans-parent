@@ -56,7 +56,7 @@ const onTypeChange = (type: string) => {
                 <div class="flex items-end justify-between mt-1.5">
                     <div class="text-3xl font-extrabold font-mono">{{ summary.average_score }}</div>
                     <span class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold flex items-center gap-1">
-                        <CheckCircle2 class="w-3.5 h-3.5 text-[#9fe870]" />{{ summary.completion_rate }} Tuntas
+                        <CheckCircle2 class="w-3.5 h-3.5 text-[#9fe870]" />{{ summary.completion_rate }}
                     </span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-white/15 text-xs">
@@ -85,11 +85,7 @@ const onTypeChange = (type: string) => {
 
             <!-- Scores List -->
             <section class="space-y-2.5">
-                <div
-                    v-for="item in scores"
-                    :key="item.id"
-                    class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2"
-                >
+        <div v-for="item in scores" :key="item.id" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="text-[10.5px] text-slate-400">{{ item.assessment_type }} &bull; {{ item.date }}</div>

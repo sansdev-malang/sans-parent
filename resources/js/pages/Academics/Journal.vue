@@ -141,7 +141,7 @@ const unitConsultWaUrl = computed(() => {
     const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
     return buildWhatsappUrl(
         phone,
-        `Assalamu'alaikum Ustadz/Ustadzah, saya wali murid dari ${activeStudent.value?.name || ''} ingin berdiskusi terkait kegiatan belajar ananda.`,
+        `Assalamu'alaikum Wali Kelas / Guru Sentra, saya wali murid dari ${activeStudent.value?.name || ''} ingin berdiskusi terkait kegiatan belajar ananda.`,
     );
 });
 
@@ -374,31 +374,31 @@ const onMonthChange = (val: string | number) => {
                     </div>
                     <div>
                         <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.total_entries_month }} Entri</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">Terverifikasi ustadzah sentra</p>
+                        <p class="text-[11px] text-muted-foreground mt-0.5">Terverifikasi wali kelas &amp; guru sentra</p>
                     </div>
                 </div>
 
-                <!-- 2. Pembiasaan Ibadah -->
+                <!-- 2. Catatan & Feedback Mingguan -->
                 <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                     <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
-                        <span>Pembiasaan Ibadah & Adab</span>
+                        <span>Catatan &amp; Feedback Mingguan</span>
                         <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                     </div>
                     <div>
-                        <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{{ summary.prayer_habituation }}</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">Sholat Dhuha & Doa Harian</p>
+                        <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{{ (summary as any).prayer_habituation }}</span>
+                        <p class="text-[11px] text-muted-foreground mt-0.5">Laporan mingguan kelas pada periode ini</p>
                     </div>
                 </div>
 
-                <!-- 3. Target Tahfidz & Quran -->
+                <!-- 3. Wali Kelas / Pendidik -->
                 <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
                     <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
-                        <span>Target Hafalan / Tahfidz</span>
+                        <span>Wali Kelas / Guru Sentra</span>
                         <Sparkles class="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
                     <div>
-                        <span class="text-sm sm:text-base font-bold tracking-tight text-foreground block truncate">{{ summary.tahfidz_progress }}</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">Murojaah rutin pagi sentra</p>
+                        <span class="text-sm sm:text-base font-bold tracking-tight text-foreground block truncate">{{ (summary as any).tahfidz_progress }}</span>
+                        <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ (summary as any).active_classroom || classroomName || 'Kelas PAUD' }}</p>
                     </div>
                 </div>
             </div>
@@ -567,7 +567,7 @@ const onMonthChange = (val: string | number) => {
                         </div>
 
                         <!-- Pembiasaan Ibadah Terlaksana -->
-                        <div class="pt-1">
+                        <div v-if="entry.habituation && entry.habituation.length > 0" class="pt-1">
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
                                 Pembiasaan Ibadah & Karakter Hari Ini
                             </p>
@@ -590,7 +590,7 @@ const onMonthChange = (val: string | number) => {
                         >
                             <p class="font-bold text-foreground text-[11px] uppercase tracking-wider flex items-center gap-1.5">
                                 <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                <span>Catatan Ustadzah:</span>
+                                <span>Catatan Wali Kelas / Guru Sentra:</span>
                             </p>
                             <p class="leading-relaxed text-[11px] whitespace-pre-line text-foreground/90">
                                 {{ entry.note }}
@@ -613,7 +613,7 @@ const onMonthChange = (val: string | number) => {
                             </span>
                         </div>
                         <p class="text-[11px] text-muted-foreground mt-0.5">
-                            Laporan mingguan personal ananda dari ustadzah dan kolom tanggapan dua arah wali murid
+                            Laporan mingguan personal ananda dari wali kelas dan kolom tanggapan dua arah wali murid
                         </p>
                     </div>
 

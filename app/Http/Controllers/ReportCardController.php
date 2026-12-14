@@ -27,16 +27,20 @@ class ReportCardController extends Controller
         $unit = strtolower($student?->unit ?? 'sd');
         $nis = $student?->nis;
 
-        // 1. Tahun Ajaran
-        $availableAcademicYears = ['2026/2027', '2025/2026'];
+        // 1. Tahun Ajaran dari DB Unit
+        $availableAcademicYears = [];
         try {
-            $ayList = DB::connection($unit)->table('academic_years')->orderBy('name', 'desc')->pluck('name')->toArray();
+            $ayList = DB::connection($unit)->table('academic_years')->orderByDesc('is_active')->orderByDesc('name')->pluck('name')->toArray();
             if (! empty($ayList)) {
-                $availableAcademicYears = array_values(array_unique(array_merge($availableAcademicYears, $ayList)));
+                $availableAcademicYears = array_values(array_unique($ayList));
             }
         } catch (\Throwable $e) {}
 
-        $selectedAcademicYear = $request->input('academic_year', $availableAcademicYears[0] ?? '2026/2027');
+        if (empty($availableAcademicYears) && ! empty($student?->academic_year)) {
+            $availableAcademicYears = [$student->academic_year];
+        }
+
+        $selectedAcademicYear = $request->input('academic_year', $availableAcademicYears[0] ?? '');
 
         // 2. Filter Semester
         if ($unit === 'paud') {
@@ -305,7 +309,7 @@ class ReportCardController extends Controller
 
             // --- RAPOR 3: Rapor TPQ (Jika terdaftar di TPQ) ---
             if ($cTpq) {
-                $tpqTeacherName = $getTeacherName($cTpq->homeroom_teacher_id, 'Ustadz / Ustadzah Pembimbing TPQ');
+                $tpqTeacherName = $getTeacherName($cTpq->homeroom_teacher_id, 'Pembimbing TPQ');
 
                 $tpqNarrative = $fetchPaudNarrative((int) $cTpq->id, false);
                 $tpqStatus = strtolower((string) ($tpqNarrative->status ?? ''));
@@ -394,7 +398,7 @@ class ReportCardController extends Controller
                 && ! empty(trim((string) ($relAssessment->notes_pai ?? '')));
             $isMengajiAvailable = ! empty($relAssessment) && ($relStatus === 'approved' || ($relStatus === '' && $isSiapCetak));
 
-            $gpqTeacher = $relGroup?->gpq_teacher_name ?: ($relAssessment ? 'Guru Pembimbing GPQ' : 'Ustadz Pembimbing GPQ');
+            $gpqTeacher = $relGroup?->gpq_teacher_name ?: 'Guru Pembimbing GPQ';
 
             $mengajiKey = 'mengaji';
             $isConfirmedMengaji = $isMengajiAvailable && isset($confirmations[$mengajiKey]);
@@ -493,7 +497,14 @@ class ReportCardController extends Controller
         }
 
         $unit = strtolower($student->unit ?? 'sd');
-        $academicYear = $request->input('academic_year', '2026/2027');
+        $defaultAy = $student->academic_year ?: '';
+        try {
+            $dbAy = DB::connection($unit)->table('academic_years')->where('is_active', 1)->value('name');
+            if ($dbAy) {
+                $defaultAy = $dbAy;
+            }
+        } catch (\Throwable) {}
+        $academicYear = $request->input('academic_year', $defaultAy);
         $semester = $request->input('semester', 'PAS-1');
         $reportKey = $request->input('report_key', 'reguler');
         $classroomId = $request->input('classroom_id');

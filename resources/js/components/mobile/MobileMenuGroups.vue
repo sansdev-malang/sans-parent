@@ -124,7 +124,6 @@ const groups = computed<MenuGroup[]>(() => {
                 { title: 'Presensi', href: '/attendance', featureKey: 'attendance', icon: CalendarCheck, color: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400' },
                 { title: 'Digital Pickup', href: '/pickup', featureKey: 'pickup', icon: Car, color: 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400' },
                 { title: 'Surat Izin', href: '/permits', featureKey: 'permits', icon: FileText, color: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400' },
-                { title: 'Kantin & Saku', href: '/canteen', featureKey: 'canteen', icon: UtensilsCrossed, color: 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400' },
             ]),
         },
         {

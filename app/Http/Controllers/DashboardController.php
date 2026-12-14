@@ -234,7 +234,7 @@ class DashboardController extends Controller
      */
     protected function resolveActivePeriod(string $unit, ?object $unitStudent, ?object $parentStudent): array
     {
-        $academicYearName = $parentStudent?->academic_year ?: '2026/2027';
+        $academicYearName = $parentStudent?->academic_year ?: '-';
         $semesterLabel = 'Semester Berjalan';
 
         try {
@@ -442,11 +442,41 @@ class DashboardController extends Controller
                 ->first();
 
             $teacherName = $primaryHomeroomName;
-            $recordedById = $rawTodayAtt?->recorded_by ?? $rawLatestAtt?->recorded_by;
-            if ($recordedById) {
-                $teacherRow = DB::connection($unit)->table('employees')->where('id', $recordedById)->first();
-                if ($teacherRow) {
-                    $teacherName = $this->formatEmployeeName($teacherRow);
+            $attClassroomId = $rawTodayAtt?->classroom_id ?? $rawLatestAtt?->classroom_id;
+            if ($attClassroomId) {
+                $assignEmp = DB::connection($unit)->table('homeroom_assignments')
+                    ->join('employees', 'homeroom_assignments.employee_id', '=', 'employees.id')
+                    ->where('homeroom_assignments.classroom_id', $attClassroomId)
+                    ->orderByRaw("CASE WHEN homeroom_assignments.role = 'wali_kelas' THEN 0 ELSE 1 END")
+                    ->orderByDesc('homeroom_assignments.is_active')
+                    ->select('employees.front_title', 'employees.name', 'employees.back_title', 'employees.gender')
+                    ->first();
+
+                if ($assignEmp) {
+                    $teacherName = $this->formatEmployeeName($assignEmp);
+                } else {
+                    $clsEmp = DB::connection($unit)->table('classrooms')
+                        ->join('employees', 'classrooms.homeroom_teacher_id', '=', 'employees.id')
+                        ->where('classrooms.id', $attClassroomId)
+                        ->select('employees.front_title', 'employees.name', 'employees.back_title', 'employees.gender')
+                        ->first();
+                    if ($clsEmp) {
+                        $teacherName = $this->formatEmployeeName($clsEmp);
+                    }
+                }
+            }
+
+            if (! $teacherName) {
+                $recordedById = $rawTodayAtt?->recorded_by ?? $rawLatestAtt?->recorded_by;
+                if ($recordedById) {
+                    $teacherRow = DB::connection($unit)->table('users')
+                        ->join('employees', 'users.employee_id', '=', 'employees.id')
+                        ->where('users.id', $recordedById)
+                        ->select('employees.front_title', 'employees.name', 'employees.back_title', 'employees.gender')
+                        ->first();
+                    if ($teacherRow) {
+                        $teacherName = $this->formatEmployeeName($teacherRow);
+                    }
                 }
             }
 
@@ -570,7 +600,7 @@ class DashboardController extends Controller
                     continue;
                 }
 
-                $teacherName = $cls['teacher_name'] ?: 'Ustadzah Pendamping';
+                $teacherName = $cls['teacher_name'] ?: 'Wali Kelas / Guru Pendamping';
                 if (! empty($rawJournal->teacher_id)) {
                     $teacherRow = DB::connection('paud')->table('employees')->where('id', $rawJournal->teacher_id)->first();
                     if ($teacherRow) {
@@ -840,22 +870,14 @@ class DashboardController extends Controller
     }
 
     /**
-     * Format nama pegawai beserta gelar & sapaan Ustadz/Ustadzah.
+     * Format nama pegawai beserta gelar akademik.
      */
     protected function formatEmployeeName(object $emp): string
     {
         $prefix = ! empty($emp->front_title) ? trim($emp->front_title) . ' ' : '';
         $suffix = ! empty($emp->back_title) ? ', ' . trim($emp->back_title) : '';
-        $fullName = trim($prefix . ($emp->name ?? '') . $suffix);
 
-        $gender = strtoupper((string) ($emp->gender ?? ''));
-        $sapaan = ($gender === 'L' || $gender === 'LAKI-LAKI') ? 'Ustadz ' : (($gender === 'P' || $gender === 'PEREMPUAN') ? 'Ustadzah ' : '');
-
-        if ($sapaan && ! str_starts_with(strtolower($fullName), 'ustadz')) {
-            return $sapaan . $fullName;
-        }
-
-        return $fullName;
+        return trim($prefix . trim((string) ($emp->name ?? '')) . $suffix);
     }
 
     /**

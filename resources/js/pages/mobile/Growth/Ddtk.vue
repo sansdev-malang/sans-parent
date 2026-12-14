@@ -5,7 +5,8 @@ import { HeartPulse } from '@lucide/vue';
 withDefaults(
     defineProps<{
         isPaud?: boolean;
-        latest: {
+        hasData?: boolean;
+        latest?: {
             check_date: string;
             height: number;
             weight: number;
@@ -18,7 +19,7 @@ withDefaults(
             ears: string;
             kpsp: string;
             doctor_note: string;
-        };
+        } | null;
         history: Array<{
             period: string;
             height: number;
@@ -29,6 +30,8 @@ withDefaults(
     }>(),
     {
         isPaud: true,
+        hasData: false,
+        latest: null,
         history: () => [],
     },
 );
@@ -45,6 +48,12 @@ withDefaults(
                 <Link href="/academics/cbt" class="px-4 py-2 rounded-2xl bg-[#009846] text-white text-xs font-bold">Nilai CBT</Link>
                 <Link href="/reports" class="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-xs font-bold">Rapor</Link>
             </div>
+        </div>
+
+        <div v-else-if="!hasData || !latest" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-6 text-center space-y-2">
+            <HeartPulse class="w-8 h-8 text-slate-300 dark:text-zinc-600 mx-auto" />
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Belum Ada Data Pengukuran DDTK</h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Catatan tinggi, berat badan, dan skrining SDIDTK akan tampil otomatis setelah diinput oleh tim PAUD.</p>
         </div>
 
         <template v-else>

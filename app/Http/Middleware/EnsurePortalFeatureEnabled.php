@@ -14,6 +14,12 @@ class EnsurePortalFeatureEnabled
      */
     public function handle(Request $request, Closure $next, string $feature): Response
     {
+        if (PortalSetting::isFeatureHidden($feature)) {
+            return redirect()
+                ->route('dashboard')
+                ->with('info', 'Layanan Kantin Sehat & Saku sementara disembunyikan.');
+        }
+
         $user = $request->user();
         $student = $user?->currentStudent();
 

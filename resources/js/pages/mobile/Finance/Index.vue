@@ -12,27 +12,35 @@ interface ActiveBill {
     status_label: string;
 }
 
-const props = defineProps<{
-    activeBills: ActiveBill[];
-    paidHistory: Array<{
-        id: number;
-        title: string;
-        amount_formatted: string;
-        paid_at: string;
-        method: string;
-        receipt_no: string;
-    }>;
-    virtualAccounts: Array<{
-        bank: string;
-        va_number: string;
-        account_name: string;
-    }>;
-    summary: {
-        total_unpaid_formatted: string;
-        unpaid_count: number;
-        latest_payment_date: string;
-    };
-}>();
+const props = withDefaults(
+    defineProps<{
+        isIntegrated?: boolean;
+        unitName?: string;
+        activeBills: ActiveBill[];
+        paidHistory: Array<{
+            id: number;
+            title: string;
+            amount_formatted: string;
+            paid_at: string;
+            method: string;
+            receipt_no: string;
+        }>;
+        virtualAccounts: Array<{
+            bank: string;
+            va_number: string;
+            account_name: string;
+        }>;
+        summary: {
+            total_unpaid_formatted: string;
+            unpaid_count: number;
+            latest_payment_date: string;
+        };
+    }>(),
+    {
+        isIntegrated: false,
+        unitName: '',
+    },
+);
 
 const activeTab = ref<'bills' | 'history'>('bills');
 const isPayModalOpen = ref(false);
@@ -119,9 +127,14 @@ const copyVa = (text: string) => {
                 </button>
             </div>
 
-            <div v-if="activeBills.length === 0" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-8 text-center space-y-2">
+            <div v-if="activeBills.length === 0" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-8 text-center space-y-1.5">
                 <CheckCircle2 class="w-8 h-8 text-[#009846] mx-auto" />
-                <p class="text-xs font-bold text-slate-700 dark:text-zinc-200">Semua tagihan sudah lunas.</p>
+                <p class="text-xs font-bold text-slate-700 dark:text-zinc-200">
+                    {{ isIntegrated ? 'Tidak ada tagihan aktif saat ini.' : 'Sistem keuangan unit belum terhubung.' }}
+                </p>
+                <p v-if="!isIntegrated" class="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Silakan hubungi bagian Keuangan / Tata Usaha {{ unitName || 'unit sekolah' }} untuk info tagihan terbaru.
+                </p>
             </div>
         </section>
 
@@ -147,6 +160,10 @@ const copyVa = (text: string) => {
                         <span>Kuitansi</span>
                     </a>
                 </div>
+            </div>
+            <div v-if="paidHistory.length === 0" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-8 text-center space-y-1.5">
+                <Wallet class="w-7 h-7 text-slate-300 dark:text-zinc-600 mx-auto" />
+                <p class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Belum ada riwayat transaksi pembayaran.</p>
             </div>
         </section>
     </div>

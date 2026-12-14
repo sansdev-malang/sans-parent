@@ -132,10 +132,18 @@ class AnnouncementController extends Controller
             }
         }
 
+        $periodName = $student?->academic_year ?: null;
+        if (! $periodName) {
+            try {
+                $periodName = DB::connection($unit)->table('academic_years')->where('is_active', 1)->value('name')
+                    ?? DB::connection($unit)->table('academic_years')->orderByDesc('start_date')->value('name');
+            } catch (\Throwable) {}
+        }
+
         $summary = [
             'upcoming_events' => count($announcements),
             'active_circulars' => count(array_filter($announcements, fn ($a) => $a['has_attachment'])),
-            'academic_period' => 'Tahun Ajaran ' . ($student?->academic_year ?? '2026/2027'),
+            'academic_period' => $periodName ? 'Tahun Ajaran ' . $periodName : 'Tahun Ajaran Aktif',
         ];
 
         return mobile_inertia('Announcements/Index', [

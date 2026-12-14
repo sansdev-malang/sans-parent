@@ -81,7 +81,7 @@ class CbtResultController extends Controller
                 $scores = $rawScores->map(function ($item) {
                     $scoreVal = (float) $item->score;
                     $maxScoreVal = (float) ($item->max_score ?: 100);
-                    $avgScoreVal = (float) ($item->class_average ?: 80);
+                    $avgScoreVal = $item->class_average !== null ? (float) $item->class_average : null;
 
                     return [
                         'id' => $item->id,

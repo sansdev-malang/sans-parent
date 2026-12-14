@@ -341,9 +341,9 @@ const getRoleBadgeClass = (role: string) => {
                                 reports: 'Rapor Digital',
                                 attendance: 'Presensi Kehadiran',
                                 permits: 'Surat Izin Digital',
-                                finance: 'Tagihan & SPP',
-                                canteen: 'Kantin Sehat (Pay)',
                                 pickup: 'Penjemputan Siswa',
+                                dossier: 'Buku Induk Siswa',
+                                announcements: 'Pengumuman Sekolah',
                                 journal: 'Jurnal Belajar',
                                 cbt: 'Evaluasi & Nilai CBT',
                                 ddtk: 'Tumbuh Kembang DDTK'

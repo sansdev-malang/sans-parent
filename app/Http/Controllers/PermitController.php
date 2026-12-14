@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class PermitController extends Controller
@@ -22,33 +22,83 @@ class PermitController extends Controller
         $nis = $student?->nis;
 
         $unitStudent = null;
-        if ($nis) {
-            try {
-                $unitStudent = DB::connection($unit)->table('students')->where('nis', $nis)->first();
-            } catch (\Throwable $e) {}
+        try {
+            if ($nis || ! empty($student?->nisn)) {
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where(function ($q) use ($nis, $student) {
+                        if ($nis) {
+                            $q->where('nis', $nis);
+                        }
+                        if (! empty($student?->nisn)) {
+                            $nis ? $q->orWhere('nisn', $student->nisn) : $q->where('nisn', $student->nisn);
+                        }
+                    })
+                    ->first();
+            }
+
+            if (! $unitStudent && ! empty($student?->name)) {
+                $cleanName = trim(explode(',', (string) $student->name)[0]);
+                if ($cleanName !== '') {
+                    $unitStudent = DB::connection($unit)->table('students')
+                        ->where('full_name', 'like', "%{$cleanName}%")
+                        ->first();
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         $permits = [];
         $homeroomTeacher = 'Wali Kelas';
+        $activePeriod = $student?->academic_year ?: 'Tahun Ajaran Aktif';
+
+        try {
+            $activeAy = DB::connection($unit)->table('academic_years')->where('is_active', 1)->first()
+                ?? DB::connection($unit)->table('academic_years')->orderByDesc('start_date')->first();
+            if ($activeAy && ! empty($activeAy->name)) {
+                $semPart = ! empty($activeAy->semester) ? 'Semester ' . ucfirst((string) $activeAy->semester) . ' ' : '';
+                $activePeriod = trim($semPart . $activeAy->name);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         if ($unitStudent) {
             try {
-                // Ambil data wali kelas
+                // Ambil data wali kelas riil (homeroom_assignments -> classrooms.homeroom_teacher_id)
                 if ($unitStudent->classroom_id) {
-                    $homeroom = DB::connection($unit)->table('homeroom_assignments')
-                        ->where('classroom_id', $unitStudent->classroom_id)
+                    $emp = DB::connection($unit)->table('homeroom_assignments')
+                        ->join('employees', 'homeroom_assignments.employee_id', '=', 'employees.id')
+                        ->where('homeroom_assignments.classroom_id', $unitStudent->classroom_id)
+                        ->orderByRaw("CASE WHEN homeroom_assignments.role = 'wali_kelas' THEN 0 ELSE 1 END")
+                        ->orderByDesc('homeroom_assignments.is_active')
+                        ->select('employees.front_title', 'employees.name', 'employees.back_title')
                         ->first();
-                    if ($homeroom && $homeroom->employee_id) {
-                        $emp = DB::connection($unit)->table('employees')->where('id', $homeroom->employee_id)->first();
-                        if ($emp) {
-                            $homeroomTeacher = 'Ustadz/ah ' . $emp->name;
-                        }
+
+                    if (! $emp) {
+                        $emp = DB::connection($unit)->table('classrooms')
+                            ->join('employees', 'classrooms.homeroom_teacher_id', '=', 'employees.id')
+                            ->where('classrooms.id', $unitStudent->classroom_id)
+                            ->select('employees.front_title', 'employees.name', 'employees.back_title')
+                            ->first();
+                    }
+
+                    if ($emp && ! empty($emp->name)) {
+                        $prefix = ! empty($emp->front_title) ? trim($emp->front_title) . ' ' : '';
+                        $suffix = ! empty($emp->back_title) ? ', ' . trim($emp->back_title) : '';
+                        $homeroomTeacher = trim($prefix . trim($emp->name) . $suffix);
                     }
                 }
 
                 $rawPermits = DB::connection($unit)->table('student_permits')
-                    ->leftJoin('employees', 'student_permits.approved_by', '=', 'employees.id')
-                    ->select('student_permits.*', 'employees.name as teacher_name')
+                    ->leftJoin('users as app_user', 'student_permits.approved_by', '=', 'app_user.id')
+                    ->leftJoin('employees as app_emp', 'app_user.employee_id', '=', 'app_emp.id')
+                    ->select(
+                        'student_permits.*',
+                        'app_emp.front_title as app_front_title',
+                        'app_emp.name as app_emp_name',
+                        'app_emp.back_title as app_back_title'
+                    )
                     ->where('student_permits.student_id', $unitStudent->id)
                     ->orderBy('student_permits.created_at', 'desc')
                     ->get();
@@ -71,6 +121,13 @@ class PermitController extends Controller
                         default => 'Menunggu Verifikasi',
                     };
 
+                    $approverFormatted = null;
+                    if (! empty($row->app_emp_name)) {
+                        $pPrefix = ! empty($row->app_front_title) ? trim($row->app_front_title) . ' ' : '';
+                        $pSuffix = ! empty($row->app_back_title) ? ', ' . trim($row->app_back_title) : '';
+                        $approverFormatted = trim($pPrefix . trim($row->app_emp_name) . $pSuffix);
+                    }
+
                     $permits[] = [
                         'id' => $row->id,
                         'type' => $row->type,
@@ -80,12 +137,12 @@ class PermitController extends Controller
                         'duration' => $diffDays . ' Hari',
                         'reason' => $row->reason,
                         'doctor_note' => $row->attachment_path ? 'Ada Lampiran Berkas' : 'Tanpa Lampiran Dokumen',
-                        'attachment_url' => $row->attachment_path ? asset($row->attachment_path) : null,
+                        'attachment_url' => $row->attachment_path ? Student::resolveMediaUrl($row->attachment_path, $unit) : null,
                         'status' => $row->status,
                         'status_label' => $statusLabel,
                         'teacher_note' => $row->teacher_note ?: ($row->status === 'approved' ? 'Surat izin telah diverifikasi dan disetujui oleh wali kelas.' : ($row->status === 'rejected' ? 'Mohon maaf izin belum dapat disetujui.' : 'Surat telah diterima dan menunggu verifikasi wali kelas di sekolah.')),
                         'approved_at' => $row->approved_at ? Carbon::parse($row->approved_at)->translatedFormat('d M Y, H:i') . ' WIB' : 'Diajukan ' . Carbon::parse($row->created_at)->translatedFormat('d M Y, H:i') . ' WIB',
-                        'approved_by' => $row->teacher_name ? 'Ustadz/ah ' . $row->teacher_name : ($row->status === 'approved' ? 'Wali Kelas' : 'Menunggu verifikasi guru kelas'),
+                        'approved_by' => $approverFormatted ?: ($row->status === 'approved' ? $homeroomTeacher : 'Menunggu verifikasi wali kelas'),
                     ];
                 }
             } catch (\Throwable $e) {
@@ -98,6 +155,7 @@ class PermitController extends Controller
             'approved_count' => count(array_filter($permits, fn ($p) => ($p['status'] ?? '') === 'approved')),
             'pending_count' => count(array_filter($permits, fn ($p) => ($p['status'] ?? '') === 'pending')),
             'homeroom_teacher' => $homeroomTeacher,
+            'active_period' => $activePeriod,
         ];
 
         return mobile_inertia('Permits/Index', [

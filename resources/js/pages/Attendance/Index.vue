@@ -110,7 +110,7 @@ const unitAttendanceWaUrl = computed(() => {
     const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
     return buildWhatsappUrl(
         phone,
-        `Halo Ustadz/Ustadzah, saya wali murid dari ${activeStudent.value?.name || ''} ingin mengonfirmasi kehadiran/izin ananda.`,
+        `Assalamu'alaikum Wali Kelas / Admin Sekolah, saya wali murid dari ${activeStudent.value?.name || ''} ingin mengonfirmasi kehadiran/izin ananda.`,
     );
 });
 

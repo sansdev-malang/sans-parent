@@ -27,7 +27,7 @@ test('authenticated parent can view permits index and submit a permit', function
     $storeResponse->assertRedirect();
 });
 
-test('authenticated parent can view canteen card, top up, and update daily limit', function () {
+test('authenticated parent is redirected when canteen feature is temporarily hidden', function () {
     $user = User::factory()->create();
     $student = Student::create([
         'unit' => 'smp',
@@ -40,17 +40,6 @@ test('authenticated parent can view canteen card, top up, and update daily limit
     $user->update(['active_student_id' => $student->id]);
 
     $response = $this->actingAs($user)->get('/canteen');
-    $response->assertOk();
-
-    $topUpResponse = $this->actingAs($user)->post('/canteen/topup', [
-        'amount' => 50000,
-    ]);
-    $topUpResponse->assertRedirect();
-
-    $limitResponse = $this->actingAs($user)->post('/canteen/limit', [
-        'daily_limit' => 30000,
-        'allergies' => 'Alergi kacang tanah',
-    ]);
-    $limitResponse->assertRedirect();
+    $response->assertRedirect(route('dashboard'));
 });
 

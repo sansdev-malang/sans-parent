@@ -61,7 +61,7 @@ const unitAttendanceWaUrl = computed(() => {
     const contacts: HelpdeskContactItem[] = (page.props as any).helpdeskContacts || [];
     const matched = contacts.find((c) => c.is_active && c.unit === unit) || contacts.find((c) => c.is_active && c.unit === 'all');
     const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
-    return buildWhatsappUrl(phone, `Halo Ustadz/Ustadzah, saya wali murid dari ${activeStudent.value?.name || ''} ingin konfirmasi presensi ananda.`);
+    return buildWhatsappUrl(phone, `Assalamu'alaikum Wali Kelas / Admin Sekolah, saya wali murid dari ${activeStudent.value?.name || ''} ingin konfirmasi presensi ananda.`);
 });
 
 const onAcademicYearChange = (val: string | number) => {

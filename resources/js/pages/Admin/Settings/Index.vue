@@ -63,7 +63,6 @@ const allFeatureCatalog = [
     { key: 'reports', label: 'Rapor Digital Resmi', desc: 'Akses dokumen e-Rapor resmi & unduh PDF per semester', icon: GraduationCap, color: 'text-purple-600 bg-purple-500/10', scope: 'all' },
     { key: 'attendance', label: 'Presensi & Kehadiran', desc: 'Monitoring kehadiran harian & rekap bulanan siswa', icon: CalendarCheck, color: 'text-teal-600 bg-teal-500/10', scope: 'all' },
     { key: 'permits', label: 'Surat Izin Digital', desc: 'Pengajuan surat izin sakit / keperluan online oleh wali murid', icon: FileText, color: 'text-amber-600 bg-amber-500/10', scope: 'all' },
-    { key: 'canteen', label: 'Kantin Sehat & Saku', desc: 'Pantauan saldo saku, batas jajan harian & riwayat kantin', icon: UtensilsCrossed, color: 'text-pink-600 bg-pink-500/10', scope: 'all' },
     { key: 'pickup', label: 'Digital Pickup & Penjemputan', desc: 'Antrean jemput pulang live & delegasi penjemput', icon: QrCode, color: 'text-cyan-600 bg-cyan-500/10', scope: 'all' },
     { key: 'dossier', label: 'Buku Induk Siswa (2-Arah)', desc: 'Pembaruan data pokok murid yang tersinkron ke unit sekolah', icon: FileText, color: 'text-emerald-600 bg-emerald-500/10', scope: 'all' },
     { key: 'announcements', label: 'Pengumuman Sekolah', desc: 'Siaran pengumuman unit dan rombel kelas untuk wali murid', icon: Bell, color: 'text-amber-600 bg-amber-500/10', scope: 'all' },

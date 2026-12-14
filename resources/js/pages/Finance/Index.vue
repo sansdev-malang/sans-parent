@@ -63,13 +63,18 @@ type Summary = {
 };
 
 type Props = {
+    isIntegrated?: boolean;
+    unitName?: string;
     activeBills: ActiveBill[];
     paidHistory: PaidHistory[];
     virtualAccounts: VirtualAccount[];
     summary: Summary;
 };
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    isIntegrated: false,
+    unitName: '',
+});
 
 // Modal bayar state
 const isPayModalOpen = ref(false);
@@ -124,13 +129,27 @@ const copyToClipboard = (text: string) => {
             </Button>
         </div>
 
+        <!-- Status Integrasi Keuangan Unit -->
+        <div
+            v-if="!props.isIntegrated"
+            class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 sm:px-4 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300"
+        >
+            <AlertCircle class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div>
+                <p class="font-semibold">Sistem Keuangan &amp; Tagihan SPP Unit {{ props.unitName }} Belum Terhubung</p>
+                <p class="text-[11px] opacity-90 mt-0.5">
+                    Data tagihan riil akan otomatis tampil apabila modul pembayaran unit telah terhubung. Untuk informasi tagihan atau pembayaran terkini, silakan hubungi bagian Keuangan / Tata Usaha sekolah.
+                </p>
+            </div>
+        </div>
+
         <!-- Ringkasan Keuangan (Clean Metric Cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div class="rounded-xl border border-border/80 bg-card p-4">
                 <div class="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
                     <span>Total Tagihan Aktif</span>
                     <span class="inline-flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
-                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span class="w-2 h-2 rounded-full" :class="props.summary.unpaid_count > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'"></span>
                         {{ props.summary.unpaid_count }} Belum Lunas
                     </span>
                 </div>
@@ -138,37 +157,37 @@ const copyToClipboard = (text: string) => {
                     {{ props.summary.total_unpaid_formatted }}
                 </div>
                 <p class="text-[11px] text-muted-foreground mt-1">
-                    Jatuh tempo terdekat: 10 November 2026
+                    {{ props.activeBills.length > 0 ? `Jatuh tempo terdekat: ${props.activeBills[0].due_date}` : 'Belum ada tagihan tercatat' }}
                 </p>
             </div>
 
             <div class="rounded-xl border border-border/80 bg-card p-4">
                 <div class="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
                     <span>Pembayaran Terakhir</span>
-                    <span class="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        Terverifikasi
+                    <span class="inline-flex items-center gap-1.5 font-medium" :class="props.paidHistory.length > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+                        <span class="w-2 h-2 rounded-full" :class="props.paidHistory.length > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/40'"></span>
+                        {{ props.paidHistory.length > 0 ? 'Terverifikasi' : 'Belum ada' }}
                     </span>
                 </div>
                 <div class="text-2xl font-bold tracking-tight text-foreground">
                     {{ props.summary.latest_payment_date }}
                 </div>
                 <p class="text-[11px] text-muted-foreground mt-1">
-                    Via Bank Syariah Indonesia (BSI) VA
+                    {{ props.paidHistory.length > 0 ? `Via ${props.paidHistory[0].method}` : 'Menunggu sinkronisasi transaksi' }}
                 </p>
             </div>
 
             <div class="rounded-xl border border-border/80 bg-card p-4">
                 <div class="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-                    <span>Kanal Pembayaran Otomatis</span>
-                    <span class="text-muted-foreground text-[11px]">Real-time 24/7</span>
+                    <span>Kanal Pembayaran</span>
+                    <span class="text-muted-foreground text-[11px]">{{ props.isIntegrated ? 'Aktif' : 'Informasi Unit' }}</span>
                 </div>
                 <div class="text-sm font-semibold text-foreground flex items-center gap-2 mt-1">
                     <Building2 class="w-4 h-4 text-primary" />
-                    BSI • Mandiri • BCA • QRIS
+                    Tata Usaha / Keuangan {{ props.unitName }}
                 </div>
                 <p class="text-[11px] text-muted-foreground mt-1.5">
-                    Konfirmasi pembayaran otomatis tanpa perlu kirim struk WhatsApp.
+                    Hubungi petugas keuangan sekolah apabila membutuhkan rekap tagihan manual.
                 </p>
             </div>
         </div>

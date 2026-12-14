@@ -30,6 +30,8 @@ class JournalController extends Controller
                 'journals' => [],
                 'summary' => [
                     'total_entries_month' => 0,
+                    'weekly_feedbacks_count' => 0,
+                    'active_classroom' => $student?->classroom ?: '-',
                     'prayer_habituation' => '-',
                     'tahfidz_progress' => '-',
                 ],
@@ -86,12 +88,20 @@ class JournalController extends Controller
                             };
 
                             $teacherFormatted = null;
-                            if ($c->homeroom_teacher_id) {
-                                $t = DB::connection('paud')->table('employees')->where('id', $c->homeroom_teacher_id)->first();
+                            $empId = $c->homeroom_teacher_id;
+                            if (! $empId) {
+                                $assign = DB::connection('paud')->table('homeroom_assignments')
+                                    ->where('classroom_id', $c->id)
+                                    ->orderByRaw("CASE WHEN role = 'wali_kelas' THEN 0 ELSE 1 END")
+                                    ->first();
+                                $empId = $assign?->employee_id;
+                            }
+                            if ($empId) {
+                                $t = DB::connection('paud')->table('employees')->where('id', $empId)->first();
                                 if ($t) {
-                                    $prefix = $t->front_title ? $t->front_title . ' ' : '';
-                                    $suffix = $t->back_title ? ', ' . $t->back_title : '';
-                                    $teacherFormatted = 'Ustadzah ' . trim($prefix . $t->name . $suffix);
+                                    $prefix = $t->front_title ? trim($t->front_title) . ' ' : '';
+                                    $suffix = $t->back_title ? ', ' . trim($t->back_title) : '';
+                                    $teacherFormatted = trim($prefix . trim($t->name) . $suffix);
                                 }
                             }
 
@@ -270,20 +280,12 @@ class JournalController extends Controller
 
                     // Nama & Peran Guru
                     $teacherFullName = $row->teacher_name
-                        ? trim(($row->front_title ? $row->front_title . ' ' : 'Ustadzah ') . $row->teacher_name . ($row->back_title ? ', ' . $row->back_title : ''))
-                        : 'Wali Kelas / Guru Sentra';
+                        ? trim(($row->front_title ? trim($row->front_title) . ' ' : '') . trim($row->teacher_name) . ($row->back_title ? ', ' . trim($row->back_title) : ''))
+                        : ($homeroomTeacherName ?: 'Wali Kelas / Guru Sentra');
 
                     $teacherRole = $row->classroom_name
                         ? 'Wali Kelas ' . $row->classroom_name
                         : ($row->teacher_position ?: 'Guru Sentra PAUD');
-
-                    // Pembiasaan Ibadah Harian
-                    $habituation = [
-                        'Senam & Jurnal Pagi',
-                        'Murojaah Surat Pendek',
-                        'Sholat Dhuha Terbimbing',
-                        'Makan Sehat & Mandiri',
-                    ];
 
                     $dateCarbon = Carbon::parse($row->date);
 
@@ -297,7 +299,7 @@ class JournalController extends Controller
                         'teacher_role' => $teacherRole,
                         'activities' => ! empty($activities) ? $activities : [$rawCondition],
                         'raw_condition' => $rawCondition,
-                        'habituation' => $habituation,
+                        'habituation' => [],
                         'note' => $note,
                         'photo_url' => $photoUrl,
                     ];
@@ -306,12 +308,6 @@ class JournalController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-
-        $summary = [
-            'total_entries_month' => count($journals),
-            'prayer_habituation' => '100% Terlaksana',
-            'tahfidz_progress' => 'Juz 30 (Murojaah Rutin Pagi)',
-        ];
 
         // 4. Narasi & Umpan Balik Mingguan Khusus PAUD (2-Arah Guru <-> Wali Murid)
         $weeklyFeedbacks = [];
@@ -343,7 +339,7 @@ class JournalController extends Controller
 
                 $weeklyFeedbacks = $rawFeedbacks->map(function ($row) {
                     $teacherFullName = $row->teacher_name
-                        ? trim(($row->front_title ? $row->front_title . ' ' : 'Ustadzah ') . $row->teacher_name . ($row->back_title ? ', ' . $row->back_title : ''))
+                        ? trim(($row->front_title ? trim($row->front_title) . ' ' : '') . trim($row->teacher_name) . ($row->back_title ? ', ' . trim($row->back_title) : ''))
                         : 'Wali Kelas PAUD';
 
                     $ws = Carbon::parse($row->week_start_date);
@@ -372,6 +368,14 @@ class JournalController extends Controller
         }
 
         $pendingFeedbackCount = collect($weeklyFeedbacks)->filter(fn ($wf) => empty($wf['parent_feedback']))->count();
+
+        $summary = [
+            'total_entries_month' => count($journals),
+            'weekly_feedbacks_count' => count($weeklyFeedbacks),
+            'active_classroom' => $classroomName ?: ($student?->classroom ?: '-'),
+            'prayer_habituation' => count($weeklyFeedbacks) > 0 ? count($weeklyFeedbacks) . ' Pekan' : 'Belum Ada Catatan',
+            'tahfidz_progress' => $homeroomTeacherName ?: 'Wali Kelas PAUD',
+        ];
 
         return mobile_inertia('Academics/Journal', [
             'isPaud' => true,
@@ -450,7 +454,7 @@ class JournalController extends Controller
                     'updated_at' => now(),
                 ]);
 
-            return back()->with('success', 'Terima kasih, feedback Anda berhasil dikirim ke Ustadzah/Wali Kelas PAUD.');
+            return back()->with('success', 'Terima kasih, feedback Anda berhasil dikirim ke Wali Kelas PAUD.');
         } catch (\Throwable $e) {
             report($e);
             return back()->with('error', 'Gagal menyimpan feedback: ' . $e->getMessage());

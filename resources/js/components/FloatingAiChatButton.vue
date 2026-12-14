@@ -34,7 +34,7 @@ const handleButtonClick = () => {
                         Butuh info ananda?
                     </p>
                     <p class="text-[10px] text-muted-foreground leading-snug mt-0.5">
-                        Tanyakan presensi, SPP, atau kantin ke SANS AI.
+                        Tanyakan presensi, rapor, atau layanan ke SANS AI.
                     </p>
                 </div>
                 <button

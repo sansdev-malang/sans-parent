@@ -24,7 +24,6 @@ const categoryOptions = [
     { value: 'tata_usaha', label: 'Tata Usaha / Admin Unit' },
     { value: 'keuangan', label: 'Keuangan & SPP' },
     { value: 'penjemputan', label: 'Penjemputan & Gerbang' },
-    { value: 'kantin', label: 'Kantin Sehat & Saldo' },
     { value: 'lainnya', label: 'Layanan Lainnya' },
 ];
 const categoryLabel = (val: string) => categoryOptions.find((c) => c.value === val)?.label || val;

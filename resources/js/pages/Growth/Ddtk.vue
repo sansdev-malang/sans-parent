@@ -71,12 +71,15 @@ type HistoryItem = {
 
 type Props = {
     isPaud?: boolean;
-    latest: LatestDdtk;
+    hasData?: boolean;
+    latest?: LatestDdtk | null;
     history: HistoryItem[];
 };
 
 const props = withDefaults(defineProps<Props>(), {
     isPaud: true,
+    hasData: false,
+    latest: null,
     history: () => [],
 });
 
@@ -103,7 +106,7 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                 </p>
             </div>
 
-            <div v-if="isPaud" class="text-left sm:text-right text-xs text-muted-foreground">
+            <div v-if="isPaud && latest" class="text-left sm:text-right text-xs text-muted-foreground">
                 <p class="text-[10px]">Pemeriksaan Terakhir</p>
                 <p class="font-semibold text-foreground text-xs sm:text-sm">{{ latest.check_date }}</p>
             </div>
@@ -134,6 +137,20 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                             <span>Lihat Dokumen Rapor</span>
                         </Button>
                     </Link>
+                </div>
+            </div>
+        </div>
+
+        <div v-else-if="!hasData || !latest" class="py-8">
+            <div class="max-w-2xl mx-auto rounded-2xl border border-border/70 bg-card p-6 sm:p-8 text-center space-y-3 shadow-xs">
+                <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
+                    <HeartPulse class="w-6 h-6" />
+                </div>
+                <div class="space-y-1">
+                    <h3 class="text-base font-bold text-foreground">Belum Ada Data Pengukuran DDTK / SDIDTK</h3>
+                    <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
+                        Data tinggi badan, berat badan, lingkar kepala, dan hasil skrining kesehatan akan tampil otomatis di sini setelah dicatat oleh wali kelas atau tim pendamping PAUD pada database unit.
+                    </p>
                 </div>
             </div>
         </div>

@@ -37,7 +37,7 @@ type CbtItem = {
     date: string;
     score: number;
     max_score: number;
-    class_average: number;
+    class_average: number | null;
     status: string;
     note: string;
 };
@@ -245,7 +245,7 @@ const onTypeChange = (type: string) => {
                         <div class="flex items-center gap-1.5 text-muted-foreground">
                             <Users class="h-3 w-3" />
                             <span>
-                                Rata-rata kelas: {{ item.class_average }}
+                                Rata-rata kelas: {{ item.class_average ?? '-' }}
                             </span>
                         </div>
                         <div class="border-l border-border/50 pl-3">

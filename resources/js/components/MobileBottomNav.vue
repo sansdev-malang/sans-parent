@@ -72,14 +72,6 @@ const isTabActive = (path: string) => {
 
 const allMenuItems = [
     {
-        title: 'Kantin Sehat & Saku',
-        description: 'Saldo saku digital & pantauan alergi',
-        href: '/canteen',
-        featureKey: 'canteen',
-        icon: UtensilsCrossed,
-        color: 'text-pink-600 dark:text-pink-400 bg-pink-500/15 dark:bg-pink-500/20',
-    },
-    {
         title: 'Surat Izin Digital',
         description: 'Pengajuan izin sakit & keperluan',
         href: '/permits',
@@ -629,7 +621,7 @@ const triggerPwaInstall = () => {
                             <span class="text-xs font-bold text-foreground">Helpdesk Layanan Sekolah</span>
                             <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">Online</span>
                         </div>
-                        <div class="text-[11px] text-muted-foreground truncate">Bantuan presensi, SPP, saldo kantin &amp; kendala portal</div>
+                        <div class="text-[11px] text-muted-foreground truncate">Bantuan presensi, rapor, jemputan &amp; kendala portal</div>
                     </div>
                 </div>
                 <Sparkles class="w-4 h-4 text-emerald-500 shrink-0" />

@@ -77,9 +77,20 @@ class DdtkController extends Controller
                     ->where('id', $unitStudent->classroom_id)
                     ->first();
 
-                if ($classroom && ! empty($classroom->homeroom_teacher_id)) {
-                    $homeroomTeacher = DB::connection('paud')->table('users')
+                $assignEmp = DB::connection('paud')->table('homeroom_assignments')
+                    ->join('employees', 'homeroom_assignments.employee_id', '=', 'employees.id')
+                    ->where('homeroom_assignments.classroom_id', $unitStudent->classroom_id)
+                    ->orderByRaw("CASE WHEN homeroom_assignments.role = 'wali_kelas' THEN 0 ELSE 1 END")
+                    ->orderByDesc('homeroom_assignments.is_active')
+                    ->select('employees.front_title', 'employees.name', 'employees.back_title')
+                    ->first();
+
+                if ($assignEmp) {
+                    $homeroomTeacher = $assignEmp;
+                } elseif ($classroom && ! empty($classroom->homeroom_teacher_id)) {
+                    $homeroomTeacher = DB::connection('paud')->table('employees')
                         ->where('id', $classroom->homeroom_teacher_id)
+                        ->select('front_title', 'name', 'back_title')
                         ->first();
                 }
             }
@@ -100,21 +111,11 @@ class DdtkController extends Controller
                 ->orderBy('id', 'desc')
                 ->get();
 
-            // Jika siswa spesifik ini belum memiliki rekam penimbangan, ambil sampel riil PAUD terkini
-            if ($rawRecords->isEmpty()) {
-                $recentRecords = DB::connection('paud')->table('student_ddtk_records')
-                    ->orderBy('date', 'desc')
-                    ->limit(5)
-                    ->get();
-
-                if ($recentRecords->isNotEmpty()) {
-                    $rawRecords = $recentRecords;
-                }
-            }
-
             if ($rawRecords->isNotEmpty() && ! empty($rawRecords->first()->recorded_by)) {
                 $recorderUser = DB::connection('paud')->table('users')
-                    ->where('id', $rawRecords->first()->recorded_by)
+                    ->leftJoin('employees', 'users.employee_id', '=', 'employees.id')
+                    ->where('users.id', $rawRecords->first()->recorded_by)
+                    ->select('users.name as user_name', 'employees.front_title', 'employees.name as emp_name', 'employees.back_title')
                     ->first();
             }
         } catch (\Throwable $e) {
@@ -123,50 +124,55 @@ class DdtkController extends Controller
 
         // Tentukan nama pendidik/wali kelas pencatat
         $className = $classroom?->name ?? 'PAUD';
-        $recorderName = $homeroomTeacher?->name
-            ?: ($recorderUser?->name ?: 'Wali Kelas ' . $className);
+        $formattedHomeroom = $homeroomTeacher?->name
+            ? trim((! empty($homeroomTeacher->front_title) ? trim($homeroomTeacher->front_title) . ' ' : '') . trim($homeroomTeacher->name) . (! empty($homeroomTeacher->back_title) ? ', ' . trim($homeroomTeacher->back_title) : ''))
+            : null;
+        $formattedRecorder = ! empty($recorderUser?->emp_name)
+            ? trim((! empty($recorderUser->front_title) ? trim($recorderUser->front_title) . ' ' : '') . trim($recorderUser->emp_name) . (! empty($recorderUser->back_title) ? ', ' . trim($recorderUser->back_title) : ''))
+            : ($recorderUser?->user_name ?? null);
+        $recorderName = $formattedHomeroom ?: ($formattedRecorder ?: 'Wali Kelas ' . $className);
         $recorderRole = 'Wali Kelas ' . $className . ' & Tim Pendamping SDIDTK';
 
-        // 3. Format data terkini dan riwayat penimbangan
+        // 3. Format data terkini dan riwayat penimbangan (100% data riil siswa bersangkutan)
         if ($rawRecords->isNotEmpty()) {
             $latestRow = $rawRecords->first();
 
-            $height = (float) $latestRow->height;
-            $weight = (float) $latestRow->weight;
-            $head = $latestRow->head_circumference ? (float) $latestRow->head_circumference : 50.0;
-            $arm = $latestRow->arm_circumference ? (float) $latestRow->arm_circumference : 15.5;
+            $height = (float) ($latestRow->height ?? 0);
+            $weight = (float) ($latestRow->weight ?? 0);
+            $head = $latestRow->head_circumference ? (float) $latestRow->head_circumference : null;
+            $arm = $latestRow->arm_circumference ? (float) $latestRow->arm_circumference : null;
 
             $bmi = ($height > 0 && $weight > 0)
                 ? round($weight / pow($height / 100, 2), 1)
-                : 14.4;
+                : 0;
 
-            $nutritionalStatus = match (true) {
+            $nutritionalStatus = $bmi > 0 ? match (true) {
                 $bmi < 13.5 => 'Gizi Kurang',
                 $bmi <= 17.5 => 'Gizi Baik / Normal',
                 $bmi <= 19.0 => 'Berisiko Gizi Lebih',
                 default => 'Gizi Lebih',
-            };
+            } : '-';
 
-            $whoPercentile = match (true) {
+            $whoPercentile = $bmi > 0 ? match (true) {
                 $bmi >= 15.0 && $bmi <= 16.8 => 'Rentang Ideal (P50)',
                 $bmi < 15.0 => 'Rentang Normal (P25 - P50)',
                 default => 'Rentang Normal (P50 - P75)',
-            };
+            } : '-';
 
-            $headStatus = ($head >= 47.0 && $head <= 53.0)
-                ? 'Normal (Baku WHO)'
-                : ($head > 53.0 ? 'Di Atas Rata-rata' : 'Perlu Pantauan');
+            $headStatus = $head !== null
+                ? (($head >= 47.0 && $head <= 53.0) ? 'Normal (Baku WHO)' : ($head > 53.0 ? 'Di Atas Rata-rata' : 'Perlu Pantauan'))
+                : 'Belum diukur';
 
-            $armStatus = ($arm >= 12.5)
-                ? 'Gizi Baik (Bebas KEP)'
-                : 'Perlu Asupan Tambahan';
+            $armStatus = $arm !== null
+                ? ($arm >= 12.5 ? 'Gizi Baik (Bebas KEP)' : 'Perlu Asupan Tambahan')
+                : 'Belum diukur';
 
             $kpspResult = ! empty($latestRow->kpsp_result)
                 ? $latestRow->kpsp_result
-                : 'Sesuai Tahap Perkembangan Usia (Kemenkes)';
+                : 'Sesuai catatan pemeriksaan SDIDTK';
 
             $latest = [
-                'check_date' => $latestRow->date ? Carbon::parse($latestRow->date)->translatedFormat('d F Y') : '24 November 2026',
+                'check_date' => $latestRow->date ? Carbon::parse($latestRow->date)->translatedFormat('d F Y') : '-',
                 'height' => $height,
                 'weight' => $weight,
                 'head_circumference' => $head,
@@ -175,30 +181,37 @@ class DdtkController extends Controller
                 'arm_status' => $armStatus,
                 'bmi' => $bmi,
                 'nutritional_status' => $nutritionalStatus,
-                'stunting_status' => 'Tinggi Normal (Sesuai Usia)',
+                'stunting_status' => $height > 0 ? 'Tercatat pada pemeriksaan SDIDTK' : '-',
                 'who_percentile' => $whoPercentile,
                 'vision' => ($latestRow->visus_right || $latestRow->visus_left)
-                    ? "Kanan: {$latestRow->visus_right}, Kiri: {$latestRow->visus_left}"
-                    : 'Visus Normal (Tanpa Keluhan)',
-                'dental' => $latestRow->dental_health ?: 'Gigi Susu Bersih, Bebas Karies',
-                'ears' => 'Bersih & Pendengaran Baik',
+                    ? trim(($latestRow->visus_right ? 'Kanan: ' . $latestRow->visus_right : '') . ($latestRow->visus_right && $latestRow->visus_left ? ', ' : '') . ($latestRow->visus_left ? 'Kiri: ' . $latestRow->visus_left : ''))
+                    : 'Belum ada data visus',
+                'dental' => $latestRow->dental_health ?: 'Belum ada catatan gigi',
+                'ears' => 'Tercatat saat skrining',
                 'kpsp' => $kpspResult,
-                'doctor_note' => $latestRow->notes ?: 'Pertumbuhan fisik dan kesehatan sangat optimal. Pola makan seimbang, aktivitas motorik kasar dan halus berkembang sangat baik sesuai tahapan usianya.',
+                'doctor_note' => $latestRow->notes ?: '',
                 'recorder_name' => $recorderName,
                 'recorder_role' => $recorderRole,
-                'medical_source' => 'Puskesmas / Dinas Kesehatan & UKS Anak Saleh',
+                'medical_source' => 'Unit PAUD / Tim Pendamping SDIDTK',
             ];
 
             $history = $rawRecords->map(function ($row) {
-                $h = (float) $row->height;
-                $w = (float) $row->weight;
+                $h = (float) ($row->height ?? 0);
+                $w = (float) ($row->weight ?? 0);
                 $head = $row->head_circumference ? (float) $row->head_circumference : null;
                 $arm = $row->arm_circumference ? (float) $row->arm_circumference : null;
-                $b = ($h > 0 && $w > 0) ? round($w / pow($h / 100, 2), 1) : 14.4;
+                $b = ($h > 0 && $w > 0) ? round($w / pow($h / 100, 2), 1) : 0;
+
+                $statusText = $b > 0 ? match (true) {
+                    $b < 13.5 => 'Gizi Kurang',
+                    $b <= 17.5 => 'Gizi Baik',
+                    $b <= 19.0 => 'Risiko Lebih',
+                    default => 'Gizi Lebih',
+                } : '-';
 
                 $periodName = $row->date
-                    ? Carbon::parse($row->date)->translatedFormat('F Y')
-                    : ($row->period ?: '2026');
+                    ? Carbon::parse($row->date)->translatedFormat('d F Y')
+                    : ($row->period ?: '-');
 
                 return [
                     'period' => $periodName,
@@ -207,43 +220,20 @@ class DdtkController extends Controller
                     'head_circumference' => $head,
                     'arm_circumference' => $arm,
                     'bmi' => $b,
-                    'status' => 'Gizi Baik',
+                    'status' => $statusText,
                 ];
             })->toArray();
 
+            $hasData = true;
         } else {
-            // Fallback default aman
-            $latest = [
-                'check_date' => '24 November 2026',
-                'height' => 99.4,
-                'weight' => 14.2,
-                'head_circumference' => 50.0,
-                'arm_circumference' => 15.5,
-                'head_status' => 'Normal (Baku WHO)',
-                'arm_status' => 'Gizi Baik (Bebas KEP)',
-                'bmi' => 14.4,
-                'nutritional_status' => 'Gizi Baik / Normal',
-                'stunting_status' => 'Tinggi Normal (Sesuai Usia)',
-                'who_percentile' => 'Rentang Ideal (P50)',
-                'vision' => 'Visus Normal (Tanpa Keluhan)',
-                'dental' => 'Gigi Susu Bersih, Bebas Karies',
-                'ears' => 'Bersih & Pendengaran Baik',
-                'kpsp' => 'Sesuai Tahap Perkembangan Usia (Kemenkes)',
-                'doctor_note' => 'Pertumbuhan fisik dan kesehatan sangat optimal. Pola makan seimbang dan asupan cairan sudah mencukupi kebutuhan aktivitas bermain aktif di sekolah.',
-                'recorder_name' => $recorderName,
-                'recorder_role' => $recorderRole,
-                'medical_source' => 'Puskesmas / Dinas Kesehatan & UKS Anak Saleh',
-            ];
-
-            $history = [
-                ['period' => 'November 2026', 'height' => 99.4, 'weight' => 14.2, 'head_circumference' => 50.0, 'arm_circumference' => 15.5, 'bmi' => 14.4, 'status' => 'Gizi Baik'],
-                ['period' => 'September 2026', 'height' => 97.5, 'weight' => 13.8, 'head_circumference' => 49.5, 'arm_circumference' => 15.2, 'bmi' => 14.5, 'status' => 'Gizi Baik'],
-                ['period' => 'Juli 2026', 'height' => 95.8, 'weight' => 13.2, 'head_circumference' => 49.0, 'arm_circumference' => 15.0, 'bmi' => 14.4, 'status' => 'Gizi Baik'],
-            ];
+            $hasData = false;
+            $latest = null;
+            $history = [];
         }
 
         return mobile_inertia('Growth/Ddtk', [
             'isPaud' => true,
+            'hasData' => $hasData,
             'latest' => $latest,
             'history' => $history,
         ]);

@@ -112,12 +112,12 @@ class HandleInertiaRequests extends Middleware
             ? HelpdeskContact::where('is_active', true)->orderBy('order')->orderBy('id')->get()
             : [];
 
-        $portalFeatures = null;
+        $portalFeatures = ['canteen' => false];
         $portalMaintenance = false;
 
         if ($activeStudent && ! empty($activeStudent->unit)) {
             $unitPortal = PortalSetting::getForUnit($activeStudent->unit);
-            $portalFeatures = $unitPortal->resolvedFeatures();
+            $portalFeatures = array_merge($unitPortal->resolvedFeatures(), ['canteen' => false]);
             $portalMaintenance = (bool) $unitPortal->is_maintenance;
         }
 

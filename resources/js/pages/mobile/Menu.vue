@@ -125,7 +125,7 @@ const handleLogout = () => {
                         <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-[#007a38] dark:text-emerald-300">Online</span>
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
-                        Bantuan presensi, SPP, kantin &amp; portal wali murid
+                        Bantuan presensi, rapor, jemputan &amp; portal wali murid
                     </p>
                 </div>
             </div>

@@ -44,7 +44,6 @@ const allFeatureCatalog = [
     { key: 'reports', label: 'Rapor Digital Resmi', desc: 'Akses e-Rapor resmi & unduh PDF per semester', icon: GraduationCap, color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50', scope: 'all' },
     { key: 'attendance', label: 'Presensi & Kehadiran', desc: 'Pantau kehadiran harian & rekap bulanan siswa', icon: CalendarCheck, color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50', scope: 'all' },
     { key: 'permits', label: 'Surat Izin Digital', desc: 'Pengajuan izin sakit & keperluan online', icon: FileText, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50', scope: 'all' },
-    { key: 'canteen', label: 'Kantin Sehat & Saku', desc: 'Pantauan saldo saku & batas jajan harian', icon: UtensilsCrossed, color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50', scope: 'all' },
     { key: 'pickup', label: 'Digital Pickup', desc: 'Antrean jemput pulang live & delegasi penjemput', icon: QrCode, color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50', scope: 'all' },
     { key: 'dossier', label: 'Buku Induk Siswa', desc: 'Pembaruan data pokok murid terintegrasi', icon: FileText, color: 'text-[#009846] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50', scope: 'all' },
     { key: 'announcements', label: 'Pengumuman Sekolah', desc: 'Siaran informasi resmi ke beranda wali', icon: Bell, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50', scope: 'all' },

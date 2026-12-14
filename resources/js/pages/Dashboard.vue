@@ -345,17 +345,6 @@ const quickTiles = computed(() => {
                   border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
                   hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
               },
-              {
-                  featureKey: 'canteen',
-                  title: 'Kantin Sehat',
-                  subtitle: 'Dompet SANS Pay',
-                  href: '/canteen',
-                  icon: UtensilsCrossed,
-                  gradient: 'from-pink-500 to-rose-600',
-                  shadow: 'shadow-pink-500/25',
-                  border: 'border-pink-500/25 hover:bg-pink-500/5 hover:border-pink-500/50',
-                  hoverText: 'group-hover:text-pink-600 dark:group-hover:text-pink-400',
-              },
           ]
         : [
               {
@@ -434,17 +423,6 @@ const quickTiles = computed(() => {
                   shadow: 'shadow-sky-500/25',
                   border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
                   hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
-              },
-              {
-                  featureKey: 'canteen',
-                  title: 'Kantin Sehat',
-                  subtitle: 'Dompet SANS Pay',
-                  href: '/canteen',
-                  icon: UtensilsCrossed,
-                  gradient: 'from-pink-500 to-rose-600',
-                  shadow: 'shadow-pink-500/25',
-                  border: 'border-pink-500/25 hover:bg-pink-500/5 hover:border-pink-500/50',
-                  hoverText: 'group-hover:text-pink-600 dark:group-hover:text-pink-400',
               },
           ];
 

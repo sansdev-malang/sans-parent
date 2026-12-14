@@ -64,7 +64,7 @@ const getInitialGreeting = (): ChatMessage => {
         id: 'init-1',
         sender: 'ai',
         timestamp: getTimeString(),
-        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSaya **SANS AI**, asisten digital cerdas Yayasan Pendidikan Anak Saleh Malang. Saya siap membantu Ayah/Bunda memantau perkembangan **${studentName}** (${unitName}), cek informasi presensi, saku kantin, maupun panduan parenting islami. Ada yang bisa saya bantu hari ini?`,
+        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSaya **SANS AI**, asisten digital Yayasan Pendidikan Anak Saleh Malang. Saya siap membantu Ayah/Bunda memantau perkembangan **${studentName}** (${unitName}), mengakses informasi presensi, rapor digital, penjemputan, maupun panduan parenting islami. Ada yang bisa saya bantu hari ini?`,
     };
 };
 
@@ -81,11 +81,6 @@ const quickSuggestions = [
         label: 'Dokumen Rapor Digital',
         icon: GraduationCap,
         prompt: 'Bagaimana cara melihat dan mengunduh rapor digital?',
-    },
-    {
-        label: 'Saldo saku & alergi kantin',
-        icon: UtensilsCrossed,
-        prompt: 'Berapa saldo kantin dan apakah ada peringatan alergi?',
     },
     {
         label: 'Smart Pass penjemputan',
@@ -128,41 +123,30 @@ const generateAiResponse = (query: string): { text: string; links?: ChatLink[] }
     // 1. Presensi / Kehadiran
     if (lower.includes('presensi') || lower.includes('absen') || lower.includes('kehadiran') || lower.includes('datang')) {
         return {
-            text: `Alhamdulillah, ananda **${studentName}** tercatat **Hadir Tepat Waktu** hari ini di gerbang ${unit}:\n\n` +
-                  `• **Waktu Presensi Masuk**: Pukul 06:48 WIB\n` +
-                  `• **Keterangan**: Hadir dengan suhu tubuh normal (36.4°C)\n` +
-                  `• **Petugas Gerbang**: Ustadzah Fitri & Satpam Kampus\n\n` +
-                  `Presensi ananda bulan ini tercatat 100% disiplin tanpa keterlambatan. Barakallah!`,
+            text: `Untuk memantau data presensi riil ananda **${studentName}** di ${classroom} (${unit}) yang dicatat langsung oleh wali kelas:\n\n` +
+                  `• Buka menu **Presensi & Kehadiran** untuk melihat catatan harian, nama wali kelas pencatat/verifikator, keterangan surat izin, dan rekap bulanan per tahun ajaran.`,
             links: [
-                { label: 'Lihat Kalender Presensi Lengkap', href: '/attendance' },
+                { label: 'Lihat Presensi & Kehadiran Riil', href: '/attendance' },
             ],
         };
     }
 
-    // 2. Tagihan SPP / Keuangan
+    // 2. Rapor Digital
+    if (lower.includes('rapor') || lower.includes('unduh') || lower.includes('pdf') || lower.includes('nilai')) {
+        return {
+            text: `Dokumen e-Rapor resmi ananda **${studentName}** (termasuk Rapor Reguler, Rapor Mengaji, TPQ, dan Daycare sesuai unit) tersedia pada menu **Rapor Digital** setelah diverifikasi dan diterbitkan oleh wali kelas & kepala sekolah.`,
+            links: [
+                { label: 'Buka Dokumen Rapor Digital', href: '/reports' },
+            ],
+        };
+    }
+
+    // 3. Tagihan SPP / Keuangan
     if (lower.includes('spp') || lower.includes('tagihan') || lower.includes('bayar') || lower.includes('keuangan') || lower.includes('bsi') || lower.includes('qris')) {
         return {
-            text: `Berikut adalah ringkasan status keuangan ananda **${studentName}**:\n\n` +
-                  `• **Status Bulan Berjalan (Oktober 2026)**: **LUNAS** (Diverifikasi otomatis via BSI Virtual Account)\n` +
-                  `• **Total Tagihan Menunggak**: **Rp 0** (Tidak ada tagihan tertunggak)\n` +
-                  `• **Kuitansi Resmi**: Ayah/Bunda dapat mengunduh bukti tanda terima berstempel resmi yayasan langsung dari menu Keuangan.\n\n` +
-                  `Untuk pembayaran bulan berikutnya, Ayah/Bunda dapat menggunakan Virtual Account BSI, Mandiri, BCA, maupun scan QRIS nasional.`,
+            text: `Informasi administrasi & tagihan ananda **${studentName}** dapat dilihat melalui menu **Tagihan & SPP**, atau silakan hubungi bagian Keuangan / Tata Usaha unit ${unit} apabila memerlukan informasi rincian pembayaran terbaru.`,
             links: [
-                { label: 'Buka Portal Keuangan & Unduh Kuitansi', href: '/finance' },
-            ],
-        };
-    }
-
-    // 3. Kantin Sehat & Saku SANS Pay
-    if (lower.includes('kantin') || lower.includes('saldo') || lower.includes('jajan') || lower.includes('alergi') || lower.includes('sans pay') || lower.includes('makan')) {
-        return {
-            text: `Informasi dompet saku & pantauan gizi ananda **${studentName}** di Kantin Sehat Sekolah Anak Saleh:\n\n` +
-                  `• **Sisa Saldo SANS Pay**: **Rp 45.000**\n` +
-                  `• **Batas Belanja Harian**: **Rp 15.000 / hari** (Membantu melatih ananda berhemat & makan secukupnya)\n` +
-                  `• **Peringatan Alergi Aktif**: ⚠️ **Alergi Kacang Tanah (Peanut)** — Kasir kantin secara otomatis mendapat notifikasi merah saat ananda tap kartu RFID.\n\n` +
-                  `Semua menu kantin sekolah telah lolos uji Halal & Thayyib tanpa bahan pengawet sintetis.`,
-            links: [
-                { label: 'Atur Batas Harian & Top-Up Saldo Kantin', href: '/canteen' },
+                { label: 'Buka Menu Tagihan & SPP', href: '/finance' },
             ],
         };
     }
@@ -197,13 +181,9 @@ const generateAiResponse = (query: string): { text: string; links?: ChatLink[] }
     // 6. Tumbuh Kembang / DDTK
     if (lower.includes('ddtk') || lower.includes('tinggi') || lower.includes('berat') || lower.includes('gizi') || lower.includes('tumbuh')) {
         return {
-            text: `Hasil pemeriksaan berkala DDTK (Deteksi Dini Tumbuh Kembang) ananda **${studentName}**:\n\n` +
-                  `• **Tinggi Badan**: 104.0 cm (Status: Normal)\n` +
-                  `• **Berat Badan**: 17.5 kg (Status: Gizi Baik)\n` +
-                  `• **Indeks Massa Tubuh (IMT)**: Ideal sesuai kurva pertumbuhan standar WHO.\n` +
-                  `• **Perkembangan Motorik & Sosial**: Berkembang sangat baik sesuai usianya.`,
+            text: `Hasil pemeriksaan berkala DDTK/SDIDTK ananda **${studentName}** (tinggi badan, berat badan, lingkar kepala, pemeriksaan fisik, dan riwayat pengukuran di unit PAUD) ditampilkan langsung dari database PAUD pada menu **Tumbuh Kembang**.`,
             links: [
-                { label: 'Lihat Grafik Pertumbuhan DDTK Lengkap', href: '/growth/ddtk' },
+                { label: 'Lihat Data Pertumbuhan DDTK', href: '/growth/ddtk' },
             ],
         };
     }
@@ -211,12 +191,9 @@ const generateAiResponse = (query: string): { text: string; links?: ChatLink[] }
     // 7. Jurnal Belajar & Akademik
     if (lower.includes('jurnal') || lower.includes('belajar') || lower.includes('kegiatan') || lower.includes('materi') || lower.includes('tugas')) {
         return {
-            text: `Catatan aktivitas belajar ananda **${studentName}** di kelas ${classroom}:\n\n` +
-                  `• **Pembiasaan Pagi**: Sholat Dhuha berjamaah & muroja'ah Surat Al-Insyirah.\n` +
-                  `• **Materi Tematik**: Pengenalan ekosistem tanaman & sains kreatif eksperimen air.\n` +
-                  `• **Catatan Guru**: Ananda sangat antusias, mandiri, dan suka berbagi mainan bersama teman sekelas.`,
+            text: `Catatan aktivitas belajar harian dan umpan balik mingguan ananda **${studentName}** di kelas ${classroom} dicatat oleh guru pengampu pada database unit. Silakan buka menu **Jurnal Belajar** (PAUD) atau **Nilai CBT** (SD/SMP) untuk melihat data terbarunya.`,
             links: [
-                { label: 'Buka Jurnal Belajar Kelas Harian', href: '/academics/journal' },
+                { label: 'Buka Jurnal Belajar Kelas', href: '/academics/journal' },
             ],
         };
     }
@@ -236,7 +213,7 @@ const generateAiResponse = (query: string): { text: string; links?: ChatLink[] }
     return {
         text: `Terima kasih atas pertanyaannya Ayah/Bunda **${userName.value}**.\n\n` +
               `Terkait pertanyaan Ayah/Bunda tentang *"**${query}**"*, data ananda **${studentName}** di ${classroom} saat ini dalam pemantauan baik.\n\n` +
-              `Ayah/Bunda dapat mengecek detail melalui menu navigasi di portal ini (Presensi, SPP, Jurnal, Kantin Sehat, atau Rapor). Jika Ayah/Bunda membutuhkan konsultasi khusus atau penanganan tatap muka, layanan tata usaha & kepala unit ${unit} siap melayani di jam operasional sekolah (07.00 - 15.00 WIB).`,
+              `Ayah/Bunda dapat mengecek detail melalui menu navigasi di portal ini (Presensi, Surat Izin, Penjemputan, Jurnal/Nilai, atau Rapor). Jika Ayah/Bunda membutuhkan konsultasi khusus atau penanganan tatap muka, layanan tata usaha & kepala unit ${unit} siap melayani di jam operasional sekolah.`,
     };
 };
 
@@ -418,7 +395,7 @@ watch(isAiChatOpen, (isOpen) => {
                         v-model="inputMessage"
                         type="text"
                         :disabled="isTyping"
-                        placeholder="Tanyakan presensi, SPP, kantin, atau parenting..."
+                        placeholder="Tanyakan presensi, rapor, jemputan, atau parenting..."
                         class="flex-1 bg-muted/50 border border-border/80 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-emerald-500/50 transition-all placeholder:text-muted-foreground/60 disabled:opacity-50"
                     />
                     <button

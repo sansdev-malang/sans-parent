@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class AttendanceController extends Controller
@@ -21,47 +21,63 @@ class AttendanceController extends Controller
         $nis = $student?->nis;
 
         $unitStudent = null;
-        if ($nis) {
-            try {
-                $unitStudent = DB::connection($unit)->table('students')->where('nis', $nis)->first();
-            } catch (\Throwable $e) {
-                report($e);
+        try {
+            if ($nis || ! empty($student?->nisn)) {
+                $unitStudent = DB::connection($unit)->table('students')
+                    ->where(function ($q) use ($nis, $student) {
+                        if ($nis) {
+                            $q->where('nis', $nis);
+                        }
+                        if (! empty($student?->nisn)) {
+                            $nis ? $q->orWhere('nisn', $student->nisn) : $q->where('nisn', $student->nisn);
+                        }
+                    })
+                    ->first();
             }
+
+            if (! $unitStudent && ! empty($student?->name)) {
+                $cleanName = trim(explode(',', (string) $student->name)[0]);
+                if ($cleanName !== '') {
+                    $unitStudent = DB::connection($unit)->table('students')
+                        ->where('full_name', 'like', "%{$cleanName}%")
+                        ->first();
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         // 1. Ambil Data Tahun Ajaran dari Database Unit
         $academicYears = [];
         $selectedAcademicYearId = null;
-        if ($unitStudent) {
-            try {
-                $rawYears = DB::connection($unit)->table('academic_years')
-                    ->orderBy('start_date', 'desc')
-                    ->get();
+        try {
+            $rawYears = DB::connection($unit)->table('academic_years')
+                ->orderBy('start_date', 'desc')
+                ->orderBy('id', 'desc')
+                ->get();
 
-                foreach ($rawYears as $ay) {
-                    $academicYears[] = [
-                        'id' => (int) $ay->id,
-                        'name' => $ay->name . (isset($ay->semester) ? ' - ' . ucfirst($ay->semester) : ''),
-                        'is_active' => (bool) ($ay->is_active ?? false),
-                    ];
-                }
-            } catch (\Throwable $e) {
-                report($e);
+            foreach ($rawYears as $ay) {
+                $academicYears[] = [
+                    'id' => (int) $ay->id,
+                    'name' => $ay->name . (isset($ay->semester) ? ' - ' . ucfirst((string) $ay->semester) : ''),
+                    'is_active' => (bool) ($ay->is_active ?? false),
+                ];
             }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
-        // Fallback jika tidak ada data tahun ajaran di database unit
-        if (empty($academicYears)) {
+        if (empty($academicYears) && ! empty($student?->academic_year)) {
             $academicYears[] = [
-                'id' => 1,
-                'name' => '2026/2027 - Ganjil',
+                'id' => 0,
+                'name' => $student->academic_year,
                 'is_active' => true,
             ];
         }
 
         // Tentukan Tahun Ajaran Terpilih
         $requestedAyId = $request->input('academic_year_id');
-        if ($requestedAyId) {
+        if ($requestedAyId !== null && $requestedAyId !== '') {
             foreach ($academicYears as $ay) {
                 if ((string) $ay['id'] === (string) $requestedAyId) {
                     $selectedAcademicYearId = $ay['id'];
@@ -69,8 +85,7 @@ class AttendanceController extends Controller
                 }
             }
         }
-        if (! $selectedAcademicYearId) {
-            // Prioritaskan yang aktif, jika tidak ada ambil yang pertama
+        if ($selectedAcademicYearId === null && ! empty($academicYears)) {
             $activeAy = collect($academicYears)->firstWhere('is_active', true);
             $selectedAcademicYearId = $activeAy ? $activeAy['id'] : $academicYears[0]['id'];
         }
@@ -83,7 +98,10 @@ class AttendanceController extends Controller
                     ->where('student_id', $unitStudent->id);
 
                 if ($selectedAcademicYearId) {
-                    $monthQuery->where('academic_year_id', $selectedAcademicYearId);
+                    $monthQuery->where(function ($q) use ($selectedAcademicYearId) {
+                        $q->where('academic_year_id', $selectedAcademicYearId)
+                          ->orWhereNull('academic_year_id');
+                    });
                 }
 
                 $rawMonths = $monthQuery
@@ -110,26 +128,21 @@ class AttendanceController extends Controller
                     'label' => Carbon::createFromFormat('Y-m', $ym)->translatedFormat('F Y'),
                 ];
             }
-        } else {
-            // Fallback bulan berjalan
-            for ($i = 0; $i < 5; $i++) {
-                $m = now()->subMonths($i);
-                $availableMonths[] = [
-                    'value' => $m->format('Y-m'),
-                    'label' => $m->translatedFormat('F Y'),
-                ];
+        }
+
+        // Tentukan Bulan Terpilih (hanya bulan riil yang ada, atau 'all')
+        $selectedMonth = $request->input('month');
+        if ($selectedMonth !== 'all') {
+            if (! $selectedMonth || ! preg_match('/^\d{4}-\d{2}$/', (string) $selectedMonth) || ($rawMonths->isNotEmpty() && ! $rawMonths->contains($selectedMonth))) {
+                $selectedMonth = $rawMonths->first() ?: 'all';
             }
         }
 
-        // Tentukan Bulan Terpilih
-        $selectedMonth = $request->input('month');
-        if ($selectedMonth !== 'all' && (! $selectedMonth || ! preg_match('/^\d{4}-\d{2}$/', $selectedMonth))) {
-            // Default ke bulan terbaru yang ada data, atau bulan saat ini
-            $selectedMonth = $rawMonths->first() ?: now()->format('Y-m');
-        }
-
-        // 3. Ambil Data Surat Izin Digital Siswa (untuk mencocokkan keterangan & lampiran)
+        // 3. Ambil Data Surat Izin Digital Siswa & Pemetaan Wali Kelas Riil per Rombel
         $permits = collect();
+        $homeroomMap = [];
+        $primaryHomeroomName = null;
+
         if ($unitStudent) {
             try {
                 $permits = DB::connection($unit)->table('student_permits')
@@ -145,12 +158,21 @@ class AttendanceController extends Controller
         if ($unitStudent) {
             try {
                 $recordsQuery = DB::connection($unit)->table('student_attendances')
-                    ->leftJoin('employees', 'student_attendances.recorded_by', '=', 'employees.id')
-                    ->select('student_attendances.*', 'employees.name as teacher_name')
+                    ->leftJoin('users as rec_user', 'student_attendances.recorded_by', '=', 'rec_user.id')
+                    ->leftJoin('employees as rec_emp', 'rec_user.employee_id', '=', 'rec_emp.id')
+                    ->select(
+                        'student_attendances.*',
+                        'rec_emp.front_title as rec_front_title',
+                        'rec_emp.name as rec_emp_name',
+                        'rec_emp.back_title as rec_back_title'
+                    )
                     ->where('student_attendances.student_id', $unitStudent->id);
 
                 if ($selectedAcademicYearId) {
-                    $recordsQuery->where('student_attendances.academic_year_id', $selectedAcademicYearId);
+                    $recordsQuery->where(function ($q) use ($selectedAcademicYearId) {
+                        $q->where('student_attendances.academic_year_id', $selectedAcademicYearId)
+                          ->orWhereNull('student_attendances.academic_year_id');
+                    });
                 }
 
                 if ($selectedMonth !== 'all') {
@@ -160,6 +182,22 @@ class AttendanceController extends Controller
                 $rawRows = $recordsQuery
                     ->orderBy('student_attendances.date', 'desc')
                     ->get();
+
+                $classroomIds = array_values(array_unique(array_filter(array_merge(
+                    [
+                        $unitStudent->classroom_id ?? null,
+                        $unit === 'paud' ? ($unitStudent->daycare_classroom_id ?? null) : null,
+                        $unit === 'paud' ? ($unitStudent->tpq_classroom_id ?? null) : null,
+                    ],
+                    $rawRows->pluck('classroom_id')->all()
+                ))));
+
+                $homeroomMap = $this->resolveHomeroomTeachers($unit, $classroomIds);
+                if (! empty($unitStudent->classroom_id) && ! empty($homeroomMap[$unitStudent->classroom_id])) {
+                    $primaryHomeroomName = $homeroomMap[$unitStudent->classroom_id];
+                } elseif (! empty($homeroomMap)) {
+                    $primaryHomeroomName = reset($homeroomMap) ?: null;
+                }
 
                 foreach ($rawRows as $row) {
                     $statusCode = strtoupper((string) $row->status);
@@ -196,9 +234,7 @@ class AttendanceController extends Controller
                             $teacherNote = $matchedPermit->teacher_note;
                             $description = $matchedPermit->reason ?: 'Izin sakit';
                             if ($matchedPermit->attachment_path) {
-                                $attachmentUrl = str_starts_with($matchedPermit->attachment_path, 'http')
-                                    ? $matchedPermit->attachment_path
-                                    : asset($matchedPermit->attachment_path);
+                                $attachmentUrl = Student::resolveMediaUrl($matchedPermit->attachment_path, $unit);
                             }
                         } else {
                             $description = $row->notes ?: 'Sakit (Keterangan dari wali kelas)';
@@ -210,9 +246,7 @@ class AttendanceController extends Controller
                             $teacherNote = $matchedPermit->teacher_note;
                             $description = $matchedPermit->reason ?: 'Izin berhalangan hadir';
                             if ($matchedPermit->attachment_path) {
-                                $attachmentUrl = str_starts_with($matchedPermit->attachment_path, 'http')
-                                    ? $matchedPermit->attachment_path
-                                    : asset($matchedPermit->attachment_path);
+                                $attachmentUrl = Student::resolveMediaUrl($matchedPermit->attachment_path, $unit);
                             }
                         } else {
                             $description = $row->notes ?: 'Izin keperluan keluarga';
@@ -223,15 +257,27 @@ class AttendanceController extends Controller
                         $teacherNote = $row->notes;
                     }
 
+                    $recordedEmpName = $this->formatPlainEmployeeName(
+                        $row->rec_front_title ?? null,
+                        $row->rec_emp_name ?? null,
+                        $row->rec_back_title ?? null
+                    );
+
+                    // Prioritaskan wali kelas riil dari rombel anak tersebut, baru fallback ke pencatat pegawai jika tidak ada wali kelas
+                    $verifierName = ($row->classroom_id ? ($homeroomMap[$row->classroom_id] ?? null) : null)
+                        ?: $primaryHomeroomName
+                        ?: $recordedEmpName
+                        ?: 'Wali Kelas';
+
                     $records[] = [
                         'date' => $row->date,
                         'date_formatted' => Carbon::parse($row->date)->translatedFormat('d F Y'),
                         'day_name' => Carbon::parse($row->date)->translatedFormat('l'),
                         'status' => $statusKey,
                         'status_label' => $statusLabel,
-                        'recorded_by' => $row->teacher_name ? 'Ustadz/ah ' . $row->teacher_name : 'Wali Kelas',
-                        'method' => 'Input Manual Guru',
-                        'note' => $description, // alias note untuk kompatibilitas
+                        'recorded_by' => $verifierName,
+                        'method' => 'Input Wali Kelas',
+                        'note' => $description,
                         'description' => $description,
                         'parent_reason' => $parentReason,
                         'teacher_note' => $teacherNote,
@@ -251,17 +297,20 @@ class AttendanceController extends Controller
                     ->where('student_id', $unitStudent->id);
 
                 if ($selectedAcademicYearId) {
-                    $recapQuery->where('academic_year_id', $selectedAcademicYearId);
+                    $recapQuery->where(function ($q) use ($selectedAcademicYearId) {
+                        $q->where('academic_year_id', $selectedAcademicYearId)
+                          ->orWhereNull('academic_year_id');
+                    });
                 }
 
                 $rawRecap = $recapQuery
                     ->selectRaw("
                         DATE_FORMAT(date, '%Y-%m') as ym,
                         COUNT(*) as total_days,
-                        SUM(CASE WHEN status = 'H' THEN 1 ELSE 0 END) as present,
-                        SUM(CASE WHEN status = 'S' THEN 1 ELSE 0 END) as sick,
-                        SUM(CASE WHEN status = 'I' THEN 1 ELSE 0 END) as permitted,
-                        SUM(CASE WHEN status = 'A' THEN 1 ELSE 0 END) as alpha
+                        SUM(CASE WHEN UPPER(status) = 'H' THEN 1 ELSE 0 END) as present,
+                        SUM(CASE WHEN UPPER(status) = 'S' THEN 1 ELSE 0 END) as sick,
+                        SUM(CASE WHEN UPPER(status) = 'I' THEN 1 ELSE 0 END) as permitted,
+                        SUM(CASE WHEN UPPER(status) = 'A' THEN 1 ELSE 0 END) as alpha
                     ")
                     ->groupBy('ym')
                     ->orderBy('ym', 'desc')
@@ -315,7 +364,7 @@ class AttendanceController extends Controller
 
         return mobile_inertia('Attendance/Index', [
             'summary' => $summary,
-            'logs' => $records, // dipertahankan untuk backward compatibility props
+            'logs' => $records,
             'records' => $records,
             'monthlyRecap' => $monthlyRecap,
             'selectedAcademicYearId' => $selectedAcademicYearId,
@@ -324,5 +373,79 @@ class AttendanceController extends Controller
             'availableMonths' => $availableMonths,
             'initialTab' => $request->input('tab', 'daily'),
         ]);
+    }
+
+    /**
+     * Mengambil pemetaan nama wali kelas riil per classroom_id tanpa sapaan Ustadz/ah.
+     */
+    protected function resolveHomeroomTeachers(string $unit, array $classroomIds): array
+    {
+        if (empty($classroomIds)) {
+            return [];
+        }
+
+        $map = [];
+        try {
+            $assignments = DB::connection($unit)->table('homeroom_assignments')
+                ->join('employees', 'homeroom_assignments.employee_id', '=', 'employees.id')
+                ->whereIn('homeroom_assignments.classroom_id', $classroomIds)
+                ->select(
+                    'homeroom_assignments.classroom_id',
+                    'homeroom_assignments.role',
+                    'homeroom_assignments.is_active',
+                    'employees.front_title',
+                    'employees.name',
+                    'employees.back_title'
+                )
+                ->orderByRaw("CASE WHEN homeroom_assignments.role = 'wali_kelas' THEN 0 ELSE 1 END")
+                ->orderByDesc('homeroom_assignments.is_active')
+                ->get();
+
+            foreach ($assignments as $a) {
+                if (! isset($map[$a->classroom_id])) {
+                    $formatted = $this->formatPlainEmployeeName($a->front_title, $a->name, $a->back_title);
+                    if ($formatted) {
+                        $map[$a->classroom_id] = $formatted;
+                    }
+                }
+            }
+
+            $missingIds = array_values(array_diff($classroomIds, array_keys($map)));
+            if (! empty($missingIds)) {
+                $classrooms = DB::connection($unit)->table('classrooms')
+                    ->leftJoin('employees', 'classrooms.homeroom_teacher_id', '=', 'employees.id')
+                    ->whereIn('classrooms.id', $missingIds)
+                    ->select(
+                        'classrooms.id as classroom_id',
+                        'employees.front_title',
+                        'employees.name',
+                        'employees.back_title'
+                    )
+                    ->get();
+
+                foreach ($classrooms as $c) {
+                    $formatted = $this->formatPlainEmployeeName($c->front_title, $c->name, $c->back_title);
+                    if ($formatted) {
+                        $map[$c->classroom_id] = $formatted;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $map;
+    }
+
+    protected function formatPlainEmployeeName(?string $frontTitle, ?string $name, ?string $backTitle): ?string
+    {
+        if (empty($name)) {
+            return null;
+        }
+
+        $prefix = ! empty($frontTitle) ? trim($frontTitle) . ' ' : '';
+        $suffix = ! empty($backTitle) ? ', ' . trim($backTitle) : '';
+
+        return trim($prefix . trim($name) . $suffix) ?: null;
     }
 }

@@ -96,7 +96,7 @@ const getInitialGreeting = (): ChatMessage => {
         id: 'init-1',
         sender: 'bot',
         timestamp: getTimeString(),
-        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSelamat datang di **Live Chat Helpdesk ${unitName}**.\nAda yang bisa kami bantu terkait informasi **${studentName}**, presensi harian, kantin, atau layanan sekolah hari ini?`,
+        text: `Assalamu'alaikum Ayah/Bunda **${userName.value}**! 👋\n\nSelamat datang di **Live Chat Helpdesk ${unitName}**.\nAda yang bisa kami bantu terkait informasi **${studentName}**, presensi harian, rapor, atau layanan sekolah hari ini?`,
     };
 };
 
@@ -113,11 +113,6 @@ const quickSuggestions = [
         label: 'Dokumen Rapor Digital',
         icon: GraduationCap,
         prompt: 'Bagaimana cara melihat dan mengunduh rapor digital?',
-    },
-    {
-        label: 'Saldo saku kantin',
-        icon: UtensilsCrossed,
-        prompt: 'Berapa saldo kantin dan apakah ada peringatan alergi?',
     },
     {
         label: 'Smart Pass penjemputan',
@@ -184,38 +179,29 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     // 2. Presensi / Kehadiran
     if (lower.includes('presensi') || lower.includes('absen') || lower.includes('kehadiran') || lower.includes('datang')) {
         return {
-            text: `Alhamdulillah, ananda **${studentName}** tercatat **Hadir Tepat Waktu** hari ini di gerbang ${unit}:\n\n` +
-                  `• **Waktu Presensi**: 06:48 WIB\n` +
-                  `• **Keterangan**: Hadir dengan suhu tubuh normal (36.4°C)\n` +
-                  `• **Disiplin Bulan Ini**: 100% tepat waktu tanpa keterlambatan.`,
+            text: `Untuk melihat data kehadiran riil ananda **${studentName}** di ${classroom} (${unit}) sesuai catatan wali kelas, silakan buka menu **Presensi & Kehadiran**.`,
             links: [
                 { label: 'Lihat Presensi Lengkap', href: '/attendance' },
             ],
         };
     }
 
-    // 3. SPP / Keuangan
-    if (lower.includes('spp') || lower.includes('tagihan') || lower.includes('bayar') || lower.includes('keuangan') || lower.includes('bsi') || lower.includes('qris')) {
+    // 3. Rapor Digital
+    if (lower.includes('rapor') || lower.includes('unduh') || lower.includes('pdf') || lower.includes('nilai')) {
         return {
-            text: `Berikut status administrasi keuangan ananda **${studentName}**:\n\n` +
-                  `• **Bulan Berjalan**: **LUNAS** (Diverifikasi otomatis via Virtual Account)\n` +
-                  `• **Tagihan Menunggak**: **Rp 0** (Tidak ada tunggakan)\n` +
-                  `• **Kuitansi Digital**: Ayah/Bunda dapat mengunduh bukti tanda terima berstempel resmi yayasan dari menu Keuangan.`,
+            text: `Dokumen e-Rapor resmi ananda **${studentName}** dapat dilihat dan diunduh di menu **Rapor Digital** apabila sudah diverifikasi serta diterbitkan oleh unit sekolah.`,
             links: [
-                { label: 'Buka Menu Keuangan & Kuitansi', href: '/finance' },
+                { label: 'Buka Rapor Digital', href: '/reports' },
             ],
         };
     }
 
-    // 4. Kantin Sehat & Saldo SANS Pay
-    if (lower.includes('kantin') || lower.includes('saldo') || lower.includes('jajan') || lower.includes('alergi') || lower.includes('makan')) {
+    // 4. SPP / Keuangan
+    if (lower.includes('spp') || lower.includes('tagihan') || lower.includes('bayar') || lower.includes('keuangan') || lower.includes('bsi') || lower.includes('qris')) {
         return {
-            text: `Informasi dompet saku & pantauan gizi ananda **${studentName}** di Kantin Sehat:\n\n` +
-                  `• **Sisa Saldo Saku**: **Rp 45.000**\n` +
-                  `• **Batas Belanja Harian**: **Rp 15.000 / hari**\n` +
-                  `• **Peringatan Alergi Aktif**: ⚠️ **Alergi Kacang Tanah (Peanut)** — Kasir kantin otomatis mendapat notifikasi merah saat ananda tap kartu RFID.`,
+            text: `Informasi administrasi keuangan ananda **${studentName}** tersedia di menu **Tagihan & SPP**, atau Ayah/Bunda dapat menghubungi tim Tata Usaha / Keuangan unit ${unit}.`,
             links: [
-                { label: 'Atur Batas & Saldo Kantin', href: '/canteen' },
+                { label: 'Buka Menu Keuangan', href: '/finance' },
             ],
         };
     }
@@ -250,12 +236,9 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     // 7. DDTK Tumbuh Kembang
     if (lower.includes('ddtk') || lower.includes('tinggi') || lower.includes('berat') || lower.includes('tumbuh') || lower.includes('gizi')) {
         return {
-            text: `Hasil pemeriksaan berkala DDTK ananda **${studentName}**:\n\n` +
-                  `• **Tinggi Badan**: 104.0 cm (Normal)\n` +
-                  `• **Berat Badan**: 17.5 kg (Gizi Baik)\n` +
-                  `• **IMT / WHO**: Ideal sesuai standar kurva pertumbuhan WHO.`,
+            text: `Data pemeriksaan berkala DDTK ananda **${studentName}** dari database unit PAUD tersedia lengkap pada menu **Tumbuh Kembang**.`,
             links: [
-                { label: 'Lihat Grafik DDTK Lengkap', href: '/growth/ddtk' },
+                { label: 'Lihat Data DDTK Lengkap', href: '/growth/ddtk' },
             ],
         };
     }
@@ -263,10 +246,7 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     // 8. Jurnal Belajar
     if (lower.includes('jurnal') || lower.includes('belajar') || lower.includes('kegiatan') || lower.includes('tugas')) {
         return {
-            text: `Catatan aktivitas harian ananda **${studentName}** di kelas ${classroom}:\n\n` +
-                  `• **Pembiasaan**: Sholat Dhuha berjamaah & muroja'ah hafalan surat harian.\n` +
-                  `• **Materi**: Eksplorasi sains bahan alam & pengenalan ekosistem tanaman.\n` +
-                  `• **Catatan Guru**: Ananda sangat mandiri dan ceria dalam sesi kerja kelompok.`,
+            text: `Catatan aktivitas belajar ananda **${studentName}** di kelas ${classroom} tersimpan sesuai input guru pada menu **Jurnal Belajar** (PAUD) atau **Nilai CBT** (SD/SMP).`,
             links: [
                 { label: 'Buka Jurnal Belajar Kelas', href: '/academics/journal' },
             ],
@@ -276,7 +256,7 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
     // Default Response
     return {
         text: `Terima kasih atas pertanyaannya Ayah/Bunda **${userName.value}**.\n\n` +
-              `Terkait *"**${query}**"*, Ayah/Bunda dapat mengecek langsung melalui menu navigasi di portal (Presensi, SPP, Jurnal, Rapor, atau Kantin).\n\n` +
+              `Terkait *"**${query}**"*, Ayah/Bunda dapat mengecek langsung melalui menu navigasi di portal (Presensi, Surat Izin, Penjemputan, Jurnal/Nilai, atau Rapor).\n\n` +
               `Jika membutuhkan bantuan lebih lanjut, tim Helpdesk Layanan ${unit} siap melayani.`,
         links: waContact?.url
             ? [{ label: `Chat ${waContact.name}`, href: waContact.url }]

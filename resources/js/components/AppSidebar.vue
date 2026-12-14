@@ -255,16 +255,6 @@ const navGroups = computed<NavGroup[]>(() => {
     ];
 
     const serviceItems = [
-        ...(isFeatureActive('canteen')
-            ? [
-                  {
-                      title: 'Kantin Sehat & Saku',
-                      href: '/canteen',
-                      icon: UtensilsCrossed,
-                      color: 'bg-pink-500/15 text-pink-600 dark:text-pink-400',
-                  },
-              ]
-            : []),
         ...(isFeatureActive('pickup')
             ? [
                   {
