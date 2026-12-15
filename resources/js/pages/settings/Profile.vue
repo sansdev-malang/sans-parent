@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Form, Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
 import {
+    Camera,
     CheckCircle2,
     FileText,
     GraduationCap,
@@ -10,6 +12,7 @@ import {
     Phone,
     Plus,
     ShieldAlert,
+    Trash2,
     User as UserIcon,
     Users,
 } from '@lucide/vue';
@@ -51,14 +54,28 @@ const props = defineProps<{
     mustVerifyEmail?: boolean;
     status?: string;
     linkedStudents: LinkedStudent[];
+    impersonatedProfile?: {
+        id: number | null;
+        name: string;
+        email?: string | null;
+        phone?: string | null;
+        email_verified_at?: string | null;
+        role: string;
+        has_account?: boolean;
+    } | null;
 }>();
 
 const page = usePage();
-const user = computed(() => (page.props.auth as any)?.user);
+const rawUser = computed(() => (page.props.auth as any)?.user);
+const isImpersonating = computed(() => Boolean((page.props.auth as any)?.isImpersonating));
+const impersonatedParent = computed(() => props.impersonatedProfile || (page.props.auth as any)?.impersonatedParent || null);
+const user = computed(() => (isImpersonating.value && impersonatedParent.value ? { ...impersonatedParent.value, role: 'parent' } : rawUser.value));
+const canEditAvatar = computed(() => !isImpersonating.value || (Boolean(impersonatedParent.value) && impersonatedParent.value?.has_account !== false));
 const flashSuccess = computed(() => (page.props.flash as any)?.success);
 const flashError = computed(() => (page.props.flash as any)?.error);
 
 const roleLabel = computed(() => {
+    if (isImpersonating.value) return 'Akun Wali Murid (Impersonasi)';
     const role = user.value?.role;
     if (role === 'super_admin') return 'Super Admin Yayasan';
     if (role === 'admin') return `Admin Unit ${(user.value?.unit || '').toUpperCase()}`;
@@ -95,6 +112,43 @@ const submitLinkChild = () => {
 const switchToStudent = (studentId: number) => {
     router.post(`/switch-student/${studentId}`, {}, { preserveScroll: true });
 };
+
+const avatarInputRef = ref<HTMLInputElement | null>(null);
+const avatarForm = useForm({
+    avatar: null as File | null,
+});
+
+const triggerAvatarPicker = () => {
+    if (!canEditAvatar.value || avatarForm.processing) return;
+    avatarInputRef.value?.click();
+};
+
+const handleAvatarChange = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    avatarForm.avatar = file;
+    avatarForm.post('/settings/profile/avatar', {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            avatarForm.reset();
+        },
+        onError: (errs) => {
+            toast.error((errs as any)?.avatar || 'Gagal mengunggah foto profil (maks. 2 MB JPG/PNG/WEBP).');
+        },
+        onFinish: () => {
+            if (avatarInputRef.value) avatarInputRef.value.value = '';
+        },
+    });
+};
+
+const removeAvatar = () => {
+    if (!canEditAvatar.value || avatarForm.processing) return;
+    router.delete('/settings/profile/avatar', {
+        preserveScroll: true,
+        onError: () => toast.error('Gagal menghapus foto profil.'),
+    });
+};
 </script>
 
 <template>
@@ -120,19 +174,72 @@ const switchToStudent = (studentId: number) => {
 
         <!-- Card 1: Identitas Akun Wali Murid -->
         <div class="rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs space-y-5">
-            <div class="flex items-center gap-3.5 pb-4 border-b border-border/50">
-                <div class="w-12 h-12 rounded-2xl bg-linear-to-br from-emerald-500 to-teal-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm">
-                    {{ initials }}
-                </div>
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="text-sm sm:text-base font-bold text-foreground truncate">{{ user?.name }}</h2>
-                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
-                            {{ roleLabel }}
-                        </span>
+            <div class="flex flex-wrap items-center justify-between gap-3.5 pb-4 border-b border-border/50">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="relative shrink-0">
+                        <div class="w-14 h-14 rounded-2xl overflow-hidden bg-linear-to-br from-emerald-500 to-teal-600 text-white font-bold text-base flex items-center justify-center shadow-sm border border-border/60">
+                            <img v-if="user?.avatar" :src="user.avatar" :alt="user?.name || 'Profil'" class="w-full h-full object-cover" />
+                            <span v-else>{{ initials }}</span>
+                        </div>
+                        <button
+                            v-if="canEditAvatar"
+                            type="button"
+                            @click="triggerAvatarPicker"
+                            :disabled="avatarForm.processing"
+                            title="Ubah Foto Profil"
+                            class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-background border border-border text-emerald-600 dark:text-emerald-400 shadow-sm flex items-center justify-center cursor-pointer hover:bg-muted"
+                        >
+                            <Camera class="w-3.5 h-3.5" />
+                        </button>
+                        <input ref="avatarInputRef" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleAvatarChange" />
                     </div>
-                    <p class="text-xs text-muted-foreground truncate mt-0.5">{{ user?.email }}</p>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-bold text-foreground truncate">{{ user?.name }}</h2>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                {{ roleLabel }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-muted-foreground truncate mt-0.5">{{ user?.email || 'Email belum terdaftar' }}</p>
+                    </div>
                 </div>
+
+                <div v-if="canEditAvatar" class="flex items-center gap-2 shrink-0">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="h-8 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
+                        :disabled="avatarForm.processing"
+                        @click="triggerAvatarPicker"
+                    >
+                        <Camera class="w-3.5 h-3.5 text-emerald-600" />
+                        <span>{{ avatarForm.processing ? 'Mengunggah...' : user?.avatar ? 'Ganti Foto' : 'Upload Foto' }}</span>
+                    </Button>
+                    <Button
+                        v-if="user?.avatar"
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        class="h-8 rounded-xl text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-500/10 gap-1 cursor-pointer"
+                        @click="removeAvatar"
+                    >
+                        <Trash2 class="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                    </Button>
+                </div>
+            </div>
+
+            <div
+                v-if="isImpersonating"
+                class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-medium text-amber-800 dark:text-amber-200"
+            >
+                <span v-if="impersonatedParent?.has_account === false">
+                    Siswa ini belum memiliki akun wali murid tersinkronisasi. Data berikut diambil dari metadata siswa.
+                </span>
+                <span v-else>
+                    Mode pratinjau impersonasi aktif — menampilkan identitas akun wali murid secara hanya-baca.
+                </span>
             </div>
 
             <Form
@@ -148,8 +255,10 @@ const switchToStudent = (studentId: number) => {
                         </Label>
                         <Input
                             id="name"
+                            :key="`d-name-${user?.id ?? 'none'}`"
                             name="name"
-                            :default-value="user?.name"
+                            :default-value="user?.name || ''"
+                            :disabled="isImpersonating"
                             required
                             autocomplete="name"
                             placeholder="Nama lengkap sesuai identitas"
@@ -165,9 +274,11 @@ const switchToStudent = (studentId: number) => {
                         </Label>
                         <Input
                             id="email"
+                            :key="`d-email-${user?.id ?? 'none'}`"
                             type="email"
                             name="email"
-                            :default-value="user?.email"
+                            :default-value="user?.email || ''"
+                            :disabled="isImpersonating"
                             required
                             autocomplete="username"
                             placeholder="contoh@email.com"
@@ -183,9 +294,11 @@ const switchToStudent = (studentId: number) => {
                         </Label>
                         <Input
                             id="phone"
+                            :key="`d-phone-${user?.id ?? 'none'}`"
                             type="tel"
                             name="phone"
-                            :default-value="user?.phone"
+                            :default-value="user?.phone || ''"
+                            :disabled="isImpersonating"
                             autocomplete="tel"
                             placeholder="08xxxxxxxxxx"
                             class="h-10 rounded-xl text-xs"
@@ -194,7 +307,7 @@ const switchToStudent = (studentId: number) => {
                     </div>
                 </div>
 
-                <div v-if="props.mustVerifyEmail && !user?.email_verified_at" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">
+                <div v-if="!isImpersonating && props.mustVerifyEmail && !user?.email_verified_at" class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">
                     <p class="text-amber-800 dark:text-amber-300 font-medium">
                         Alamat email Anda belum terverifikasi.
                         <Link
@@ -210,7 +323,7 @@ const switchToStudent = (studentId: number) => {
                     </p>
                 </div>
 
-                <div class="flex items-center gap-3 pt-2">
+                <div v-if="!isImpersonating" class="flex items-center gap-3 pt-2">
                     <Button
                         :disabled="processing"
                         data-test="update-profile-button"
@@ -238,6 +351,7 @@ const switchToStudent = (studentId: number) => {
                     </div>
                 </div>
                 <Button
+                    v-if="!isImpersonating"
                     type="button"
                     variant="outline"
                     size="sm"

@@ -169,17 +169,7 @@ class StudentDossierController extends Controller
         try {
             // Upload Foto jika ada (simpan ke storage portal + mirror ke storage unit terkait agar terbaca di kedua aplikasi)
             if ($request->hasFile('photo')) {
-                $file = $request->file('photo');
-                $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $student->nis);
-                $safeExt = strtolower((string) $file->extension());
-                if (! in_array($safeExt, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                    $safeExt = 'jpg';
-                }
-                $filename = 'photo_' . $safeNis . '_' . time() . '.' . $safeExt;
-                $path = $file->storeAs('students/photos', $filename, 'public');
-                $validated['student_photo_url'] = '/storage/' . $path;
-
-                Student::mirrorFileToUnitStorage($unit, $path, Storage::disk('public')->path($path));
+                $validated['student_photo_url'] = $this->storeAndSyncStudentPhoto($request->file('photo'), $student, $unit);
             }
             unset($validated['photo']);
 
@@ -281,6 +271,74 @@ class StudentDossierController extends Controller
             report($e);
             return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Unggah / ganti pas foto anak secara langsung dari Buku Induk.
+     */
+    public function updatePhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $student = $user?->currentStudent();
+
+        if (! $student || empty($student->nis)) {
+            return back()->with('error', 'Data siswa tidak valid.');
+        }
+
+        if ($student->isAlumni()) {
+            return back()->with('error', "Buku Induk dalam Mode Arsip (status: {$student->status_label}) dan tidak dapat diubah oleh wali murid.");
+        }
+
+        $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:3072'],
+        ]);
+
+        $unit = strtolower((string) ($student->unit ?? 'sd'));
+
+        try {
+            $photoPath = $this->storeAndSyncStudentPhoto($request->file('photo'), $student, $unit);
+
+            $unitCols = Schema::connection($unit)->getColumnListing('students');
+            $unitColSet = array_flip($unitCols);
+            $unitUpdate = ['updated_at' => now()];
+
+            if (isset($unitColSet['student_photo_url'])) {
+                $unitUpdate['student_photo_url'] = $photoPath;
+            }
+            if (isset($unitColSet['photo_url'])) {
+                $unitUpdate['photo_url'] = $photoPath;
+            }
+
+            if (count($unitUpdate) > 1) {
+                DB::connection($unit)->table('students')
+                    ->where('nis', $student->nis)
+                    ->update($unitUpdate);
+            }
+
+            $student->update(['photo_url' => $photoPath]);
+
+            return back()->with('success', 'Foto siswa berhasil diperbarui dan disinkronkan ke SIM sekolah.');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Gagal mengunggah foto siswa: ' . $e->getMessage());
+        }
+    }
+
+    private function storeAndSyncStudentPhoto(\Illuminate\Http\UploadedFile $file, Student $student, string $unit): string
+    {
+        $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $student->nis);
+        $safeExt = strtolower((string) $file->extension());
+        if (! in_array($safeExt, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $safeExt = 'jpg';
+        }
+
+        $filename = 'photo_' . $safeNis . '_' . time() . '.' . $safeExt;
+        $path = $file->storeAs('students/photos', $filename, 'public');
+
+        Student::mirrorFileToUnitStorage($unit, $path, Storage::disk('public')->path($path));
+
+        return '/storage/' . $path;
     }
 
     /**

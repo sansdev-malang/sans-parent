@@ -229,10 +229,13 @@ const submit = () => {
                 </div>
             </div>
 
-            <!-- Bottom Left Quote -->
-            <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-300/80 border-t border-white/15 pt-6 gap-2">
-                <span class="font-medium">{{ settings.foundation_legal || 'Pendidikan Karakter & Qurani' }}</span>
-                <span class="truncate">{{ settings.foundation_address || 'Malang, Jawa Timur' }}</span>
+            <!-- Bottom Left Info -->
+            <div
+                v-if="settings.foundation_legal || settings.foundation_address"
+                class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-300/80 border-t border-white/15 pt-6 gap-2"
+            >
+                <span class="font-medium">{{ settings.foundation_legal || '' }}</span>
+                <span v-if="settings.foundation_address" class="truncate">{{ settings.foundation_address }}</span>
             </div>
         </div>
 

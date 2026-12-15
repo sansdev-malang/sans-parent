@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { Edit3, HeartPulse, Monitor, Save, Sparkles, User, Users, X } from '@lucide/vue';
+import { toast } from 'vue-sonner';
+import DossierA4Preview from '@/components/Student/DossierA4Preview.vue';
+import { Camera, Edit3, HeartPulse, Printer, Save, Sparkles, User, Users, X } from '@lucide/vue';
 
 const props = defineProps<{
     unit: string;
+    schoolInfo?: Record<string, any> | null;
     dossier: Record<string, any>;
 }>();
 
 const page = usePage();
 const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
 const isEditModalOpen = ref(false);
+const mobileViewMode = ref<'cards' | 'a4'>('cards');
 const activeTab = ref<'identity' | 'physical' | 'address' | 'parents' | 'photo'>('identity');
 
 const valOrEmpty = (v: any) => (v && v !== '-' ? v : '');
@@ -57,11 +61,49 @@ const onPhoto = (e: Event) => {
 const submitUpdate = () => {
     form.post('/student/dossier', {
         preserveScroll: true,
+        forceFormData: true,
         onSuccess: () => {
             form.photo = null;
             isEditModalOpen.value = false;
         },
+        onError: () => {
+            toast.error('Gagal menyimpan data. Periksa kembali isian atau ukuran foto.');
+        },
     });
+};
+
+const quickPhotoInputRef = ref<HTMLInputElement | null>(null);
+const quickPhotoForm = useForm({
+    photo: null as File | null,
+});
+
+const triggerQuickPhoto = () => {
+    if (isAlumni.value || quickPhotoForm.processing) return;
+    quickPhotoInputRef.value?.click();
+};
+
+const handleQuickPhoto = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    quickPhotoForm.photo = file;
+    quickPhotoForm.post('/student/dossier/photo', {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            photoPreview.value = props.dossier?.photo_url || photoPreview.value;
+            quickPhotoForm.reset();
+        },
+        onError: (errs) => {
+            toast.error((errs as any)?.photo || 'Gagal mengunggah foto siswa (maks. 3 MB JPG/PNG/WEBP).');
+        },
+        onFinish: () => {
+            if (quickPhotoInputRef.value) quickPhotoInputRef.value.value = '';
+        },
+    });
+};
+
+const printDocument = () => {
+    window.print();
 };
 </script>
 
@@ -71,9 +113,22 @@ const submitUpdate = () => {
     <div class="p-4 space-y-3.5">
         <!-- Profile Header Card -->
         <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs flex items-center gap-3.5">
-            <div class="w-16 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
-                <img v-if="dossier?.photo_url" :src="dossier.photo_url" :alt="dossier?.full_name" class="w-full h-full object-cover" />
-                <User v-else class="w-7 h-7 text-slate-400" />
+            <input ref="quickPhotoInputRef" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleQuickPhoto" />
+            <div class="relative shrink-0">
+                <div class="w-16 h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-zinc-800 flex items-center justify-center border border-slate-200/70 dark:border-zinc-700">
+                    <img v-if="dossier?.photo_url" :src="dossier.photo_url" :alt="dossier?.full_name" class="w-full h-full object-cover" />
+                    <User v-else class="w-7 h-7 text-slate-400" />
+                </div>
+                <button
+                    v-if="!isAlumni"
+                    type="button"
+                    @click="triggerQuickPhoto"
+                    :disabled="quickPhotoForm.processing"
+                    title="Upload / Ganti Foto Anak"
+                    class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#009846] text-white shadow-md flex items-center justify-center border-2 border-white dark:border-zinc-900 cursor-pointer active:scale-90"
+                >
+                    <Camera class="w-3 h-3" />
+                </button>
             </div>
             <div class="min-w-0 flex-1 space-y-1">
                 <h2 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">{{ dossier?.full_name }}</h2>
@@ -86,7 +141,7 @@ const submitUpdate = () => {
         </section>
 
         <!-- Aksi -->
-        <section class="flex gap-2">
+        <section class="no-print flex gap-2">
             <button
                 v-if="!isAlumni"
                 type="button"
@@ -96,15 +151,49 @@ const submitUpdate = () => {
                 <Edit3 class="w-4 h-4" />
                 <span>Lengkapi / Ubah Data</span>
             </button>
-            <a
-                href="/ui-mode/desktop"
-                class="h-10 px-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1.5 shrink-0"
+            <button
+                v-if="mobileViewMode === 'a4'"
+                type="button"
+                @click="printDocument"
+                class="h-10 px-3.5 rounded-2xl bg-slate-900 dark:bg-zinc-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
-                <Monitor class="w-3.5 h-3.5 text-[#009846]" />
-                <span>A4 / PDF</span>
-            </a>
+                <Printer class="w-3.5 h-3.5 text-amber-300" />
+                <span>Cetak PDF</span>
+            </button>
         </section>
 
+        <!-- Segmented Toggle: Ringkasan HP vs Pratinjau A4 (Tetap di Mode Mobile!) -->
+        <section class="no-print grid grid-cols-2 gap-1 p-1 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-2xs">
+            <button
+                type="button"
+                @click="mobileViewMode = 'cards'"
+                class="py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                :class="mobileViewMode === 'cards' ? 'bg-[#009846] text-white' : 'text-slate-600 dark:text-zinc-300'"
+            >
+                Ringkasan HP
+            </button>
+            <button
+                type="button"
+                @click="mobileViewMode = 'a4'"
+                class="py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                :class="mobileViewMode === 'a4' ? 'bg-[#009846] text-white' : 'text-slate-600 dark:text-zinc-300'"
+            >
+                Pratinjau Kertas A4
+            </button>
+        </section>
+
+        <!-- Mode Pratinjau A4 (Skala PDF-Like di Mobile Mode) -->
+        <section v-if="mobileViewMode === 'a4'" class="print-paper-container">
+            <DossierA4Preview
+                :school-info="schoolInfo || null"
+                :dossier="dossier"
+                :is-alumni="isAlumni"
+                :uploading-photo="quickPhotoForm.processing"
+                @upload-photo="triggerQuickPhoto"
+            />
+        </section>
+
+        <template v-else>
         <!-- Identitas -->
         <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2 text-xs">
             <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-100 dark:border-zinc-800">
@@ -157,6 +246,7 @@ const submitUpdate = () => {
             <div class="flex justify-between"><span class="text-slate-500">Hobi</span><strong>{{ dossier?.student_hobby }}</strong></div>
             <div class="flex justify-between"><span class="text-slate-500">Cita-cita</span><strong>{{ dossier?.student_aspiration }}</strong></div>
         </section>
+        </template>
     </div>
 
     <Teleport to="body">

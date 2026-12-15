@@ -22,7 +22,6 @@ import {
     Radio,
     UserCheck,
     UtensilsCrossed,
-    Wallet,
 } from '@lucide/vue';
 import { dashboard } from '@/routes';
 import type { Auth, StudentEnrollment } from '@/types';
@@ -334,17 +333,6 @@ const quickTiles = computed(() => {
                   border: 'border-teal-500/25 hover:bg-teal-500/5 hover:border-teal-500/50',
                   hoverText: 'group-hover:text-teal-600 dark:group-hover:text-teal-400',
               },
-              {
-                  featureKey: 'finance',
-                  title: 'Tagihan & SPP',
-                  subtitle: 'Riwayat bayar',
-                  href: '/finance',
-                  icon: Wallet,
-                  gradient: 'from-sky-500 to-blue-600',
-                  shadow: 'shadow-sky-500/25',
-                  border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
-                  hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
-              },
           ]
         : [
               {
@@ -412,17 +400,6 @@ const quickTiles = computed(() => {
                   shadow: 'shadow-rose-500/25',
                   border: 'border-rose-500/25 hover:bg-rose-500/5 hover:border-rose-500/50',
                   hoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
-              },
-              {
-                  featureKey: 'finance',
-                  title: 'Tagihan & SPP',
-                  subtitle: 'Riwayat bayar',
-                  href: '/finance',
-                  icon: Wallet,
-                  gradient: 'from-sky-500 to-blue-600',
-                  shadow: 'shadow-sky-500/25',
-                  border: 'border-sky-500/25 hover:bg-sky-500/5 hover:border-sky-500/50',
-                  hoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
               },
           ];
 

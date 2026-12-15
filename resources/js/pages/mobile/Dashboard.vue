@@ -15,7 +15,6 @@ import {
     HeartPulse,
     MessageCircle,
     Users,
-    Wallet,
 } from '@lucide/vue';
 import MobileMenuGroups from '@/components/mobile/MobileMenuGroups.vue';
 import type { Auth, Student, StudentEnrollment } from '@/types';
@@ -215,7 +214,7 @@ const quickShortcuts = computed(() => {
               { title: 'Jemput', href: '/pickup', featureKey: 'pickup', icon: Car, color: 'bg-[#009846]/12 dark:bg-emerald-500/15 text-[#009846] dark:text-emerald-400' },
               { title: 'Presensi', href: '/attendance', featureKey: 'attendance', icon: CalendarCheck, color: 'bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400' },
               { title: 'Nilai CBT', href: '/academics/cbt', featureKey: 'cbt', icon: FileSpreadsheet, color: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400' },
-              { title: 'Tagihan', href: '/finance', icon: Wallet, color: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400' },
+              { title: 'Rapor', href: '/reports', featureKey: 'reports', icon: GraduationCap, color: 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400' },
           ];
 
     return candidates.filter((c) => !c.featureKey || isFeatureActive(c.featureKey)).slice(0, 4);

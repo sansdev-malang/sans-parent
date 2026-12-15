@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Activity,
     LayoutGrid,
     CalendarCheck,
     FileText,
@@ -97,6 +98,12 @@ const navGroups = computed<NavGroup[]>(() => {
                         href: '/admin/users',
                         icon: ShieldCheck,
                         color: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
+                    },
+                    {
+                        title: 'Pengguna Online',
+                        href: '/admin/online-users',
+                        icon: Activity,
+                        color: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
                     },
                 ],
             },

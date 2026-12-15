@@ -61,6 +61,7 @@ class HandleInertiaRequests extends Middleware
                                 'name' => $parentUser->name,
                                 'email' => $parentUser->email,
                                 'phone' => $parentUser->phone,
+                                'avatar' => $parentUser->avatar,
                             ];
 
                             $siblingQuery = $parentUser->students();

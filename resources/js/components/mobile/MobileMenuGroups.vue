@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Activity,
     Bell,
     BookOpen,
     Building2,
@@ -18,10 +19,8 @@ import {
     PhoneCall,
     ShieldCheck,
     Sliders,
-    User,
     Users,
     UtensilsCrossed,
-    Wallet,
 } from '@lucide/vue';
 
 interface MenuItem {
@@ -89,6 +88,7 @@ const groups = computed<MenuGroup[]>(() => {
                         { title: 'Branding', href: '/admin/system-settings', icon: Palette, color: 'bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400' },
                         { title: 'Database Unit', href: '/admin/database-connections', icon: Database, color: 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400' },
                         { title: 'Hak Akses', href: '/admin/users', icon: ShieldCheck, color: 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400' },
+                        { title: 'User Online', href: '/admin/online-users', icon: Activity, color: 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' },
                         { title: 'Helpdesk WA', href: '/admin/helpdesk-contacts', icon: PhoneCall, color: 'bg-emerald-50 dark:bg-emerald-950/50 text-[#009846] dark:text-emerald-400' },
                     ],
                 },
@@ -137,11 +137,9 @@ const groups = computed<MenuGroup[]>(() => {
             ]),
         },
         {
-            title: 'Informasi & Keuangan',
+            title: 'Informasi Sekolah',
             items: filterItems([
-                { title: 'Tagihan & SPP', href: '/finance', icon: Wallet, color: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400' },
                 { title: 'Pengumuman', href: '/announcements', featureKey: 'announcements', icon: Bell, color: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400' },
-                { title: 'Profil & Anak', href: '/settings/profile', icon: User, color: 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200' },
             ]),
         },
     ];

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementContro
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DatabaseConnectionController as AdminDatabaseConnectionController;
 use App\Http\Controllers\Admin\HelpdeskContactController as AdminHelpdeskContactController;
+use App\Http\Controllers\Admin\OnlineUserController as AdminOnlineUserController;
 use App\Http\Controllers\Admin\PortalSettingController as AdminPortalSettingController;
 use App\Http\Controllers\Admin\SchoolUnitController as AdminSchoolUnitController;
 use App\Http\Controllers\Admin\StudentMonitoringController as AdminStudentMonitoringController;
@@ -118,6 +119,10 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('database-connections/test-all', [AdminDatabaseConnectionController::class, 'testAll'])->name('database-connections.test-all');
     Route::post('database-connections/{connection}/test', [AdminDatabaseConnectionController::class, 'test'])->name('database-connections.test');
 
+    // 3.6. Monitor Pengguna Online (Super Admin Only - Khusus sans-parent)
+    Route::get('online-users', [AdminOnlineUserController::class, 'index'])->name('online-users');
+    Route::post('online-users/force-logout', [AdminOnlineUserController::class, 'forceLogout'])->name('online-users.force-logout');
+
     // 4. Pengaturan Modul Portal Per Unit (Super Admin & Admin Unit)
     Route::get('settings', [AdminPortalSettingController::class, 'index'])->name('settings');
     Route::put('settings/{unit}', [AdminPortalSettingController::class, 'update'])->name('settings.update');
@@ -177,6 +182,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('announcements/{id}/attachment', [AnnouncementController::class, 'downloadAttachment'])->middleware('portal.feature:announcements')->name('announcements.attachment');
     Route::get('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'index'])->middleware('portal.feature:dossier')->name('student.dossier');
     Route::post('student/dossier', [\App\Http\Controllers\StudentDossierController::class, 'update'])->middleware('portal.feature:dossier')->name('student.dossier.update');
+    Route::post('student/dossier/photo', [\App\Http\Controllers\StudentDossierController::class, 'updatePhoto'])->middleware('portal.feature:dossier')->name('student.dossier.photo');
     Route::post('switch-student/{student}', StudentSwitchController::class)->name('student.switch');
     Route::post('link-child', \App\Http\Controllers\ParentLinkChildController::class)->name('student.link');
 });

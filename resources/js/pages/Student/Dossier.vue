@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
+import DossierA4Preview from '@/components/Student/DossierA4Preview.vue';
 import {
     Printer,
     Edit3,
     FileText,
     CheckCircle2,
     AlertCircle,
+    Camera,
     User,
     Home,
     HeartPulse,
@@ -234,9 +237,45 @@ const handlePhotoUpload = (e: Event) => {
 const submitUpdate = () => {
     form.post('/student/dossier', {
         preserveScroll: true,
+        forceFormData: true,
         onSuccess: () => {
             form.photo = null;
             isEditModalOpen.value = false;
+        },
+        onError: () => {
+            toast.error('Periksa kembali isian formulir atau ukuran foto.');
+        },
+    });
+};
+
+// Quick 1-Tap Upload Foto Anak langsung dari Buku Induk
+const quickPhotoInputRef = ref<HTMLInputElement | null>(null);
+const quickPhotoForm = useForm({
+    photo: null as File | null,
+});
+
+const triggerQuickPhotoUpload = () => {
+    if (isAlumni.value || quickPhotoForm.processing) return;
+    quickPhotoInputRef.value?.click();
+};
+
+const handleQuickPhotoUpload = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    quickPhotoForm.photo = file;
+    quickPhotoForm.post('/student/dossier/photo', {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            photoPreview.value = props.dossier?.photo_url || photoPreview.value;
+            quickPhotoForm.reset();
+        },
+        onError: (errs) => {
+            toast.error((errs as any)?.photo || 'Gagal mengunggah foto siswa (maks. 3 MB JPG/PNG/WEBP).');
+        },
+        onFinish: () => {
+            if (quickPhotoInputRef.value) quickPhotoInputRef.value.value = '';
         },
     });
 };
@@ -253,20 +292,16 @@ const printDocument = () => {
         <!-- TOOLBAR ATAS: Tombol Aksi (Cetak & Ubah Data) -->
         <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 p-4 rounded-2xl shadow-xs">
             <div class="space-y-0.5">
-                <div class="flex items-center gap-2">
-                    <h1 class="text-base sm:text-lg font-black text-foreground tracking-tight">
-                        Buku Induk & Lembar Pokok Murid
-                    </h1>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
-                        Dapodik Resmi
-                    </span>
-                </div>
+                <h1 class="text-base sm:text-lg font-black text-foreground tracking-tight">
+                    Buku Induk & Lembar Pokok Murid
+                </h1>
                 <p class="text-xs text-muted-foreground">
                     Format cetak lembaran buku induk A4 standar sekolah. Wali murid dapat melengkapi atau memperbarui data ananda.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <input ref="quickPhotoInputRef" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleQuickPhotoUpload" />
                 <Button
                     v-if="!isAlumni"
                     type="button"
@@ -330,14 +365,26 @@ const printDocument = () => {
         <div v-if="mobileViewMode === 'cards'" class="sm:hidden no-print space-y-3.5">
             <!-- Header Foto & Identitas Utama -->
             <div class="rounded-2xl border border-border/80 bg-card p-4 shadow-xs flex items-center gap-3.5">
-                <div class="w-16 h-20 rounded-xl overflow-hidden bg-muted border border-border/70 shrink-0 flex items-center justify-center">
-                    <img
-                        v-if="props.dossier?.photo_url"
-                        :src="props.dossier.photo_url"
-                        :alt="props.dossier?.full_name"
-                        class="w-full h-full object-cover"
-                    />
-                    <User v-else class="w-7 h-7 text-muted-foreground" />
+                <div class="relative shrink-0">
+                    <div class="w-16 h-20 rounded-xl overflow-hidden bg-muted border border-border/70 flex items-center justify-center">
+                        <img
+                            v-if="props.dossier?.photo_url"
+                            :src="props.dossier.photo_url"
+                            :alt="props.dossier?.full_name"
+                            class="w-full h-full object-cover"
+                        />
+                        <User v-else class="w-7 h-7 text-muted-foreground" />
+                    </div>
+                    <button
+                        v-if="!isAlumni"
+                        type="button"
+                        @click="triggerQuickPhotoUpload"
+                        :disabled="quickPhotoForm.processing"
+                        title="Upload / Ganti Foto Anak"
+                        class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-600 text-white shadow-md flex items-center justify-center border-2 border-card cursor-pointer active:scale-90"
+                    >
+                        <Camera class="w-3 h-3" />
+                    </button>
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
                     <h2 class="text-sm font-extrabold text-foreground leading-snug">{{ props.dossier?.full_name }}</h2>
@@ -428,352 +475,19 @@ const printDocument = () => {
         </div>
 
         <!-- ============================================================== -->
-        <!-- REALISTIC PAPER SHEET (A4 FORMAT ALA SANS-SPMB)                -->
+        <!-- REALISTIC PAPER SHEET (SCALED TRUE A4 PDF-LIKE VIEWER)         -->
         <!-- ============================================================== -->
         <div
             class="print-paper-container max-w-4xl mx-auto"
             :class="[mobileViewMode === 'a4' ? 'block' : 'hidden sm:block print:block']"
         >
-            <div class="print-paper bg-white text-slate-900 border border-slate-200/90 shadow-xl rounded-2xl p-5 sm:p-8 md:p-10 font-sans print:p-0 print:border-none print:shadow-none print:rounded-none">
-
-                <!-- KOP SURAT RESMI YAYASAN -->
-                <div class="pb-3 border-b-2 border-slate-900 flex flex-col sm:flex-row items-center gap-3 sm:gap-5 text-center">
-                    <img
-                        :src="props.schoolInfo?.foundation_logo_url || props.schoolInfo?.logo_url"
-                        alt="Logo Yayasan"
-                        class="h-16 w-16 sm:h-20 sm:w-20 object-contain shrink-0"
-                    />
-
-                    <div class="flex-1 text-center">
-                        <div class="text-[10.5px] sm:text-xs font-bold text-slate-600 uppercase tracking-widest leading-tight">
-                            {{ props.schoolInfo?.foundation }}
-                        </div>
-                        <h2 class="text-base sm:text-xl font-black text-slate-950 uppercase tracking-tight leading-tight mt-0.5">
-                            {{ props.schoolInfo?.school_name }}
-                        </h2>
-                        <p class="text-[10px] sm:text-[11px] text-slate-600 mt-1 leading-relaxed sm:leading-snug max-w-xl mx-auto">
-                            {{ props.schoolInfo?.address }}<br>
-                            Telp: {{ props.schoolInfo?.phone }} &bull; Website: {{ props.schoolInfo?.website }} &bull; Email: {{ props.schoolInfo?.email }}
-                        </p>
-                    </div>
-
-                    <img
-                        v-if="props.schoolInfo?.unit_logo_url && props.schoolInfo.unit_logo_url !== props.schoolInfo?.foundation_logo_url"
-                        :src="props.schoolInfo.unit_logo_url"
-                        :alt="`Logo ${props.schoolInfo?.school_name}`"
-                        class="h-14 w-14 sm:h-16 sm:w-16 object-contain shrink-0 hidden sm:block"
-                    />
-                    <div v-else class="w-16 sm:w-20 shrink-0 hidden sm:block"></div>
-                </div>
-                <div class="border-t border-slate-900 mt-0.5 mb-5"></div>
-
-                <!-- TITLE & META BUKU INDUK -->
-                <div class="text-center mb-6">
-                    <h3 class="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wide underline underline-offset-4 decoration-1">
-                        LEMBAR BUKU INDUK & DATA POKOK MURID (DAPODIK)
-                    </h3>
-                    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1.5 font-medium">
-                        <span>Tahun Ajaran: <strong>{{ props.dossier?.academic_year }}</strong></span>
-                        <span class="hidden sm:inline">•</span>
-                        <span>Rombel / Kelas: <strong class="text-slate-900">{{ props.dossier?.classroom }}</strong></span>
-                        <span class="hidden sm:inline">•</span>
-                        <span>Nomor Induk Siswa (NIS): <strong class="font-mono text-slate-900">{{ props.dossier?.nis }}</strong></span>
-                    </div>
-                </div>
-
-                <!-- SEKSI 1: IDENTITAS MURID (DENGAN PAS FOTO 3X4 DI KANAN) -->
-                <div class="mb-6 print-avoid-break">
-                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg border-l-4 border-emerald-700 font-extrabold text-xs uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
-                        <span>I. IDENTITAS MURID</span>
-                        <span class="text-[10px] font-normal lowercase text-slate-500 hidden sm:inline">dokumen resmi kependudukan</span>
-                    </div>
-
-                    <div class="flex flex-col md:flex-row gap-5 items-start">
-                        <!-- Tabel Data Pokok Identitas -->
-                        <div class="flex-1 w-full overflow-hidden">
-                            <table class="w-full text-xs text-slate-800 border-collapse table-fixed">
-                                <tbody>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="w-36 sm:w-44 md:w-48 py-1.5 font-semibold text-slate-600">1. Nama Lengkap Murid</td>
-                                        <td class="w-3 py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-black text-slate-950 uppercase tracking-wide break-words">{{ props.dossier?.full_name }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">2. Nama Panggilan</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-bold text-slate-900 break-words">{{ props.dossier?.nickname }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">3. Jenis Kelamin</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium">{{ props.dossier?.gender_label }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">4. Nomor Induk Kependudukan (NIK)</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-mono font-bold text-slate-900 break-words">{{ props.dossier?.nik }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">5. Nomor Kartu Keluarga (KK)</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-mono font-bold text-slate-900 break-words">{{ props.dossier?.no_kk }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">6. No. Registrasi Akta Kelahiran</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium break-words">{{ props.dossier?.birth_certificate_no }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">7. NISN</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-mono font-semibold text-slate-900">{{ props.dossier?.nisn }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">8. Tempat, Tanggal Lahir</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-bold text-slate-900 break-words">
-                                            {{ props.dossier?.birth_place }}, {{ props.dossier?.birth_date_formatted }}
-                                        </td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">9. Agama & Kewarganegaraan</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium">{{ props.dossier?.religion }} / {{ props.dossier?.citizenship }}</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">10. Anak Ke- / Dari Bersaudara</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium">Anak ke-<strong>{{ props.dossier?.child_number }}</strong> dari <strong>{{ props.dossier?.siblings_count }}</strong> bersaudara</td>
-                                    </tr>
-                                    <tr class="border-b border-slate-100">
-                                        <td class="py-1.5 font-semibold text-slate-600">11. Bahasa Sehari-hari / Suku</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium">{{ props.dossier?.home_language }} / {{ props.dossier?.ethnic_group }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="py-1.5 font-semibold text-slate-600">12. Kebutuhan Khusus (PDBK)</td>
-                                        <td class="py-1.5 font-bold">:</td>
-                                        <td class="py-1.5 font-medium">{{ props.dossier?.special_needs_type }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- PAS FOTO 3X4 CONTAINER -->
-                        <div class="w-full md:w-32 flex flex-col items-center shrink-0 self-center md:self-start mt-2 md:mt-0">
-                            <div class="w-28 h-36 rounded-md border-2 border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-center shadow-xs overflow-hidden p-0.5">
-                                <img
-                                    v-if="props.dossier?.photo_url"
-                                    :src="props.dossier.photo_url"
-                                    :alt="props.dossier.full_name"
-                                    class="w-full h-full object-cover rounded-xs"
-                                />
-                                <div v-else class="flex flex-col items-center justify-center text-slate-400 p-2">
-                                    <User class="w-8 h-8 text-slate-300 mb-1" />
-                                    <span class="text-[10px] font-bold leading-tight">PAS FOTO<br>3 x 4</span>
-                                </div>
-                            </div>
-                            <span class="text-[9px] text-slate-400 mt-1">Foto Resmi Siswa</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SEKSI 2: DOMISILI & KESEHATAN FISIK -->
-                <div class="mb-6 print-avoid-break">
-                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg border-l-4 border-emerald-700 font-extrabold text-xs uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
-                        <span>II. TEMPAT TINGGAL & DATA KESEHATAN FISIK</span>
-                        <span class="text-[10px] font-normal lowercase text-slate-500 hidden sm:inline">rekam fisik & domisili</span>
-                    </div>
-
-                    <table class="w-full text-xs text-slate-800 border-collapse table-fixed">
-                        <tbody>
-                            <tr class="border-b border-slate-100">
-                                <td class="w-36 sm:w-44 md:w-48 py-1.5 font-semibold text-slate-600">1. Alamat Tempat Tinggal</td>
-                                <td class="w-3 py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-semibold text-slate-950 break-words">{{ props.dossier?.address }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">2. RT / RW / Dusun</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">RT {{ props.dossier?.rt }} / RW {{ props.dossier?.rw }} {{ props.dossier?.dusun !== '-' ? ' - ' + props.dossier?.dusun : '' }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">3. Kelurahan / Desa</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.village }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">4. Kecamatan / Kota / Kode Pos</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.district }}, {{ props.dossier?.city }} ({{ props.dossier?.postal_code }})</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">5. Tinggal Bersama / Transportasi</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.living_with }} / {{ props.dossier?.transportation }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">6. Golongan Darah / Berat / Tinggi</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-bold text-slate-900">
-                                    Gol: {{ props.dossier?.blood_type }} &bull; Berat: {{ props.dossier?.weight }} &bull; Tinggi: {{ props.dossier?.height }}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="py-1.5 font-semibold text-slate-600">7. Riwayat Alergi / Penyakit Sering</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium italic text-slate-700">{{ props.dossier?.frequent_disease }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- SEKSI 3: DATA ORANG TUA (AYAH & IBU KANDUNG) -->
-                <div class="mb-6 print-avoid-break">
-                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg border-l-4 border-emerald-700 font-extrabold text-xs uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
-                        <span>III. DATA ORANG TUA (AYAH & IBU KANDUNG)</span>
-                        <span class="text-[10px] font-normal lowercase text-slate-500 hidden sm:inline">wali murid resmi</span>
-                    </div>
-
-                    <table class="w-full text-xs text-slate-800 border-collapse table-fixed">
-                        <tbody>
-                            <!-- AYAH -->
-                            <tr class="border-b border-slate-100 bg-slate-50/50">
-                                <td colspan="3" class="py-1 font-bold text-emerald-800 text-[11px] uppercase tracking-wider">
-                                    A. DATA AYAH KANDUNG
-                                </td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="w-36 sm:w-44 md:w-48 py-1.5 font-semibold text-slate-600">1. Nama Lengkap Ayah</td>
-                                <td class="w-3 py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-bold text-slate-950 uppercase">{{ props.dossier?.father_name }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">2. NIK Ayah</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-mono font-medium">{{ props.dossier?.father_nik }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">3. Tempat, Tgl Lahir Ayah</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.father_birth_place }}, {{ props.dossier?.father_birth_formatted }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">4. Pendidikan / Pekerjaan</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.father_education }} / {{ props.dossier?.father_job }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">5. Penghasilan / No. Telepon</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.father_income }} &bull; Telp: {{ props.dossier?.father_phone }}</td>
-                            </tr>
-
-                            <!-- IBU -->
-                            <tr class="border-b border-slate-100 bg-slate-50/50">
-                                <td colspan="3" class="py-1 font-bold text-emerald-800 text-[11px] uppercase tracking-wider pt-2">
-                                    B. DATA IBU KANDUNG
-                                </td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">1. Nama Lengkap Ibu</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-bold text-slate-950 uppercase">{{ props.dossier?.mother_name }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">2. NIK Ibu</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-mono font-medium">{{ props.dossier?.mother_nik }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">3. Tempat, Tgl Lahir Ibu</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.mother_birth_place }}, {{ props.dossier?.mother_birth_formatted }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">4. Pendidikan / Pekerjaan</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.mother_education }} / {{ props.dossier?.mother_job }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">5. Penghasilan / No. Telepon</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.mother_income }} &bull; Telp: {{ props.dossier?.mother_phone }}</td>
-                            </tr>
-
-                            <!-- KONTAK DARURAT -->
-                            <tr class="border-b border-slate-100 bg-slate-50/50">
-                                <td colspan="3" class="py-1 font-bold text-emerald-800 text-[11px] uppercase tracking-wider pt-2">
-                                    C. KONTAK DARURAT (EMERGENCY CONTACT)
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="py-1.5 font-semibold text-slate-600">1. Nama & Nomor Telepon</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-bold text-slate-900">
-                                    {{ props.dossier?.emergency_contact_name }} ({{ props.dossier?.emergency_contact_relation }}) &bull; Telp: {{ props.dossier?.emergency_contact_phone }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- SEKSI 4: PENDIDIKAN SEBELUMNYA & MINAT -->
-                <div class="mb-8 print-avoid-break">
-                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg border-l-4 border-emerald-700 font-extrabold text-xs uppercase tracking-wider text-slate-900 mb-3 flex items-center justify-between">
-                        <span>IV. PENDIDIKAN SEBELUMNYA & MINAT SISWA</span>
-                    </div>
-
-                    <table class="w-full text-xs text-slate-800 border-collapse table-fixed">
-                        <tbody>
-                            <tr class="border-b border-slate-100">
-                                <td class="w-36 sm:w-44 md:w-48 py-1.5 font-semibold text-slate-600">1. Sekolah Asal Sebelumnya</td>
-                                <td class="w-3 py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-semibold text-slate-900">{{ props.dossier?.previous_school }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">2. Alamat Sekolah Asal</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.previous_school_address }}</td>
-                            </tr>
-                            <tr class="border-b border-slate-100">
-                                <td class="py-1.5 font-semibold text-slate-600">3. Tanggal Terdaftar Resmi</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-medium">{{ props.dossier?.enrolled_date }}</td>
-                            </tr>
-                            <tr>
-                                <td class="py-1.5 font-semibold text-slate-600">4. Hobi & Cita-cita Siswa</td>
-                                <td class="py-1.5 font-bold">:</td>
-                                <td class="py-1.5 font-bold text-slate-900">Hobi: {{ props.dossier?.student_hobby }} &bull; Cita-cita: {{ props.dossier?.student_aspiration }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- TANDA TANGAN RESMI PENGESAHAN (PRINT FOOTER) -->
-                <div class="pt-6 border-t border-slate-300 flex justify-between items-start text-xs text-slate-800 print-avoid-break">
-                    <div class="text-center w-56">
-                        <div>Mengetahui,</div>
-                        <div class="font-bold text-slate-900">Kepala {{ props.schoolInfo?.school_name }}</div>
-                        <div class="h-20"></div>
-                        <div class="font-black text-slate-950 underline underline-offset-2 uppercase tracking-wide">
-                            ( .................................................... )
-                        </div>
-                        <div class="text-[10px] text-slate-500 mt-0.5">NIP / NIK Yayasan</div>
-                    </div>
-
-                    <div class="text-center w-56">
-                        <div>Malang, {{ new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }}</div>
-                        <div class="font-bold text-slate-900">Orang Tua / Wali Murid</div>
-                        <div class="h-20"></div>
-                        <div class="font-black text-slate-950 underline underline-offset-2 uppercase tracking-wide">
-                            ( {{ props.dossier?.father_name !== '-' ? props.dossier?.father_name : (props.dossier?.mother_name !== '-' ? props.dossier?.mother_name : 'Wali Murid') }} )
-                        </div>
-                        <div class="text-[10px] text-slate-500 mt-0.5">Tanda Tangan & Nama Terang</div>
-                    </div>
-                </div>
-
-            </div>
+            <DossierA4Preview
+                :school-info="props.schoolInfo"
+                :dossier="props.dossier"
+                :is-alumni="isAlumni"
+                :uploading-photo="quickPhotoForm.processing"
+                @upload-photo="triggerQuickPhotoUpload"
+            />
         </div>
 
         <!-- ============================================================== -->
@@ -1148,50 +862,3 @@ const printDocument = () => {
         </Teleport>
     </div>
 </template>
-
-<style>
-@media print {
-    /* Sembunyikan elemen non-cetak */
-    .no-print,
-    nav,
-    aside,
-    header,
-    footer,
-    #sidebar,
-    .mobile-bottom-nav,
-    button {
-        display: none !important;
-    }
-
-    body, html {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    .print-paper-container {
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    .print-paper {
-        border: none !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        padding: 10mm 15mm !important;
-        width: 100% !important;
-    }
-
-    .print-avoid-break {
-        page-break-inside: avoid;
-        break-inside: avoid;
-    }
-
-    @page {
-        size: A4 portrait;
-        margin: 8mm 10mm;
-    }
-}
-</style>
