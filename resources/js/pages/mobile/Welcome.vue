@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { Download, Eye, EyeOff, Lock, MessageCircle, UserCheck } from '@lucide/vue';
+import {
+    Download,
+    Eye,
+    EyeOff,
+    Lock,
+    MessageCircle,
+    UserCheck,
+} from '@lucide/vue';
 import MobileAuthLayout from '@/layouts/MobileAuthLayout.vue';
 import { buildWhatsappUrl, type HelpdeskContactItem } from '@/lib/whatsapp';
 
@@ -11,16 +18,23 @@ defineProps<{
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
-const helpdeskContacts = computed<HelpdeskContactItem[]>(() => (page.props as any).helpdeskContacts || []);
+const helpdeskContacts = computed<HelpdeskContactItem[]>(
+    () => (page.props as any).helpdeskContacts || [],
+);
 const appName = computed(() => settings.value.app_name || 'SAANS Parent');
 
 const loginHelpdeskContacts = computed(() => {
-    const selected = helpdeskContacts.value.filter((c) => c.show_on_login && c.is_active && c.whatsapp);
+    const selected = helpdeskContacts.value.filter(
+        (c) => c.show_on_login && c.is_active && c.whatsapp,
+    );
     if (selected.length > 0) {
         return selected.map((c) => ({
             id: c.id,
             label: c.name,
-            href: buildWhatsappUrl(c.whatsapp, `Halo ${c.name}, saya butuh bantuan akses akun Portal SAANS.`),
+            href: buildWhatsappUrl(
+                c.whatsapp,
+                `Halo ${c.name}, saya butuh bantuan akses akun Portal SAANS.`,
+            ),
         }));
     }
     if (settings.value.helpdesk_whatsapp) {
@@ -51,7 +65,9 @@ const isStandalonePwa = computed(() => {
 
 const pwaIconUrl = computed(() => {
     const raw = settings.value.app_favicon || settings.value.app_logo || '';
-    const ver = encodeURIComponent(String(settings.value.updated_at || raw || '1'));
+    const ver = encodeURIComponent(
+        String(settings.value.updated_at || raw || '1'),
+    );
     return `/pwa-icon/192?v=${ver}`;
 });
 
@@ -83,19 +99,21 @@ const submit = () => {
     <MobileAuthLayout>
         <div class="pb-0.5">
             <div class="inline-block">
-                <h2 class="saans-title-gradient text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                <h2
+                    class="saans-title-gradient text-base leading-tight font-extrabold tracking-tight sm:text-lg"
+                >
                     Masuk ke Aplikasi
                 </h2>
                 <div class="saans-title-underline"></div>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5">
+            <p class="mt-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
                 Gunakan akun Wali Murid, Admin Unit, atau Superadmin Anda.
             </p>
         </div>
 
         <div
             v-if="status"
-            class="p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold"
+            class="rounded-2xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
         >
             {{ status }}
         </div>
@@ -114,11 +132,16 @@ const submit = () => {
                         :class="{ 'has-error': Boolean(form.errors.email) }"
                     />
                     <span class="saans-float-icon">
-                        <UserCheck class="w-4 h-4" />
+                        <UserCheck class="h-4 w-4" />
                     </span>
-                    <label for="mobile_email" class="saans-float-label">NIS / NISN atau Email</label>
+                    <label for="mobile_email" class="saans-float-label"
+                        >NIS / NISN atau Email</label
+                    >
                 </div>
-                <p v-if="form.errors.email" class="text-[11px] font-bold text-rose-500 mt-1 px-1">
+                <p
+                    v-if="form.errors.email"
+                    class="mt-1 px-1 text-[11px] font-bold text-rose-500"
+                >
                     {{ form.errors.email }}
                 </p>
             </div>
@@ -137,33 +160,42 @@ const submit = () => {
                         :class="{ 'has-error': Boolean(form.errors.password) }"
                     />
                     <span class="saans-float-icon">
-                        <Lock class="w-4 h-4" />
+                        <Lock class="h-4 w-4" />
                     </span>
-                    <label for="mobile_password" class="saans-float-label">Kata Sandi</label>
+                    <label for="mobile_password" class="saans-float-label"
+                        >Kata Sandi</label
+                    >
                     <button
                         type="button"
                         @click="showPassword = !showPassword"
                         style="z-index: 3"
                         aria-label="Tampilkan sandi"
-                        class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                        class="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
                     >
-                        <EyeOff v-if="showPassword" class="w-4 h-4" />
-                        <Eye v-else class="w-4 h-4" />
+                        <EyeOff v-if="showPassword" class="h-4 w-4" />
+                        <Eye v-else class="h-4 w-4" />
                     </button>
                 </div>
-                <p v-if="form.errors.password" class="text-[11px] font-bold text-rose-500 mt-1 px-1">
+                <p
+                    v-if="form.errors.password"
+                    class="mt-1 px-1 text-[11px] font-bold text-rose-500"
+                >
                     {{ form.errors.password }}
                 </p>
             </div>
 
             <div class="flex items-center justify-between gap-2 py-0.5">
-                <label class="flex items-center gap-2 cursor-pointer select-none">
+                <label
+                    class="flex cursor-pointer items-center gap-2 select-none"
+                >
                     <input
                         v-model="form.remember"
                         type="checkbox"
-                        class="saans-checkbox w-4 h-4 rounded border-slate-300 text-[#009846] focus:ring-[#009846]"
+                        class="saans-checkbox h-4 w-4 rounded border-slate-300 text-[#009846] focus:ring-[#009846]"
                     />
-                    <span class="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    <span
+                        class="text-xs font-medium text-slate-600 dark:text-zinc-400"
+                    >
                         Tetap masuk di perangkat ini
                     </span>
                 </label>
@@ -172,19 +204,26 @@ const submit = () => {
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="saans-login-btn w-full h-11 rounded-2xl hover:opacity-95 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-[#009846]/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+                class="saans-login-btn flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white shadow-lg shadow-[#009846]/25 transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-75"
             >
                 <span
                     v-if="form.processing"
-                    class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+                    class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
                 ></span>
-                <span>{{ form.processing ? 'Memproses...' : 'Masuk Sekarang' }}</span>
+                <span>{{
+                    form.processing ? 'Memproses...' : 'Masuk Sekarang'
+                }}</span>
             </button>
         </form>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div
+            class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-zinc-800"
+        >
             <span>{{ settings.app_short_name || 'SAANS Mobile' }}</span>
-            <a href="/ui-mode/desktop" class="font-bold text-slate-600 dark:text-zinc-300 underline">
+            <a
+                href="/ui-mode/desktop"
+                class="font-bold text-slate-600 underline dark:text-zinc-300"
+            >
                 Mode Desktop
             </a>
         </div>
@@ -195,38 +234,57 @@ const submit = () => {
                 v-if="!isStandalonePwa"
                 type="button"
                 @click="triggerPwaInstall"
-                class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-dashed border-[#009846]/35 dark:border-emerald-500/35 bg-white/85 dark:bg-emerald-950/35 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/50 active:scale-[0.99] transition-all text-left shadow-sm cursor-pointer backdrop-blur-xs"
+                class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-dashed border-[#009846]/35 bg-white/85 p-3 text-left shadow-sm backdrop-blur-xs transition-all hover:bg-emerald-50/70 active:scale-[0.99] dark:border-emerald-500/35 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/50"
             >
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/25 p-1 shrink-0 flex items-center justify-center">
-                        <img :src="pwaIconUrl" :alt="appName" class="w-full h-full object-contain rounded-lg" />
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <div
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50 p-1 dark:border-emerald-500/25 dark:bg-emerald-500/15"
+                    >
+                        <img
+                            :src="pwaIconUrl"
+                            :alt="appName"
+                            class="h-full w-full rounded-lg object-contain"
+                        />
                     </div>
                     <div class="min-w-0">
-                        <p class="text-xs font-extrabold text-slate-800 dark:text-white truncate">
-                            Install Aplikasi <span class="text-[#009846] dark:text-emerald-400">{{ appName }}</span>
+                        <p
+                            class="truncate text-xs font-extrabold text-slate-800 dark:text-white"
+                        >
+                            Install Aplikasi
+                            <span
+                                class="text-[#009846] dark:text-emerald-400"
+                                >{{ appName }}</span
+                            >
                         </p>
-                        <p class="text-[10.5px] text-slate-500 dark:text-zinc-400 truncate">
+                        <p
+                            class="truncate text-[10.5px] text-slate-500 dark:text-zinc-400"
+                        >
                             Simpan ke layar utama agar lebih praktis
                         </p>
                     </div>
                 </div>
-                <span class="inline-flex items-center gap-1 text-xs font-bold text-[#009846] dark:text-emerald-400 shrink-0">
-                    <Download class="w-3.5 h-3.5" />
+                <span
+                    class="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#009846] dark:text-emerald-400"
+                >
+                    <Download class="h-3.5 w-3.5" />
                     <span>Pasang</span>
                 </span>
             </button>
 
             <!-- WhatsApp Helpdesk Singkat -->
-            <div v-if="loginHelpdeskContacts.length > 0" class="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+            <div
+                v-if="loginHelpdeskContacts.length > 0"
+                class="flex flex-wrap items-center justify-center gap-1.5 pt-0.5"
+            >
                 <a
                     v-for="contact in loginHelpdeskContacts"
                     :key="contact.id"
                     :href="contact.href || '#'"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-[#161b18]/90 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 border border-emerald-500/25 dark:border-emerald-500/30 text-[11px] font-semibold text-[#007a38] dark:text-emerald-300 shadow-2xs transition-colors"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-[#007a38] shadow-2xs transition-colors hover:bg-emerald-50/80 dark:border-emerald-500/30 dark:bg-[#161b18]/90 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
                 >
-                    <MessageCircle class="w-3.5 h-3.5 shrink-0" />
+                    <MessageCircle class="h-3.5 w-3.5 shrink-0" />
                     <span>{{ contact.label }}</span>
                 </a>
             </div>
@@ -253,10 +311,20 @@ html.dark .saans-title-gradient {
     height: 2.5px;
     margin-top: 3px;
     border-radius: 9999px;
-    background: linear-gradient(90deg, #009846 0%, #0d9488 55%, rgba(13, 148, 136, 0) 100%);
+    background: linear-gradient(
+        90deg,
+        #009846 0%,
+        #0d9488 55%,
+        rgba(13, 148, 136, 0) 100%
+    );
 }
 html.dark .saans-title-underline {
-    background: linear-gradient(90deg, #10b981 0%, #2dd4bf 55%, rgba(45, 212, 191, 0) 100%);
+    background: linear-gradient(
+        90deg,
+        #10b981 0%,
+        #2dd4bf 55%,
+        rgba(45, 212, 191, 0) 100%
+    );
 }
 .saans-float-group {
     position: relative;

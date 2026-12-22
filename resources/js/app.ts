@@ -5,7 +5,10 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
-const getAppName = (): string => (window as any).__APP_NAME__ || import.meta.env.VITE_APP_NAME || 'SAANS Parent';
+const getAppName = (): string =>
+    (window as any).__APP_NAME__ ||
+    import.meta.env.VITE_APP_NAME ||
+    'SAANS Parent';
 
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -14,7 +17,9 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 window.addEventListener('message', (event) => {
-    const dialog = document.getElementById('inertia-error-dialog') as HTMLDialogElement | null;
+    const dialog = document.getElementById(
+        'inertia-error-dialog',
+    ) as HTMLDialogElement | null;
     const frame = dialog?.querySelector('iframe');
     if (!dialog || !frame || event.source !== frame.contentWindow) {
         return;
@@ -44,7 +49,9 @@ void createInertiaApp({
     },
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome' || name === 'mobile/Welcome' || name === 'auth/Login':
+            case name === 'Welcome' ||
+                name === 'mobile/Welcome' ||
+                name === 'auth/Login':
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\ReportConfirmation;
+use App\Models\UnitDatabaseConnection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -34,7 +34,8 @@ class ReportCardController extends Controller
             if (! empty($ayList)) {
                 $availableAcademicYears = array_values(array_unique($ayList));
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if (empty($availableAcademicYears) && ! empty($student?->academic_year)) {
             $availableAcademicYears = [$student->academic_year];
@@ -196,9 +197,12 @@ class ReportCardController extends Controller
 
             // Fungsi pembantu untuk mengambil nama guru dari id user di sans-paud
             $getTeacherName = function (?int $userId, string $default): string {
-                if (! $userId) return $default;
+                if (! $userId) {
+                    return $default;
+                }
                 try {
                     $u = DB::connection('paud')->table('users')->find($userId);
+
                     return $u?->name ?: $default;
                 } catch (\Throwable $e) {
                     return $default;
@@ -210,7 +214,7 @@ class ReportCardController extends Controller
             // --- RAPOR 1: Rapor Reguler (Hanya untuk anak yang terdaftar di kelas TK / KB) ---
             if ($cReg) {
                 $regClassName = $cReg->name;
-                $regTeacherName = $getTeacherName($cReg->homeroom_teacher_id, 'Wali Kelas ' . $regClassName);
+                $regTeacherName = $getTeacherName($cReg->homeroom_teacher_id, 'Wali Kelas '.$regClassName);
 
                 $regNarrative = $fetchPaudNarrative((int) $cReg->id, ! $cDay && ! $cTpq);
                 $regStatus = strtolower((string) ($regNarrative->status ?? ''));
@@ -254,7 +258,7 @@ class ReportCardController extends Controller
                     'status' => $isRegAvailable ? 'ready' : 'not_available',
                     'status_label' => $isRegAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
                     'is_confirmed' => $isConfirmed,
-                    'confirmed_at' => $isConfirmed ? $confirmations[$regKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                    'confirmed_at' => $isConfirmed ? $confirmations[$regKey]->confirmed_at?->translatedFormat('d F Y, H:i').' WIB' : null,
                     'download_url' => route('reports.download', [
                         'academic_year' => $selectedAcademicYear,
                         'semester' => $selectedSemester,
@@ -267,7 +271,7 @@ class ReportCardController extends Controller
             // --- RAPOR 2: Rapor Daycare / TPA (Jika terdaftar di Daycare) ---
             if ($cDay) {
                 $dayClassName = $cDay->name;
-                $dayTeacherName = $getTeacherName($cDay->homeroom_teacher_id, 'Pendidik Pengasuh ' . $dayClassName);
+                $dayTeacherName = $getTeacherName($cDay->homeroom_teacher_id, 'Pendidik Pengasuh '.$dayClassName);
 
                 $dayNarrative = $fetchPaudNarrative((int) $cDay->id, false);
                 $dayStatus = strtolower((string) ($dayNarrative->status ?? ''));
@@ -297,7 +301,7 @@ class ReportCardController extends Controller
                     'status' => $isDayAvailable ? 'ready' : 'not_available',
                     'status_label' => $isDayAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
                     'is_confirmed' => $isConfirmedDay,
-                    'confirmed_at' => $isConfirmedDay ? $confirmations[$dayKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                    'confirmed_at' => $isConfirmedDay ? $confirmations[$dayKey]->confirmed_at?->translatedFormat('d F Y, H:i').' WIB' : null,
                     'download_url' => route('reports.download', [
                         'academic_year' => $selectedAcademicYear,
                         'semester' => $selectedSemester,
@@ -339,7 +343,7 @@ class ReportCardController extends Controller
                     'status' => $isTpqAvailable ? 'ready' : 'not_available',
                     'status_label' => $isTpqAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
                     'is_confirmed' => $isConfirmedTpq,
-                    'confirmed_at' => $isConfirmedTpq ? $confirmations[$tpqKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                    'confirmed_at' => $isConfirmedTpq ? $confirmations[$tpqKey]->confirmed_at?->translatedFormat('d F Y, H:i').' WIB' : null,
                     'download_url' => route('reports.download', [
                         'academic_year' => $selectedAcademicYear,
                         'semester' => $selectedSemester,
@@ -419,7 +423,7 @@ class ReportCardController extends Controller
                 'status' => $isMengajiAvailable ? 'ready' : 'not_available',
                 'status_label' => $isMengajiAvailable ? 'Tersedia & Siap Unduh' : 'Belum Tersedia',
                 'is_confirmed' => $isConfirmedMengaji,
-                'confirmed_at' => $isConfirmedMengaji ? $confirmations[$mengajiKey]->confirmed_at?->translatedFormat('d F Y, H:i') . ' WIB' : null,
+                'confirmed_at' => $isConfirmedMengaji ? $confirmations[$mengajiKey]->confirmed_at?->translatedFormat('d F Y, H:i').' WIB' : null,
                 'download_url' => route('reports.download', [
                     'academic_year' => $selectedAcademicYear,
                     'semester' => $selectedSemester,
@@ -503,7 +507,8 @@ class ReportCardController extends Controller
             if ($dbAy) {
                 $defaultAy = $dbAy;
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable) {
+        }
         $academicYear = $request->input('academic_year', $defaultAy);
         $semester = $request->input('semester', 'PAS-1');
         $reportKey = $request->input('report_key', 'reguler');
@@ -625,7 +630,7 @@ class ReportCardController extends Controller
             $response = Http::timeout(45)
                 ->withoutVerifying()
                 ->withHeaders(['Accept' => 'application/pdf'])
-                ->get($raporBaseUrl . $endpointPath, $queryParams);
+                ->get($raporBaseUrl.$endpointPath, $queryParams);
 
             $body = $response->body();
             if ($response->successful() && str_starts_with($body, '%PDF-')) {
@@ -633,19 +638,19 @@ class ReportCardController extends Controller
                     echo $body;
                 }, $filename, [
                     'Content-Type' => 'application/pdf',
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                    'Content-Disposition' => 'attachment; filename="'.$filename.'"',
                 ]);
             }
 
             Log::warning('Failed to fetch valid report PDF from sans-rapor', [
-                'url' => $raporBaseUrl . $endpointPath,
+                'url' => $raporBaseUrl.$endpointPath,
                 'query' => $queryParams,
                 'status' => $response->status(),
                 'content_type' => $response->header('Content-Type'),
             ]);
         } catch (\Throwable $e) {
             Log::error('Exception while fetching report PDF from sans-rapor', [
-                'url' => $raporBaseUrl . $endpointPath,
+                'url' => $raporBaseUrl.$endpointPath,
                 'query' => $queryParams,
                 'error' => $e->getMessage(),
             ]);
@@ -662,6 +667,6 @@ class ReportCardController extends Controller
      */
     protected function resolveRaporBaseUrl(Request $request): string
     {
-        return \App\Models\UnitDatabaseConnection::resolveRaporAppUrl($request->getHost());
+        return UnitDatabaseConnection::resolveRaporAppUrl($request->getHost());
     }
 }

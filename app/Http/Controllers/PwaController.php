@@ -67,6 +67,7 @@ class PwaController extends Controller
                         ]);
                     }
                 }
+
                 return response()->file($fallback, [
                     'Content-Type' => 'image/png',
                     'Cache-Control' => 'public, max-age=3600',
@@ -126,7 +127,7 @@ class PwaController extends Controller
             ];
         }
 
-        $ver = substr(md5($iconUrl . '|' . ($settings->updated_at ?? '')), 0, 10);
+        $ver = substr(md5($iconUrl.'|'.($settings->updated_at ?? '')), 0, 10);
         $sourcePath = $this->resolveLocalFile($iconUrl);
         $ext = $sourcePath ? strtolower(pathinfo($sourcePath, PATHINFO_EXTENSION)) : strtolower(pathinfo(parse_url($iconUrl, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
 
@@ -187,7 +188,7 @@ class PwaController extends Controller
         $clean = ltrim(strtok($url, '?') ?: $url, '/');
         if (str_starts_with($clean, 'storage/')) {
             $rel = substr($clean, strlen('storage/'));
-            $storageCandidate = storage_path('app/public/' . $rel);
+            $storageCandidate = storage_path('app/public/'.$rel);
             if (is_file($storageCandidate)) {
                 return $storageCandidate;
             }
@@ -235,6 +236,7 @@ class PwaController extends Controller
         $srcH = imagesy($src);
         if ($srcW <= 0 || $srcH <= 0) {
             imagedestroy($src);
+
             return null;
         }
 

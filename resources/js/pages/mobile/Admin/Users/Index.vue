@@ -15,7 +15,12 @@ interface AdminUserItem {
 
 const props = defineProps<{
     users: { data: AdminUserItem[]; total: number };
-    schoolUnits: Array<{ id: number; slug: string; name: string; short_name: string }>;
+    schoolUnits: Array<{
+        id: number;
+        slug: string;
+        name: string;
+        short_name: string;
+    }>;
     filters: { search?: string; role?: string; unit?: string };
 }>();
 
@@ -29,11 +34,20 @@ const isModalOpen = ref(false);
 const editingUser = ref<AdminUserItem | null>(null);
 
 const applyFilters = () => {
-    router.get('/admin/users', { search: search.value, role: roleFilter.value, unit: unitFilter.value, per_page: 20 }, {
-        preserveState: true,
-        preserveScroll: true,
-        only: ['users', 'filters'],
-    });
+    router.get(
+        '/admin/users',
+        {
+            search: search.value,
+            role: roleFilter.value,
+            unit: unitFilter.value,
+            per_page: 20,
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            only: ['users', 'filters'],
+        },
+    );
 };
 
 let t: ReturnType<typeof setTimeout> | null = null;
@@ -72,7 +86,9 @@ const openEditModal = (u: AdminUserItem) => {
 
 const submitUser = () => {
     if (editingUser.value) {
-        form.put(`/admin/users/${editingUser.value.id}`, { onSuccess: () => (isModalOpen.value = false) });
+        form.put(`/admin/users/${editingUser.value.id}`, {
+            onSuccess: () => (isModalOpen.value = false),
+        });
     } else {
         form.post('/admin/users', {
             onSuccess: () => {
@@ -97,29 +113,31 @@ const deleteUser = (u: AdminUserItem) => {
 <template>
     <Head title="Admin & Hak Akses" />
 
-    <div class="p-4 space-y-3.5">
+    <div class="space-y-3.5 p-4">
         <section class="flex items-center gap-2">
             <div class="relative flex-1">
-                <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search
+                    class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                />
                 <input
                     v-model="search"
                     type="text"
                     @input="onSearch"
                     placeholder="Cari nama atau email admin..."
-                    class="w-full h-10 pl-9 pr-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs"
+                    class="h-10 w-full rounded-2xl border border-slate-200 bg-white pr-3 pl-9 text-xs dark:border-zinc-800 dark:bg-zinc-900"
                 />
             </div>
             <button
                 type="button"
                 @click="openCreateModal"
-                class="h-10 px-3.5 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center gap-1 shrink-0 cursor-pointer"
+                class="flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-2xl bg-[#009846] px-3.5 text-xs font-extrabold text-white"
             >
-                <UserPlus class="w-4 h-4" />
+                <UserPlus class="h-4 w-4" />
                 <span>Tambah</span>
             </button>
         </section>
 
-        <section class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <section class="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
             <button
                 v-for="r in [
                     { key: 'all', label: 'Semua Role' },
@@ -128,9 +146,16 @@ const deleteUser = (u: AdminUserItem) => {
                 ]"
                 :key="r.key"
                 type="button"
-                @click="roleFilter = r.key; applyFilters()"
-                class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
-                :class="roleFilter === r.key ? 'bg-[#009846] text-white' : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'"
+                @click="
+                    roleFilter = r.key;
+                    applyFilters();
+                "
+                class="shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold"
+                :class="
+                    roleFilter === r.key
+                        ? 'bg-[#009846] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                "
             >
                 {{ r.label }}
             </button>
@@ -140,32 +165,52 @@ const deleteUser = (u: AdminUserItem) => {
             <div
                 v-for="u in users.data"
                 :key="u.id"
-                class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs flex items-center justify-between gap-3"
+                class="flex items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
             >
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <span
-                            class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase"
-                            :class="u.role === 'super_admin' ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300' : 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300'"
+                            class="rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase"
+                            :class="
+                                u.role === 'super_admin'
+                                    ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
+                                    : 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300'
+                            "
                         >
-                            {{ u.role === 'super_admin' ? 'Super Admin' : `Admin ${(u.unit || '').toUpperCase()}` }}
+                            {{
+                                u.role === 'super_admin'
+                                    ? 'Super Admin'
+                                    : `Admin ${(u.unit || '').toUpperCase()}`
+                            }}
                         </span>
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate mt-1">{{ u.name }}</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{{ u.email }}</p>
+                    <h3
+                        class="mt-1 truncate text-sm font-extrabold text-slate-900 dark:text-white"
+                    >
+                        {{ u.name }}
+                    </h3>
+                    <p
+                        class="truncate text-[11px] text-slate-500 dark:text-zinc-400"
+                    >
+                        {{ u.email }}
+                    </p>
                 </div>
 
-                <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" @click="openEditModal(u)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center cursor-pointer">
-                        <Edit2 class="w-3.5 h-3.5" />
+                <div class="flex shrink-0 items-center gap-1">
+                    <button
+                        type="button"
+                        @click="openEditModal(u)"
+                        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-slate-100 dark:bg-zinc-800"
+                    >
+                        <Edit2 class="h-3.5 w-3.5" />
                     </button>
                     <button
                         v-if="u.id !== currentUserId"
                         type="button"
                         @click="deleteUser(u)"
-                        class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center cursor-pointer"
+                        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
                     >
-                        <Trash2 class="w-3.5 h-3.5" />
+                        <Trash2 class="h-3.5 w-3.5" />
                     </button>
                 </div>
             </div>
@@ -173,32 +218,98 @@ const deleteUser = (u: AdminUserItem) => {
     </div>
 
     <Teleport to="body">
-        <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center overscroll-contain" @click.self="isModalOpen = false">
-            <div class="bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 rounded-t-3xl w-full max-w-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 duration-200">
-                <div class="w-10 h-1 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto"></div>
-                <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
-                    <h2 class="text-sm font-extrabold flex items-center gap-2">
-                        <ShieldCheck class="w-4 h-4 text-[#009846]" />
-                        <span>{{ editingUser ? 'Edit Admin' : 'Tambah Admin Baru' }}</span>
+        <div
+            v-if="isModalOpen"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/60 backdrop-blur-xs"
+            @click.self="isModalOpen = false"
+        >
+            <div
+                class="max-h-[90dvh] w-full max-w-xl animate-in space-y-4 overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl duration-200 slide-in-from-bottom-8 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-zinc-700"
+                ></div>
+                <div
+                    class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-zinc-800"
+                >
+                    <h2 class="flex items-center gap-2 text-sm font-extrabold">
+                        <ShieldCheck class="h-4 w-4 text-[#009846]" />
+                        <span>{{
+                            editingUser ? 'Edit Admin' : 'Tambah Admin Baru'
+                        }}</span>
                     </h2>
-                    <button type="button" @click="isModalOpen = false" class="p-1 text-slate-400"><X class="w-5 h-5" /></button>
+                    <button
+                        type="button"
+                        @click="isModalOpen = false"
+                        class="p-1 text-slate-400"
+                    >
+                        <X class="h-5 w-5" />
+                    </button>
                 </div>
                 <form @submit.prevent="submitUser" class="space-y-3">
-                    <input v-model="form.name" type="text" required placeholder="Nama Lengkap" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
-                    <input v-model="form.email" type="email" required placeholder="Email Login" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
-                    <input v-model="form.password" :required="!editingUser" type="password" :placeholder="editingUser ? 'Password baru (opsional)' : 'Password minimal 6 karakter'" class="w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                    <input
+                        v-model="form.name"
+                        type="text"
+                        required
+                        placeholder="Nama Lengkap"
+                        class="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                    />
+                    <input
+                        v-model="form.email"
+                        type="email"
+                        required
+                        placeholder="Email Login"
+                        class="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                    />
+                    <input
+                        v-model="form.password"
+                        :required="!editingUser"
+                        type="password"
+                        :placeholder="
+                            editingUser
+                                ? 'Password baru (opsional)'
+                                : 'Password minimal 6 karakter'
+                        "
+                        class="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                    />
                     <div class="grid grid-cols-2 gap-2">
-                        <select v-model="form.role" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs">
+                        <select
+                            v-model="form.role"
+                            class="h-10 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                        >
                             <option value="admin">Admin Unit</option>
                             <option value="super_admin">Super Admin</option>
                         </select>
-                        <select v-if="form.role === 'admin'" v-model="form.unit" class="h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs">
-                            <option v-for="u in schoolUnits" :key="u.slug" :value="u.slug">{{ u.short_name || u.name }}</option>
+                        <select
+                            v-if="form.role === 'admin'"
+                            v-model="form.unit"
+                            class="h-10 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                        >
+                            <option
+                                v-for="u in schoolUnits"
+                                :key="u.slug"
+                                :value="u.slug"
+                            >
+                                {{ u.short_name || u.name }}
+                            </option>
                         </select>
                     </div>
                     <div class="flex gap-2 pt-2">
-                        <button type="button" @click="isModalOpen = false" class="flex-1 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-xs font-bold">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="flex-1 h-10 rounded-2xl bg-[#009846] text-white text-xs font-extrabold">Simpan</button>
+                        <button
+                            type="button"
+                            @click="isModalOpen = false"
+                            class="h-10 flex-1 rounded-2xl bg-slate-100 text-xs font-bold dark:bg-zinc-800"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="h-10 flex-1 rounded-2xl bg-[#009846] text-xs font-extrabold text-white"
+                        >
+                            Simpan
+                        </button>
                     </div>
                 </form>
             </div>

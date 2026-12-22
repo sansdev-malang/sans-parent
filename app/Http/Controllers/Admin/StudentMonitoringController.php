@@ -9,7 +9,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class StudentMonitoringController extends Controller
@@ -160,7 +159,7 @@ class StudentMonitoringController extends Controller
                 ['value' => 'smp', 'label' => 'SMP Anak Saleh'],
             ]
             : [
-                ['value' => $user->unit, 'label' => strtoupper((string) $user->unit) . ' Anak Saleh'],
+                ['value' => $user->unit, 'label' => strtoupper((string) $user->unit).' Anak Saleh'],
             ];
 
         return mobile_inertia('Admin/Students/Index', [
@@ -240,7 +239,7 @@ class StudentMonitoringController extends Controller
                 : "wali.{$student->nis}@sekolahanaksaleh.sch.id";
 
             if (User::where('email', $email)->exists()) {
-                $email = "wali.{$student->nis}." . uniqid() . "@sekolahanaksaleh.sch.id";
+                $email = "wali.{$student->nis}.".uniqid().'@sekolahanaksaleh.sch.id';
             }
 
             $parentUser = User::create([
@@ -316,7 +315,7 @@ class StudentMonitoringController extends Controller
                 : "wali.{$student->nis}@sekolahanaksaleh.sch.id";
 
             if (User::where('email', $email)->exists()) {
-                $email = "wali.{$student->nis}." . uniqid() . "@sekolahanaksaleh.sch.id";
+                $email = "wali.{$student->nis}.".uniqid().'@sekolahanaksaleh.sch.id';
             }
 
             $parentUser = User::create([

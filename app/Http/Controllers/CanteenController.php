@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class CanteenController extends Controller
@@ -23,14 +22,14 @@ class CanteenController extends Controller
         $sessionAllergies = session('canteen_allergies', 'Kacang tanah, udang/seafood, MSG berlebih');
 
         $nisClean = preg_replace('/\D/', '', $student?->nis ?? '20210401');
-        $cardNumber = 'SANS-PAY-' . strtoupper($student?->unit ?? 'SD') . '-' . str_pad($nisClean, 6, '0', STR_PAD_LEFT);
+        $cardNumber = 'SANS-PAY-'.strtoupper($student?->unit ?? 'SD').'-'.str_pad($nisClean, 6, '0', STR_PAD_LEFT);
 
         $cardInfo = [
             'card_number' => $cardNumber,
             'balance' => $sessionBalance,
-            'balance_formatted' => 'Rp ' . number_format($sessionBalance, 0, ',', '.'),
+            'balance_formatted' => 'Rp '.number_format($sessionBalance, 0, ',', '.'),
             'daily_limit' => $sessionLimit,
-            'daily_limit_formatted' => 'Rp ' . number_format($sessionLimit, 0, ',', '.'),
+            'daily_limit_formatted' => 'Rp '.number_format($sessionLimit, 0, ',', '.'),
             'today_spent' => 16000,
             'today_spent_formatted' => 'Rp 16.000',
             'status' => 'Aktif & Terlindungi',
@@ -150,13 +149,13 @@ class CanteenController extends Controller
 
         $topUpTransaction = [
             'id' => time(),
-            'datetime' => now()->translatedFormat('d M Y, H:i') . ' WIB',
+            'datetime' => now()->translatedFormat('d M Y, H:i').' WIB',
             'outlet' => 'Top Up Saldo Saku Digital (Wali Murid)',
             'items' => 'Isi Ulang Saldo Kartu Kantin via BSI Virtual Account',
             'category' => 'Top Up Saldo',
             'amount' => -$validated['amount'],
-            'amount_formatted' => '+Rp ' . number_format($validated['amount'], 0, ',', '.'),
-            'balance_after' => 'Rp ' . number_format($newBalance, 0, ',', '.'),
+            'amount_formatted' => '+Rp '.number_format($validated['amount'], 0, ',', '.'),
+            'balance_after' => 'Rp '.number_format($newBalance, 0, ',', '.'),
             'status' => 'Berhasil Masuk',
         ];
 
@@ -165,8 +164,7 @@ class CanteenController extends Controller
         session(['canteen_transactions' => $currentTx]);
 
         return redirect()->back()->with('flash', [
-            'success' => 'Saldo kartu kantin ananda berhasil ditambahkan sebesar Rp ' . number_format($validated['amount'], 0, ',', '.') . '!',
+            'success' => 'Saldo kartu kantin ananda berhasil ditambahkan sebesar Rp '.number_format($validated['amount'], 0, ',', '.').'!',
         ]);
     }
 }
-

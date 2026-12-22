@@ -129,16 +129,23 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const page = usePage<{ auth: Auth }>();
-const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+const activeStudent = computed<Student | null>(
+    () => page.props.auth?.activeStudent,
+);
 const isAlumni = computed(() => Boolean(page.props.auth?.isAlumni));
 const flashSuccess = computed(() => (page.props.flash as any)?.success);
 const flashError = computed(() => (page.props.flash as any)?.error);
 
 const unitConsultWaUrl = computed(() => {
     const unit = (activeStudent.value?.unit || '').toLowerCase();
-    const contacts: HelpdeskContactItem[] = (page.props as any).helpdeskContacts || [];
-    const matched = contacts.find((c) => c.is_active && c.unit === unit) || contacts.find((c) => c.is_active && c.unit === 'all');
-    const phone = matched?.whatsapp || (page.props as any).systemSettings?.helpdesk_whatsapp;
+    const contacts: HelpdeskContactItem[] =
+        (page.props as any).helpdeskContacts || [];
+    const matched =
+        contacts.find((c) => c.is_active && c.unit === unit) ||
+        contacts.find((c) => c.is_active && c.unit === 'all');
+    const phone =
+        matched?.whatsapp ||
+        (page.props as any).systemSettings?.helpdesk_whatsapp;
     return buildWhatsappUrl(
         phone,
         `Assalamu'alaikum Wali Kelas / Guru Sentra, saya wali murid dari ${activeStudent.value?.name || ''} ingin berdiskusi terkait kegiatan belajar ananda.`,
@@ -161,7 +168,9 @@ const getMoodLabel = (mood?: string | null) => {
     return found ? found.label : 'Tanggapan Wali Murid';
 };
 
-const feedbackForms = ref<Record<number, { parent_feedback: string; parent_mood: string }>>({});
+const feedbackForms = ref<
+    Record<number, { parent_feedback: string; parent_mood: string }>
+>({});
 const getFeedbackDraft = (item: WeeklyFeedbackItem) => {
     if (!feedbackForms.value[item.id]) {
         feedbackForms.value[item.id] = {
@@ -194,7 +203,11 @@ const submitFeedback = (item: WeeklyFeedbackItem) => {
 };
 
 // Modal Photo Preview / Lightbox
-const activePhotoModal = ref<{ url: string; title: string; date: string } | null>(null);
+const activePhotoModal = ref<{
+    url: string;
+    title: string;
+    date: string;
+} | null>(null);
 
 const openPhotoModal = (url: string, title: string, date: string) => {
     activePhotoModal.value = { url, title, date };
@@ -247,19 +260,28 @@ const onMonthChange = (val: string | number) => {
 <template>
     <Head title="Jurnal Belajar Kelas" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="w-full flex-1 space-y-5 p-4 font-sans sm:p-6 lg:p-8">
         <!-- Header Halaman (Kompak & Rapi) -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-3">
+        <div
+            class="flex flex-col justify-between gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center"
+        >
             <div class="space-y-0.5">
-                <p class="text-[11px] text-muted-foreground uppercase tracking-wider font-semibold">
+                <p
+                    class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
+                >
                     Aktivitas & Pembelajaran Harian
                 </p>
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                <h1
+                    class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
                     Jurnal Kelas & KBM
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} &bull; Aktivitas kegiatan belajar kelas
+                    <strong class="font-semibold text-foreground">{{
+                        activeStudent?.name
+                    }}</strong>
+                    &bull; {{ activeStudent?.classroom }} &bull; Aktivitas
+                    kegiatan belajar kelas
                 </p>
             </div>
 
@@ -269,7 +291,11 @@ const onMonthChange = (val: string | number) => {
                 target="_blank"
                 rel="noopener noreferrer"
             >
-                <Button variant="outline" size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 border-border/80">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="h-9 gap-1.5 rounded-xl border-border/80 text-xs font-semibold"
+                >
                     <MessageCircle class="h-4 w-4 text-emerald-500" />
                     <span>Konsultasi dengan Sekolah</span>
                 </Button>
@@ -280,20 +306,40 @@ const onMonthChange = (val: string | number) => {
         <!-- STATE 1: BUKAN UNIT PAUD (SD / SMP) -->
         <!-- ============================================================== -->
         <div v-if="!isPaud" class="py-8">
-            <div class="max-w-2xl mx-auto rounded-2xl border border-border/70 bg-card p-6 sm:p-8 text-center space-y-4 shadow-xs">
-                <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
-                    <BookOpen class="w-6 h-6 text-muted-foreground/80" />
+            <div
+                class="mx-auto max-w-2xl space-y-4 rounded-2xl border border-border/70 bg-card p-6 text-center shadow-xs sm:p-8"
+            >
+                <div
+                    class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
+                >
+                    <BookOpen class="h-6 w-6 text-muted-foreground/80" />
                 </div>
                 <div class="space-y-1.5">
-                    <h3 class="text-base font-bold text-foreground">Jurnal Belajar Belum Tersedia untuk Jenjang Ini</h3>
-                    <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
-                        Fitur Jurnal Belajar harian saat ini khusus aktif untuk unit PAUD / TK. Untuk jenjang
-                        <strong class="text-foreground">{{ unitName || 'SD & SMP' }}</strong>, informasi agenda pembelajaran dan kegiatan kelas dikoordinasikan langsung bersama pihak sekolah dan wali kelas masing-masing.
+                    <h3 class="text-base font-bold text-foreground">
+                        Jurnal Belajar Belum Tersedia untuk Jenjang Ini
+                    </h3>
+                    <p
+                        class="mx-auto max-w-lg text-xs leading-relaxed text-muted-foreground"
+                    >
+                        Fitur Jurnal Belajar harian saat ini khusus aktif untuk
+                        unit PAUD / TK. Untuk jenjang
+                        <strong class="text-foreground">{{
+                            unitName || 'SD & SMP'
+                        }}</strong
+                        >, informasi agenda pembelajaran dan kegiatan kelas
+                        dikoordinasikan langsung bersama pihak sekolah dan wali
+                        kelas masing-masing.
                     </p>
                 </div>
-                <div class="pt-2 flex flex-wrap justify-center items-center gap-2.5">
+                <div
+                    class="flex flex-wrap items-center justify-center gap-2.5 pt-2"
+                >
                     <Link href="/dashboard">
-                        <Button variant="outline" size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 cursor-pointer">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="h-9 cursor-pointer gap-1.5 rounded-xl text-xs font-semibold"
+                        >
                             <ArrowLeft class="h-3.5 w-3.5" />
                             <span>Kembali ke Beranda</span>
                         </Button>
@@ -304,7 +350,10 @@ const onMonthChange = (val: string | number) => {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        <Button size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 cursor-pointer">
+                        <Button
+                            size="sm"
+                            class="h-9 cursor-pointer gap-1.5 rounded-xl text-xs font-semibold"
+                        >
                             <MessageCircle class="h-3.5 w-3.5" />
                             <span>Hubungi Sekolah</span>
                         </Button>
@@ -320,44 +369,54 @@ const onMonthChange = (val: string | number) => {
             <!-- Flash Alerts -->
             <div
                 v-if="flashSuccess"
-                class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
+                class="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
             >
-                <CheckCircle2 class="w-4 h-4 shrink-0" />
+                <CheckCircle2 class="h-4 w-4 shrink-0" />
                 <span>{{ flashSuccess }}</span>
             </div>
             <div
                 v-if="flashError"
-                class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
             >
                 {{ flashError }}
             </div>
 
             <!-- Tab Switcher: Jurnal Harian vs Narasi & Umpan Balik Mingguan -->
-            <div class="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-muted/60 border border-border/60">
+            <div
+                class="inline-flex flex-wrap gap-1.5 rounded-2xl border border-border/60 bg-muted/60 p-1.5"
+            >
                 <button
                     type="button"
                     @click="activeTab = 'daily'"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                    :class="activeTab === 'daily'
-                        ? 'bg-background text-foreground shadow-xs border border-border/70'
-                        : 'text-muted-foreground hover:text-foreground'"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                    :class="
+                        activeTab === 'daily'
+                            ? 'border border-border/70 bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                    "
                 >
-                    <BookOpen class="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <BookOpen
+                        class="h-4 w-4 text-blue-600 dark:text-blue-400"
+                    />
                     <span>Jurnal Harian Kelas</span>
                 </button>
                 <button
                     type="button"
                     @click="activeTab = 'weekly'"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                    :class="activeTab === 'weekly'
-                        ? 'bg-background text-foreground shadow-xs border border-border/70'
-                        : 'text-muted-foreground hover:text-foreground'"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                    :class="
+                        activeTab === 'weekly'
+                            ? 'border border-border/70 bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                    "
                 >
-                    <MessageSquareHeart class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <MessageSquareHeart
+                        class="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                    />
                     <span>Narasi & Feedback Mingguan</span>
                     <span
                         v-if="pendingFeedbackCount > 0"
-                        class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none"
+                        class="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white"
                     >
                         {{ pendingFeedbackCount }}
                     </span>
@@ -365,40 +424,75 @@ const onMonthChange = (val: string | number) => {
             </div>
 
             <!-- 3 Quick Metric Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                 <!-- 1. Jurnal Terbit -->
-                <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1.5 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm sm:p-4"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Jurnal Pembelajaran</span>
                         <BookOpen class="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
                     <div>
-                        <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">{{ summary.total_entries_month }} Entri</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">Terverifikasi wali kelas &amp; guru sentra</p>
+                        <span
+                            class="font-mono text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                            >{{ summary.total_entries_month }} Entri</span
+                        >
+                        <p class="mt-0.5 text-[11px] text-muted-foreground">
+                            Terverifikasi wali kelas &amp; guru sentra
+                        </p>
                     </div>
                 </div>
 
                 <!-- 2. Catatan & Feedback Mingguan -->
-                <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1.5 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm sm:p-4"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Catatan &amp; Feedback Mingguan</span>
-                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        <span
+                            class="h-2 w-2 rounded-full bg-emerald-500"
+                        ></span>
                     </div>
                     <div>
-                        <span class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{{ (summary as any).prayer_habituation }}</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">Laporan mingguan kelas pada periode ini</p>
+                        <span
+                            class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                            >{{ (summary as any).prayer_habituation }}</span
+                        >
+                        <p class="mt-0.5 text-[11px] text-muted-foreground">
+                            Laporan mingguan kelas pada periode ini
+                        </p>
                     </div>
                 </div>
 
                 <!-- 3. Wali Kelas / Pendidik -->
-                <div class="rounded-xl border border-border/70 p-3.5 sm:p-4 bg-card/70 backdrop-blur-sm space-y-1.5 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1.5 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm sm:p-4"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Wali Kelas / Guru Sentra</span>
                         <Sparkles class="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
                     <div>
-                        <span class="text-sm sm:text-base font-bold tracking-tight text-foreground block truncate">{{ (summary as any).tahfidz_progress }}</span>
-                        <p class="text-[11px] text-muted-foreground mt-0.5 truncate">{{ (summary as any).active_classroom || classroomName || 'Kelas PAUD' }}</p>
+                        <span
+                            class="block truncate text-sm font-bold tracking-tight text-foreground sm:text-base"
+                            >{{ (summary as any).tahfidz_progress }}</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[11px] text-muted-foreground"
+                        >
+                            {{
+                                (summary as any).active_classroom ||
+                                classroomName ||
+                                'Kelas PAUD'
+                            }}
+                        </p>
                     </div>
                 </div>
             </div>
@@ -406,57 +500,105 @@ const onMonthChange = (val: string | number) => {
             <!-- ============================================================== -->
             <!-- TAB 1: JURNAL HARIAN KELAS -->
             <!-- ============================================================== -->
-            <div v-if="activeTab === 'daily'" class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
+            <div
+                v-if="activeTab === 'daily'"
+                class="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs"
+            >
                 <!-- Header Card dengan Filter Tahun Ajaran & Periode Sejajar di Pojok Kanan -->
-                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div
+                    class="flex flex-col justify-between gap-3 border-b border-border/60 p-4 sm:p-5 md:flex-row md:items-center"
+                >
                     <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h2 class="text-sm sm:text-base font-bold text-foreground">Daftar Jurnal Pembelajaran Harian</h2>
-                            <span v-if="classroomName" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-primary/10 text-primary border border-primary/20">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2
+                                class="text-sm font-bold text-foreground sm:text-base"
+                            >
+                                Daftar Jurnal Pembelajaran Harian
+                            </h2>
+                            <span
+                                v-if="classroomName"
+                                class="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10.5px] font-bold text-primary"
+                            >
                                 {{ classroomName }}
                             </span>
                         </div>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">
+                        <p class="mt-0.5 text-[11px] text-muted-foreground">
                             <span v-if="homeroomTeacherName">
-                                Wali Kelas / Pengasuh: <strong class="text-foreground">{{ homeroomTeacherName }}</strong> &bull;
+                                Wali Kelas / Pengasuh:
+                                <strong class="text-foreground">{{
+                                    homeroomTeacherName
+                                }}</strong>
+                                &bull;
                             </span>
-                            Catatan resmi kegiatan belajar sentra dan perkembangan ananda di kelas
+                            Catatan resmi kegiatan belajar sentra dan
+                            perkembangan ananda di kelas
                         </p>
                     </div>
 
                     <!-- Filter Bar: Rombel, Tahun Ajaran & Periode (Sejajar di Pojok Kanan) -->
                     <div class="flex flex-wrap items-center gap-2.5">
                         <!-- Dropdown Pilihan Rombel / Kelas (Untuk PAUD Multi-Rombel) -->
-                        <div v-if="enrolledClassrooms && enrolledClassrooms.length > 1" class="flex items-center gap-1.5">
-                            <label for="classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                        <div
+                            v-if="
+                                enrolledClassrooms &&
+                                enrolledClassrooms.length > 1
+                            "
+                            class="flex items-center gap-1.5"
+                        >
+                            <label
+                                for="classroom-select"
+                                class="hidden text-xs font-medium text-muted-foreground sm:inline"
+                            >
                                 Rombel:
                             </label>
                             <ModernSelect
                                 id="classroom-select"
                                 :model-value="selectedClassroomId"
-                                :options="enrolledClassrooms.map((cr) => ({ value: cr.id, label: cr.full_name }))"
+                                :options="
+                                    enrolledClassrooms.map((cr) => ({
+                                        value: cr.id,
+                                        label: cr.full_name,
+                                    }))
+                                "
                                 trigger-class="w-auto min-w-[140px] bg-card border-border/70"
                                 @update:model-value="onClassroomChange"
                             />
                         </div>
 
                         <!-- Dropdown Tahun Ajaran -->
-                        <div v-if="academicYears && academicYears.length > 0" class="flex items-center gap-1.5">
-                            <label for="ay-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                        <div
+                            v-if="academicYears && academicYears.length > 0"
+                            class="flex items-center gap-1.5"
+                        >
+                            <label
+                                for="ay-select"
+                                class="hidden text-xs font-medium text-muted-foreground sm:inline"
+                            >
                                 Tahun Ajaran:
                             </label>
                             <ModernSelect
                                 id="ay-select"
                                 :model-value="selectedAcademicYearId"
-                                :options="academicYears.map((ay) => ({ value: ay.id, label: `${ay.name}${ay.is_active ? ' (Aktif)' : ''}` }))"
+                                :options="
+                                    academicYears.map((ay) => ({
+                                        value: ay.id,
+                                        label: `${ay.name}${ay.is_active ? ' (Aktif)' : ''}`,
+                                    }))
+                                "
                                 trigger-class="w-auto min-w-[155px] bg-card border-border/70"
                                 @update:model-value="onAcademicYearChange"
                             />
                         </div>
 
                         <!-- Dropdown Periode (Bulan) -->
-                        <div v-if="availableMonths && availableMonths.length > 0" class="flex items-center gap-1.5">
-                            <label for="month-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">
+                        <div
+                            v-if="availableMonths && availableMonths.length > 0"
+                            class="flex items-center gap-1.5"
+                        >
+                            <label
+                                for="month-select"
+                                class="hidden text-xs font-medium text-muted-foreground sm:inline"
+                            >
                                 Periode:
                             </label>
                             <ModernSelect
@@ -471,95 +613,150 @@ const onMonthChange = (val: string | number) => {
                 </div>
 
                 <!-- Empty State jika belum ada jurnal pada periode terpilih -->
-                <div v-if="journals.length === 0" class="p-10 text-center space-y-3">
-                    <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
-                        <CalendarCheck class="w-6 h-6 text-muted-foreground/80" />
+                <div
+                    v-if="journals.length === 0"
+                    class="space-y-3 p-10 text-center"
+                >
+                    <div
+                        class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
+                    >
+                        <CalendarCheck
+                            class="h-6 w-6 text-muted-foreground/80"
+                        />
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-sm font-bold text-foreground">Belum Ada Jurnal Pembelajaran</h3>
-                        <p class="text-xs text-muted-foreground max-w-md mx-auto">
-                            Jurnal pembelajaran harian dicatat oleh ustadzah setelah kegiatan sentra selesai. Data jurnal ananda akan otomatis tampil setelah diisi oleh pihak sekolah.
+                        <h3 class="text-sm font-bold text-foreground">
+                            Belum Ada Jurnal Pembelajaran
+                        </h3>
+                        <p
+                            class="mx-auto max-w-md text-xs text-muted-foreground"
+                        >
+                            Jurnal pembelajaran harian dicatat oleh ustadzah
+                            setelah kegiatan sentra selesai. Data jurnal ananda
+                            akan otomatis tampil setelah diisi oleh pihak
+                            sekolah.
                         </p>
                     </div>
                 </div>
 
                 <!-- Feed Entri Jurnal Harian -->
-                <div v-else class="divide-y divide-border/50 p-4 sm:p-5 space-y-5">
+                <div
+                    v-else
+                    class="space-y-5 divide-y divide-border/50 p-4 sm:p-5"
+                >
                     <div
                         v-for="entry in journals"
                         :key="entry.id"
-                        class="rounded-xl border border-border/60 bg-muted/10 p-4 sm:p-5 space-y-4 hover:bg-muted/20 transition-colors shadow-2xs"
+                        class="space-y-4 rounded-xl border border-border/60 bg-muted/10 p-4 shadow-2xs transition-colors hover:bg-muted/20 sm:p-5"
                     >
                         <!-- Top Info: Tanggal, Waktu KBM, Tema, & Ustadzah Pengampu -->
-                        <div class="flex flex-col sm:flex-row sm:items-start justify-between pb-3 border-b border-border/50 gap-2">
+                        <div
+                            class="flex flex-col justify-between gap-2 border-b border-border/50 pb-3 sm:flex-row sm:items-start"
+                        >
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-bold text-foreground">{{ entry.date }}</span>
+                                    <span
+                                        class="text-xs font-bold text-foreground"
+                                        >{{ entry.date }}</span
+                                    >
                                     <span
                                         v-if="entry.time"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-[10px] font-semibold text-muted-foreground border border-border/50"
+                                        class="inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
                                     >
                                         <Clock class="h-3 w-3" />
                                         <span>{{ entry.time }}</span>
                                     </span>
                                 </div>
-                                <h3 class="text-sm sm:text-base font-bold text-foreground leading-snug">
+                                <h3
+                                    class="text-sm leading-snug font-bold text-foreground sm:text-base"
+                                >
                                     {{ entry.theme }}
                                 </h3>
                             </div>
 
-                            <div class="text-left sm:text-right text-xs shrink-0 bg-card/60 sm:bg-transparent p-2.5 sm:p-0 rounded-lg border sm:border-0 border-border/40">
-                                <div class="flex items-center sm:justify-end gap-1.5">
-                                    <UserCheck class="h-3.5 w-3.5 text-muted-foreground shrink-0 sm:hidden" />
-                                    <span class="font-bold text-foreground text-xs">{{ entry.teacher }}</span>
+                            <div
+                                class="shrink-0 rounded-lg border border-border/40 bg-card/60 p-2.5 text-left text-xs sm:border-0 sm:bg-transparent sm:p-0 sm:text-right"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 sm:justify-end"
+                                >
+                                    <UserCheck
+                                        class="h-3.5 w-3.5 shrink-0 text-muted-foreground sm:hidden"
+                                    />
+                                    <span
+                                        class="text-xs font-bold text-foreground"
+                                        >{{ entry.teacher }}</span
+                                    >
                                 </div>
-                                <span class="text-[11px] text-muted-foreground block">{{ entry.teacher_role }}</span>
+                                <span
+                                    class="block text-[11px] text-muted-foreground"
+                                    >{{ entry.teacher_role }}</span
+                                >
                             </div>
                         </div>
 
                         <!-- Uraian Aktivitas Pembelajaran -->
                         <div class="space-y-2">
-                            <p class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <p
+                                class="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
+                            >
                                 Uraian Kegiatan Pembelajaran & Sentra
                             </p>
 
                             <!-- Jika hanya ada 1 uraian teks panjang -->
                             <div
                                 v-if="entry.activities.length === 1"
-                                class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line bg-card/60 p-3.5 rounded-xl border border-border/50"
+                                class="rounded-xl border border-border/50 bg-card/60 p-3.5 text-xs leading-relaxed whitespace-pre-line text-foreground/90"
                             >
                                 {{ entry.activities[0] }}
                             </div>
 
                             <!-- Jika berbentuk poin-poin aktivitas -->
-                            <ul v-else class="space-y-1.5 bg-card/60 p-3.5 rounded-xl border border-border/50">
+                            <ul
+                                v-else
+                                class="space-y-1.5 rounded-xl border border-border/50 bg-card/60 p-3.5"
+                            >
                                 <li
                                     v-for="(act, idx) in entry.activities"
                                     :key="idx"
                                     class="flex items-start gap-2 text-xs text-foreground/90"
                                 >
-                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
-                                    <span class="leading-relaxed">{{ act }}</span>
+                                    <span
+                                        class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
+                                    ></span>
+                                    <span class="leading-relaxed">{{
+                                        act
+                                    }}</span>
                                 </li>
                             </ul>
                         </div>
 
                         <!-- Foto Dokumentasi KBM (Jika Ada) -->
                         <div v-if="entry.photo_url" class="space-y-1.5">
-                            <p class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            <p
+                                class="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
+                            >
                                 Foto Dokumentasi Kegiatan
                             </p>
                             <div
-                                class="relative group cursor-pointer overflow-hidden rounded-xl border border-border/60 max-w-sm max-h-56 bg-muted/30"
-                                @click="openPhotoModal(entry.photo_url, entry.theme, entry.date)"
+                                class="group relative max-h-56 max-w-sm cursor-pointer overflow-hidden rounded-xl border border-border/60 bg-muted/30"
+                                @click="
+                                    openPhotoModal(
+                                        entry.photo_url,
+                                        entry.theme,
+                                        entry.date,
+                                    )
+                                "
                             >
                                 <img
                                     :src="entry.photo_url"
                                     :alt="entry.theme"
-                                    class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                     loading="lazy"
                                 />
-                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-xs font-semibold">
+                                <div
+                                    class="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/40 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100"
+                                >
                                     <ZoomIn class="h-4 w-4" />
                                     <span>Lihat Foto Penuh</span>
                                 </div>
@@ -567,15 +764,23 @@ const onMonthChange = (val: string | number) => {
                         </div>
 
                         <!-- Pembiasaan Ibadah Terlaksana -->
-                        <div v-if="entry.habituation && entry.habituation.length > 0" class="pt-1">
-                            <p class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+                        <div
+                            v-if="
+                                entry.habituation &&
+                                entry.habituation.length > 0
+                            "
+                            class="pt-1"
+                        >
+                            <p
+                                class="mb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
+                            >
                                 Pembiasaan Ibadah & Karakter Hari Ini
                             </p>
                             <div class="flex flex-wrap gap-1.5 text-xs">
                                 <div
                                     v-for="item in entry.habituation"
                                     :key="item"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border border-border/60 text-foreground text-[11px] font-medium"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground"
                                 >
                                     <Check class="h-3 w-3 text-emerald-500" />
                                     <span>{{ item }}</span>
@@ -586,13 +791,19 @@ const onMonthChange = (val: string | number) => {
                         <!-- Catatan Khusus Ustadzah / Evaluasi -->
                         <div
                             v-if="entry.note"
-                            class="p-3.5 rounded-xl bg-amber-500/10 border-l-3 border-amber-500 text-xs text-foreground/90 space-y-1"
+                            class="space-y-1 rounded-xl border-l-3 border-amber-500 bg-amber-500/10 p-3.5 text-xs text-foreground/90"
                         >
-                            <p class="font-bold text-foreground text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                            <p
+                                class="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-foreground uppercase"
+                            >
+                                <span
+                                    class="h-1.5 w-1.5 rounded-full bg-amber-500"
+                                ></span>
                                 <span>Catatan Wali Kelas / Guru Sentra:</span>
                             </p>
-                            <p class="leading-relaxed text-[11px] whitespace-pre-line text-foreground/90">
+                            <p
+                                class="text-[11px] leading-relaxed whitespace-pre-line text-foreground/90"
+                            >
                                 {{ entry.note }}
                             </p>
                         </div>
@@ -603,142 +814,285 @@ const onMonthChange = (val: string | number) => {
             <!-- ============================================================== -->
             <!-- TAB 2: NARASI & FEEDBACK MINGGUAN PAUD -->
             <!-- ============================================================== -->
-            <div v-else class="rounded-2xl border border-border/70 bg-card overflow-hidden shadow-xs">
-                <div class="p-4 sm:p-5 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div
+                v-else
+                class="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs"
+            >
+                <div
+                    class="flex flex-col justify-between gap-3 border-b border-border/60 p-4 sm:p-5 md:flex-row md:items-center"
+                >
                     <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h2 class="text-sm sm:text-base font-bold text-foreground">Narasi Perkembangan & Feedback Mingguan</h2>
-                            <span v-if="classroomName" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2
+                                class="text-sm font-bold text-foreground sm:text-base"
+                            >
+                                Narasi Perkembangan & Feedback Mingguan
+                            </h2>
+                            <span
+                                v-if="classroomName"
+                                class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300"
+                            >
                                 {{ classroomName }}
                             </span>
                         </div>
-                        <p class="text-[11px] text-muted-foreground mt-0.5">
-                            Laporan mingguan personal ananda dari wali kelas dan kolom tanggapan dua arah wali murid
+                        <p class="mt-0.5 text-[11px] text-muted-foreground">
+                            Laporan mingguan personal ananda dari wali kelas dan
+                            kolom tanggapan dua arah wali murid
                         </p>
                     </div>
 
-                    <div v-if="enrolledClassrooms && enrolledClassrooms.length > 1" class="flex items-center gap-1.5">
-                        <label for="wf-classroom-select" class="text-xs text-muted-foreground font-medium hidden sm:inline">Rombel:</label>
+                    <div
+                        v-if="
+                            enrolledClassrooms && enrolledClassrooms.length > 1
+                        "
+                        class="flex items-center gap-1.5"
+                    >
+                        <label
+                            for="wf-classroom-select"
+                            class="hidden text-xs font-medium text-muted-foreground sm:inline"
+                            >Rombel:</label
+                        >
                         <ModernSelect
                             id="wf-classroom-select"
                             :model-value="selectedClassroomId"
-                            :options="enrolledClassrooms.map((cr) => ({ value: cr.id, label: cr.full_name }))"
+                            :options="
+                                enrolledClassrooms.map((cr) => ({
+                                    value: cr.id,
+                                    label: cr.full_name,
+                                }))
+                            "
                             trigger-class="w-auto min-w-[140px] bg-card border-border/70"
                             @update:model-value="onClassroomChange"
                         />
                     </div>
                 </div>
 
-                <div v-if="weeklyFeedbacks.length === 0" class="p-10 text-center space-y-3">
-                    <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
-                        <HeartHandshake class="w-6 h-6 text-muted-foreground/80" />
+                <div
+                    v-if="weeklyFeedbacks.length === 0"
+                    class="space-y-3 p-10 text-center"
+                >
+                    <div
+                        class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
+                    >
+                        <HeartHandshake
+                            class="h-6 w-6 text-muted-foreground/80"
+                        />
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-sm font-bold text-foreground">Belum Ada Narasi Mingguan</h3>
-                        <p class="text-xs text-muted-foreground max-w-md mx-auto">
-                            Wali kelas atau pendamping sentra belum menerbitkan catatan perkembangan mingguan untuk ananda pada rombel ini.
+                        <h3 class="text-sm font-bold text-foreground">
+                            Belum Ada Narasi Mingguan
+                        </h3>
+                        <p
+                            class="mx-auto max-w-md text-xs text-muted-foreground"
+                        >
+                            Wali kelas atau pendamping sentra belum menerbitkan
+                            catatan perkembangan mingguan untuk ananda pada
+                            rombel ini.
                         </p>
                     </div>
                 </div>
 
-                <div v-else class="p-4 sm:p-5 space-y-4">
+                <div v-else class="space-y-4 p-4 sm:p-5">
                     <div
                         v-for="wf in weeklyFeedbacks"
                         :key="wf.id"
-                        class="rounded-2xl border border-border/70 bg-muted/15 p-4 sm:p-5 space-y-4 shadow-2xs"
+                        class="space-y-4 rounded-2xl border border-border/70 bg-muted/15 p-4 shadow-2xs sm:p-5"
                     >
                         <!-- Header Pekan -->
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/50">
+                        <div
+                            class="flex flex-col justify-between gap-2 border-b border-border/50 pb-3 sm:flex-row sm:items-center"
+                        >
                             <div class="space-y-0.5">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                    <span
+                                        class="rounded-lg bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+                                    >
                                         {{ wf.week_label }}
                                     </span>
-                                    <span class="text-[11px] text-muted-foreground font-medium">{{ wf.classroom_name }}</span>
+                                    <span
+                                        class="text-[11px] font-medium text-muted-foreground"
+                                        >{{ wf.classroom_name }}</span
+                                    >
                                 </div>
-                                <p class="text-[11px] text-muted-foreground">Disusun oleh <strong class="text-foreground">{{ wf.teacher }}</strong></p>
+                                <p class="text-[11px] text-muted-foreground">
+                                    Disusun oleh
+                                    <strong class="text-foreground">{{
+                                        wf.teacher
+                                    }}</strong>
+                                </p>
                             </div>
 
                             <span
-                                class="self-start sm:self-center px-2.5 py-1 rounded-full text-[10px] font-bold border"
-                                :class="wf.parent_feedback
-                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25'"
+                                class="self-start rounded-full border px-2.5 py-1 text-[10px] font-bold sm:self-center"
+                                :class="
+                                    wf.parent_feedback
+                                        ? 'border-emerald-500/25 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                        : 'border-amber-500/25 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                "
                             >
-                                {{ wf.parent_feedback ? 'Sudah Direspon Wali Murid' : 'Menunggu Tanggapan Anda' }}
+                                {{
+                                    wf.parent_feedback
+                                        ? 'Sudah Direspon Wali Murid'
+                                        : 'Menunggu Tanggapan Anda'
+                                }}
                             </span>
                         </div>
 
                         <!-- Pencapaian Positif -->
-                        <div v-if="wf.highlights" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-2.5">
-                            <Sparkles class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <div
+                            v-if="wf.highlights"
+                            class="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3"
+                        >
+                            <Sparkles
+                                class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            />
                             <div class="text-xs">
-                                <p class="font-bold text-emerald-800 dark:text-emerald-300 text-[11px]">Momen & Pencapaian Positif Minggu Ini</p>
-                                <p class="text-foreground font-medium mt-0.5">{{ wf.highlights }}</p>
+                                <p
+                                    class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300"
+                                >
+                                    Momen & Pencapaian Positif Minggu Ini
+                                </p>
+                                <p class="mt-0.5 font-medium text-foreground">
+                                    {{ wf.highlights }}
+                                </p>
                             </div>
                         </div>
 
                         <!-- Narasi Guru -->
                         <div class="space-y-1">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Catatan Perkembangan di Sekolah</p>
-                            <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line bg-card p-3.5 rounded-xl border border-border/60">
+                            <p
+                                class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
+                            >
+                                Catatan Perkembangan di Sekolah
+                            </p>
+                            <p
+                                class="rounded-xl border border-border/60 bg-card p-3.5 text-xs leading-relaxed whitespace-pre-line text-foreground/90"
+                            >
                                 {{ wf.teacher_narrative }}
                             </p>
                         </div>
 
                         <!-- Saran Stimulasi di Rumah -->
-                        <div v-if="wf.home_suggestion" class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-start gap-2.5">
-                            <Home class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                            <div class="text-xs space-y-0.5">
-                                <p class="font-bold text-blue-800 dark:text-blue-300 text-[11px]">Saran Pembiasaan / Stimulasi di Rumah</p>
-                                <p class="text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.home_suggestion }}</p>
+                        <div
+                            v-if="wf.home_suggestion"
+                            class="flex items-start gap-2.5 rounded-xl border border-blue-500/20 bg-blue-500/10 p-3.5"
+                        >
+                            <Home
+                                class="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400"
+                            />
+                            <div class="space-y-0.5 text-xs">
+                                <p
+                                    class="text-[11px] font-bold text-blue-800 dark:text-blue-300"
+                                >
+                                    Saran Pembiasaan / Stimulasi di Rumah
+                                </p>
+                                <p
+                                    class="leading-relaxed whitespace-pre-line text-foreground/90"
+                                >
+                                    {{ wf.home_suggestion }}
+                                </p>
                             </div>
                         </div>
 
                         <!-- Feedback Orang Tua & Balasan Guru -->
-                        <div class="pt-3 border-t border-border/50 space-y-3">
+                        <div class="space-y-3 border-t border-border/50 pt-3">
                             <!-- Tampilan Sudah Dibalas (dan tidak sedang mode edit) -->
-                            <div v-if="wf.parent_feedback && editingFeedbackId !== wf.id" class="space-y-2.5">
-                                <div class="p-3.5 rounded-xl bg-card border border-border/70 space-y-1.5">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div
+                                v-if="
+                                    wf.parent_feedback &&
+                                    editingFeedbackId !== wf.id
+                                "
+                                class="space-y-2.5"
+                            >
+                                <div
+                                    class="space-y-1.5 rounded-xl border border-border/70 bg-card p-3.5"
+                                >
+                                    <div
+                                        class="flex flex-wrap items-center justify-between gap-2"
+                                    >
                                         <div class="flex items-center gap-2">
-                                            <span class="text-[11px] font-bold text-foreground">Feedback Anda ({{ wf.parent_name || 'Wali Murid' }})</span>
-                                            <span v-if="wf.parent_mood" class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold">
-                                                {{ getMoodLabel(wf.parent_mood) }}
+                                            <span
+                                                class="text-[11px] font-bold text-foreground"
+                                                >Feedback Anda ({{
+                                                    wf.parent_name ||
+                                                    'Wali Murid'
+                                                }})</span
+                                            >
+                                            <span
+                                                v-if="wf.parent_mood"
+                                                class="rounded-md bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300"
+                                            >
+                                                {{
+                                                    getMoodLabel(wf.parent_mood)
+                                                }}
                                             </span>
                                         </div>
                                         <button
                                             v-if="!isAlumni"
                                             type="button"
                                             @click="editingFeedbackId = wf.id"
-                                            class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                            class="cursor-pointer text-[11px] font-semibold text-primary hover:underline"
                                         >
                                             Ubah Tanggapan
                                         </button>
                                     </div>
-                                    <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.parent_feedback }}</p>
-                                    <p v-if="wf.parent_responded_at" class="text-[10px] text-muted-foreground">{{ wf.parent_responded_at }}</p>
+                                    <p
+                                        class="text-xs leading-relaxed whitespace-pre-line text-foreground/90"
+                                    >
+                                        {{ wf.parent_feedback }}
+                                    </p>
+                                    <p
+                                        v-if="wf.parent_responded_at"
+                                        class="text-[10px] text-muted-foreground"
+                                    >
+                                        {{ wf.parent_responded_at }}
+                                    </p>
                                 </div>
 
                                 <!-- Balasan Guru -->
-                                <div v-if="wf.teacher_reply" class="ml-4 sm:ml-6 p-3.5 rounded-xl bg-emerald-500/10 border-l-3 border-emerald-500 space-y-1">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">Balasan {{ wf.teacher }}</span>
-                                        <span v-if="wf.teacher_replied_at" class="text-[10px] text-muted-foreground">{{ wf.teacher_replied_at }}</span>
+                                <div
+                                    v-if="wf.teacher_reply"
+                                    class="ml-4 space-y-1 rounded-xl border-l-3 border-emerald-500 bg-emerald-500/10 p-3.5 sm:ml-6"
+                                >
+                                    <div
+                                        class="flex items-center justify-between gap-2"
+                                    >
+                                        <span
+                                            class="text-[11px] font-bold text-emerald-800 dark:text-emerald-300"
+                                            >Balasan {{ wf.teacher }}</span
+                                        >
+                                        <span
+                                            v-if="wf.teacher_replied_at"
+                                            class="text-[10px] text-muted-foreground"
+                                            >{{ wf.teacher_replied_at }}</span
+                                        >
                                     </div>
-                                    <p class="text-xs text-foreground/90 leading-relaxed whitespace-pre-line">{{ wf.teacher_reply }}</p>
+                                    <p
+                                        class="text-xs leading-relaxed whitespace-pre-line text-foreground/90"
+                                    >
+                                        {{ wf.teacher_reply }}
+                                    </p>
                                 </div>
                             </div>
 
                             <!-- Form Kirim / Edit Tanggapan Ortu -->
-                            <form v-else-if="!isAlumni" @submit.prevent="submitFeedback(wf)" class="p-3.5 rounded-xl bg-card border border-border/70 space-y-3">
+                            <form
+                                v-else-if="!isAlumni"
+                                @submit.prevent="submitFeedback(wf)"
+                                class="space-y-3 rounded-xl border border-border/70 bg-card p-3.5"
+                            >
                                 <div class="flex items-center justify-between">
-                                    <p class="text-xs font-bold text-foreground">Kirim Feedback / Cerita Perkembangan di Rumah</p>
+                                    <p
+                                        class="text-xs font-bold text-foreground"
+                                    >
+                                        Kirim Feedback / Cerita Perkembangan di
+                                        Rumah
+                                    </p>
                                     <button
                                         v-if="wf.parent_feedback"
                                         type="button"
                                         @click="editingFeedbackId = null"
-                                        class="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                                        class="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground"
                                     >
                                         Batal
                                     </button>
@@ -750,33 +1104,47 @@ const onMonthChange = (val: string | number) => {
                                         v-for="m in moodOptions"
                                         :key="m.value"
                                         type="button"
-                                        @click="getFeedbackDraft(wf).parent_mood = m.value"
-                                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
-                                        :class="getFeedbackDraft(wf).parent_mood === m.value
-                                            ? 'bg-emerald-600 text-white border-emerald-600'
-                                            : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted'"
+                                        @click="
+                                            getFeedbackDraft(wf).parent_mood =
+                                                m.value
+                                        "
+                                        class="cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                                        :class="
+                                            getFeedbackDraft(wf).parent_mood ===
+                                            m.value
+                                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted'
+                                        "
                                     >
                                         {{ m.label }}
                                     </button>
                                 </div>
 
                                 <textarea
-                                    v-model="getFeedbackDraft(wf).parent_feedback"
+                                    v-model="
+                                        getFeedbackDraft(wf).parent_feedback
+                                    "
                                     rows="3"
                                     required
                                     placeholder="Bagikan kesan, perkembangan ananda saat di rumah, atau hal yang ingin didiskusikan dengan ustadzah..."
-                                    class="w-full p-3 text-xs rounded-xl border border-border/70 bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    class="w-full rounded-xl border border-border/70 bg-background p-3 text-xs text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                                 ></textarea>
 
                                 <div class="flex justify-end">
                                     <Button
                                         type="submit"
                                         size="sm"
-                                        :disabled="submittingFeedbackId === wf.id"
-                                        class="h-8.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-1.5 cursor-pointer"
+                                        :disabled="
+                                            submittingFeedbackId === wf.id
+                                        "
+                                        class="h-8.5 cursor-pointer gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700"
                                     >
-                                        <Send class="w-3.5 h-3.5" />
-                                        <span>{{ wf.parent_feedback ? 'Perbarui Feedback' : 'Kirim Feedback' }}</span>
+                                        <Send class="h-3.5 w-3.5" />
+                                        <span>{{
+                                            wf.parent_feedback
+                                                ? 'Perbarui Feedback'
+                                                : 'Kirim Feedback'
+                                        }}</span>
                                     </Button>
                                 </div>
                             </form>
@@ -793,47 +1161,59 @@ const onMonthChange = (val: string | number) => {
             <div
                 v-if="activePhotoModal"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200 overscroll-contain"
+                class="fixed inset-0 z-50 flex animate-in items-end justify-center overscroll-contain bg-black/80 p-0 backdrop-blur-xs duration-200 fade-in sm:items-center sm:p-4"
                 @click.self="closePhotoModal"
             >
-            <div class="relative max-w-3xl w-full bg-card rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl border-t sm:border border-border/80 space-y-3 p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
-                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-0.5"></div>
-                <div class="flex items-center justify-between pb-2 border-b border-border/60">
-                    <div>
-                        <h4 class="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                            {{ activePhotoModal.title }}
-                        </h4>
-                        <span class="text-[11px] text-muted-foreground">{{ activePhotoModal.date }}</span>
+                <div
+                    class="relative max-h-[90dvh] w-full max-w-3xl animate-in space-y-3 overflow-hidden overflow-y-auto rounded-t-3xl border-t border-border/80 bg-card p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl duration-200 slide-in-from-bottom-8 sm:rounded-2xl sm:border sm:p-5 sm:pb-5 sm:zoom-in-95"
+                >
+                    <div
+                        class="mx-auto -mt-0.5 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                    ></div>
+                    <div
+                        class="flex items-center justify-between border-b border-border/60 pb-2"
+                    >
+                        <div>
+                            <h4
+                                class="text-xs leading-snug font-bold text-foreground sm:text-sm"
+                            >
+                                {{ activePhotoModal.title }}
+                            </h4>
+                            <span class="text-[11px] text-muted-foreground">{{
+                                activePhotoModal.date
+                            }}</span>
+                        </div>
+                        <button
+                            type="button"
+                            @click="closePhotoModal"
+                            class="cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            <X class="h-5 w-5" />
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        @click="closePhotoModal"
-                        class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
-                    >
-                        <X class="h-5 w-5" />
-                    </button>
-                </div>
 
-                <div class="max-h-[70vh] overflow-hidden rounded-xl flex items-center justify-center bg-muted/40">
-                    <img
-                        :src="activePhotoModal.url"
-                        :alt="activePhotoModal.title"
-                        class="max-h-[70vh] w-auto object-contain rounded-lg"
-                    />
-                </div>
-
-                <div class="flex justify-end pt-1">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        @click="closePhotoModal"
-                        class="rounded-xl h-8.5 text-xs font-semibold cursor-pointer"
+                    <div
+                        class="flex max-h-[70vh] items-center justify-center overflow-hidden rounded-xl bg-muted/40"
                     >
-                        Tutup
-                    </Button>
+                        <img
+                            :src="activePhotoModal.url"
+                            :alt="activePhotoModal.title"
+                            class="max-h-[70vh] w-auto rounded-lg object-contain"
+                        />
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            @click="closePhotoModal"
+                            class="h-8.5 cursor-pointer rounded-xl text-xs font-semibold"
+                        >
+                            Tutup
+                        </Button>
+                    </div>
                 </div>
             </div>
-        </div>
         </Teleport>
     </div>
 </template>

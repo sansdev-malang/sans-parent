@@ -90,7 +90,9 @@ const calculateDays = computed(() => {
     if (!form.start_date || !form.end_date) return 1;
     const start = new Date(form.start_date);
     const end = new Date(form.end_date);
-    const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const diff =
+        Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) +
+        1;
     return diff > 0 ? diff : 1;
 });
 
@@ -117,24 +119,30 @@ const submitPermit = () => {
 <template>
     <Head title="Surat Izin Digital" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="w-full flex-1 space-y-5 p-4 font-sans sm:p-6 lg:p-8">
         <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                <h1
+                    class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
                     Surat Izin Digital Siswa
                 </h1>
-                <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Pengajuan izin sakit, keperluan keluarga, atau dispensasi tugas terintegrasi langsung ke walikelas dan presensi sekolah.
+                <p class="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    Pengajuan izin sakit, keperluan keluarga, atau dispensasi
+                    tugas terintegrasi langsung ke walikelas dan presensi
+                    sekolah.
                 </p>
             </div>
 
             <Button
                 size="sm"
-                class="h-9 px-4 text-xs font-medium self-start sm:self-auto cursor-pointer"
+                class="h-9 cursor-pointer self-start px-4 text-xs font-medium sm:self-auto"
                 @click="isCreateModalOpen = true"
             >
-                <Plus class="w-3.5 h-3.5 mr-1.5" />
+                <Plus class="mr-1.5 h-3.5 w-3.5" />
                 Ajukan Surat Izin Baru
             </Button>
         </div>
@@ -142,80 +150,106 @@ const submitPermit = () => {
         <!-- Flash Alert -->
         <div
             v-if="page.props.flash && (page.props.flash as any).success"
-            class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2.5"
+            class="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-800 dark:text-emerald-300"
         >
-            <CheckCircle2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2
+                class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            />
             <span>{{ (page.props.flash as any).success }}</span>
         </div>
 
         <!-- Metric KPI Cards (Kompak & Bersih Tanpa Badge Berlebih) -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-4">
             <div class="rounded-xl border border-border/80 bg-card p-4">
-                <div class="text-xs text-muted-foreground mb-1">
+                <div class="mb-1 text-xs text-muted-foreground">
                     Total Pengajuan Izin
                 </div>
                 <div class="text-2xl font-bold text-foreground">
                     {{ props.summary.total_permits }}
                 </div>
-                <p class="text-[11px] text-muted-foreground mt-1">
-                    {{ (props.summary as any).active_period || 'Tahun Ajaran Aktif' }}
+                <p class="mt-1 text-[11px] text-muted-foreground">
+                    {{
+                        (props.summary as any).active_period ||
+                        'Tahun Ajaran Aktif'
+                    }}
                 </p>
             </div>
 
             <div class="rounded-xl border border-border/80 bg-card p-4">
-                <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                <div
+                    class="mb-1 flex items-center justify-between text-xs text-muted-foreground"
+                >
                     <span>Disetujui Walikelas</span>
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
                 </div>
                 <div class="text-2xl font-bold text-foreground">
                     {{ props.summary.approved_count }}
                 </div>
-                <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
+                <p
+                    class="mt-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+                >
                     Tercatat di presensi resmi
                 </p>
             </div>
 
             <div class="rounded-xl border border-border/80 bg-card p-4">
-                <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                <div
+                    class="mb-1 flex items-center justify-between text-xs text-muted-foreground"
+                >
                     <span>Menunggu Verifikasi</span>
-                    <span class="w-2 h-2 rounded-full" :class="props.summary.pending_count > 0 ? 'bg-amber-500 animate-pulse' : 'bg-muted-foreground/40'"></span>
+                    <span
+                        class="h-2 w-2 rounded-full"
+                        :class="
+                            props.summary.pending_count > 0
+                                ? 'animate-pulse bg-amber-500'
+                                : 'bg-muted-foreground/40'
+                        "
+                    ></span>
                 </div>
                 <div class="text-2xl font-bold text-foreground">
                     {{ props.summary.pending_count }}
                 </div>
-                <p class="text-[11px] text-muted-foreground mt-1">
+                <p class="mt-1 text-[11px] text-muted-foreground">
                     Dalam proses telaah guru
                 </p>
             </div>
 
             <div class="rounded-xl border border-border/80 bg-card p-4">
-                <div class="text-xs text-muted-foreground mb-1">
+                <div class="mb-1 text-xs text-muted-foreground">
                     Walikelas Penanggung Jawab
                 </div>
-                <div class="text-xs sm:text-sm font-bold text-foreground truncate mt-1">
+                <div
+                    class="mt-1 truncate text-xs font-bold text-foreground sm:text-sm"
+                >
                     {{ props.summary.homeroom_teacher }}
                 </div>
-                <p class="text-[11px] text-muted-foreground mt-1">
+                <p class="mt-1 text-[11px] text-muted-foreground">
                     {{ props.student.classroom }}
                 </p>
             </div>
         </div>
 
         <!-- Daftar Riwayat Pengajuan Izin -->
-        <div class="rounded-xl border border-border/80 bg-card overflow-hidden">
-            <div class="p-4 sm:px-5 py-3.5 border-b border-border/80 flex items-center justify-between">
+        <div class="overflow-hidden rounded-xl border border-border/80 bg-card">
+            <div
+                class="flex items-center justify-between border-b border-border/80 p-4 py-3.5 sm:px-5"
+            >
                 <div>
                     <h2 class="text-sm font-bold text-foreground">
                         Riwayat Surat Izin Siswa
                     </h2>
                     <p class="text-xs text-muted-foreground">
-                        Daftar izin yang pernah diajukan beserta catatan verifikasi guru kelas.
+                        Daftar izin yang pernah diajukan beserta catatan
+                        verifikasi guru kelas.
                     </p>
                 </div>
-                <FileText class="w-4 h-4 text-muted-foreground" />
+                <FileText class="h-4 w-4 text-muted-foreground" />
             </div>
 
-            <div v-if="props.permits.length === 0" class="p-8 text-center text-xs text-muted-foreground">
+            <div
+                v-if="props.permits.length === 0"
+                class="p-8 text-center text-xs text-muted-foreground"
+            >
                 Belum ada riwayat surat izin yang diajukan.
             </div>
 
@@ -223,47 +257,78 @@ const submitPermit = () => {
                 <div
                     v-for="permit in props.permits"
                     :key="permit.id"
-                    class="p-4 sm:px-5 hover:bg-muted/30 transition-colors space-y-3"
+                    class="space-y-3 p-4 transition-colors hover:bg-muted/30 sm:px-5"
                 >
                     <!-- Row Top: Type, Date Range, Status Dot -->
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div
+                        class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                    >
                         <div class="flex items-center gap-2">
                             <span
-                                class="w-2 h-2 rounded-full shrink-0"
-                                :class="permit.status === 'approved' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'"
+                                class="h-2 w-2 shrink-0 rounded-full"
+                                :class="
+                                    permit.status === 'approved'
+                                        ? 'bg-emerald-500'
+                                        : 'animate-pulse bg-amber-500'
+                                "
                             ></span>
-                            <span class="text-xs sm:text-sm font-bold text-foreground">
+                            <span
+                                class="text-xs font-bold text-foreground sm:text-sm"
+                            >
                                 {{ permit.type_label }}
                             </span>
                             <span class="text-xs text-muted-foreground">
-                                &bull; {{ permit.duration }} ({{ permit.start_date }} s/d {{ permit.end_date }})
+                                &bull; {{ permit.duration }} ({{
+                                    permit.start_date
+                                }}
+                                s/d {{ permit.end_date }})
                             </span>
                         </div>
 
-                        <div class="text-[11px] font-medium" :class="permit.status === 'approved' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">
+                        <div
+                            class="text-[11px] font-medium"
+                            :class="
+                                permit.status === 'approved'
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                            "
+                        >
                             {{ permit.status_label }}
                         </div>
                     </div>
 
                     <!-- Row Middle: Reason & Attachment Info -->
-                    <div class="rounded-lg bg-muted/40 p-3 text-xs space-y-1.5 border border-border/40">
-                        <p class="text-foreground leading-relaxed">
-                            <strong class="font-medium text-muted-foreground">Alasan Izin: </strong>
+                    <div
+                        class="space-y-1.5 rounded-lg border border-border/40 bg-muted/40 p-3 text-xs"
+                    >
+                        <p class="leading-relaxed text-foreground">
+                            <strong class="font-medium text-muted-foreground"
+                                >Alasan Izin:
+                            </strong>
                             {{ permit.reason }}
                         </p>
-                        <div class="flex items-center gap-2 text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                            <Paperclip class="w-3.5 h-3.5 text-primary shrink-0" />
+                        <div
+                            class="flex items-center gap-2 border-t border-border/40 pt-1 text-[11px] text-muted-foreground"
+                        >
+                            <Paperclip
+                                class="h-3.5 w-3.5 shrink-0 text-primary"
+                            />
                             <span>{{ permit.doctor_note }}</span>
                         </div>
                     </div>
 
                     <!-- Row Bottom: Teacher's Response & Approval Timestamp -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-muted-foreground gap-1.5 pt-1">
-                        <div class="flex items-center gap-1.5 text-foreground italic text-[11px]">
+                    <div
+                        class="flex flex-col justify-between gap-1.5 pt-1 text-xs text-muted-foreground sm:flex-row sm:items-center"
+                    >
+                        <div
+                            class="flex items-center gap-1.5 text-[11px] text-foreground italic"
+                        >
                             <span>"{{ permit.teacher_note }}"</span>
                         </div>
                         <div class="text-[10px] text-muted-foreground">
-                            {{ permit.approved_by }} &bull; {{ permit.approved_at }}
+                            {{ permit.approved_by }} &bull;
+                            {{ permit.approved_at }}
                         </div>
                     </div>
                 </div>
@@ -271,14 +336,20 @@ const submitPermit = () => {
         </div>
 
         <!-- Panduan Perizinan -->
-        <div class="rounded-xl border border-border/80 bg-muted/20 p-4 text-xs text-muted-foreground flex items-start gap-3">
-            <Info class="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <div
+            class="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/20 p-4 text-xs text-muted-foreground"
+        >
+            <Info class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div class="space-y-1">
                 <p class="font-medium text-foreground">
                     Ketentuan Perizinan Sekolah Islam Terpadu Anak Saleh
                 </p>
                 <p class="leading-relaxed">
-                    Surat izin yang diajukan sebelum pukul 07.00 WIB akan langsung tercatat pada rekap kehadiran apel pagi dan jurnal kelas. Untuk izin sakit lebih dari 2 hari berturut-turut, mohon lampirkan foto surat keterangan istirahat dari dokter atau puskesmas demi tertib administrasi Dapodik dinas.
+                    Surat izin yang diajukan sebelum pukul 07.00 WIB akan
+                    langsung tercatat pada rekap kehadiran apel pagi dan jurnal
+                    kelas. Untuk izin sakit lebih dari 2 hari berturut-turut,
+                    mohon lampirkan foto surat keterangan istirahat dari dokter
+                    atau puskesmas demi tertib administrasi Dapodik dinas.
                 </p>
             </div>
         </div>
@@ -289,180 +360,251 @@ const submitPermit = () => {
         <div
             v-if="isCreateModalOpen"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            class="fixed inset-0 z-50 flex animate-in items-end justify-center overscroll-contain bg-black/60 p-0 backdrop-blur-xs duration-200 fade-in sm:items-center sm:p-4"
             @click.self="isCreateModalOpen = false"
         >
-        <div class="bg-card border-t sm:border border-border w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
-            <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
-            <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
-                <div>
-                    <h3 class="text-sm sm:text-base font-bold text-foreground">
-                        Formulir Surat Izin Digital
-                    </h3>
-                    <p class="text-xs text-muted-foreground mt-0.5">
-                        {{ props.student.name }} ({{ props.student.classroom }})
-                    </p>
-                </div>
-                <button
-                    class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                    @click="isCreateModalOpen = false"
+            <div
+                class="flex max-h-[92vh] w-full max-w-lg animate-in flex-col overflow-hidden rounded-t-3xl border-t border-border bg-card shadow-2xl duration-200 slide-in-from-bottom-8 sm:rounded-2xl sm:border sm:zoom-in-95"
+            >
+                <div
+                    class="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                ></div>
+                <div
+                    class="flex items-center justify-between border-b border-border bg-muted/30 p-4 py-3.5 sm:px-5"
                 >
-                    <X class="w-4 h-4" />
-                </button>
-            </div>
-
-            <form @submit.prevent="submitPermit" class="p-4 sm:p-5 space-y-4 text-xs">
-                <!-- Jenis Izin Tabs -->
-                <div class="space-y-1.5">
-                    <Label class="text-xs font-semibold">Jenis Izin *</Label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button
-                            type="button"
-                            class="p-2.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between h-14"
-                            :class="[
-                                form.type === 'sakit'
-                                    ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-                                    : 'border-border/80 hover:bg-muted/40 text-muted-foreground'
-                            ]"
-                            @click="form.type = 'sakit'"
+                    <div>
+                        <h3
+                            class="text-sm font-bold text-foreground sm:text-base"
                         >
-                            <span class="font-bold text-xs flex items-center gap-1.5">
-                                <HeartPulse class="w-3.5 h-3.5 text-rose-500" />
-                                Sakit
-                            </span>
-                            <span class="text-[10px] text-muted-foreground">Demam/Rawat</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            class="p-2.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between h-14"
-                            :class="[
-                                form.type === 'izin'
-                                    ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-                                    : 'border-border/80 hover:bg-muted/40 text-muted-foreground'
-                            ]"
-                            @click="form.type = 'izin'"
-                        >
-                            <span class="font-bold text-xs flex items-center gap-1.5">
-                                <Building class="w-3.5 h-3.5 text-amber-500" />
-                                Izin Keluarga
-                            </span>
-                            <span class="text-[10px] text-muted-foreground">Acara Penting</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            class="p-2.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between h-14"
-                            :class="[
-                                form.type === 'lomba'
-                                    ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-                                    : 'border-border/80 hover:bg-muted/40 text-muted-foreground'
-                            ]"
-                            @click="form.type = 'lomba'"
-                        >
-                            <span class="font-bold text-xs flex items-center gap-1.5">
-                                <Award class="w-3.5 h-3.5 text-emerald-500" />
-                                Lomba / OSN
-                            </span>
-                            <span class="text-[10px] text-muted-foreground">Dispensasi</span>
-                        </button>
+                            Formulir Surat Izin Digital
+                        </h3>
+                        <p class="mt-0.5 text-xs text-muted-foreground">
+                            {{ props.student.name }} ({{
+                                props.student.classroom
+                            }})
+                        </p>
                     </div>
-                </div>
-
-                <!-- Rentang Tanggal -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="space-y-1.5">
-                        <Label for="start_date" class="text-xs font-semibold">Mulai Tanggal *</Label>
-                        <Input
-                            id="start_date"
-                            type="date"
-                            v-model="form.start_date"
-                            class="h-8.5 text-xs"
-                            required
-                        />
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <Label for="end_date" class="text-xs font-semibold">Sampai Tanggal *</Label>
-                        <Input
-                            id="end_date"
-                            type="date"
-                            v-model="form.end_date"
-                            class="h-8.5 text-xs"
-                            required
-                        />
-                    </div>
-                </div>
-
-                <div class="text-[11px] text-muted-foreground flex items-center gap-1">
-                    <Clock class="w-3.5 h-3.5 text-primary" />
-                    <span>Durasi izin: <strong class="text-foreground">{{ calculateDays }} Hari Belajar</strong></span>
-                </div>
-
-                <!-- Alasan Izin -->
-                <div class="space-y-1.5">
-                    <Label for="reason" class="text-xs font-semibold">Keterangan / Alasan Rinci *</Label>
-                    <textarea
-                        id="reason"
-                        v-model="form.reason"
-                        rows="3"
-                        class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="Tuliskan gejala sakit anak atau keperluan izin secara jelas untuk walikelas..."
-                        required
-                    ></textarea>
-                </div>
-
-                <!-- Upload Surat Dokter / Lampiran -->
-                <div class="space-y-1.5">
-                    <Label class="text-xs font-semibold">
-                        Lampiran Dokumen {{ form.type === 'sakit' ? '(Foto Surat Dokter)' : '(Surat Undangan/Tugas)' }}
-                    </Label>
-                    <div
-                        class="border border-dashed border-border rounded-xl p-3 text-center hover:bg-muted/40 transition-colors cursor-pointer"
-                        @click="fileInputRef?.click()"
-                    >
-                        <UploadCloud class="w-6 h-6 text-muted-foreground mx-auto mb-1" />
-                        <div v-if="selectedFileName" class="text-xs font-semibold text-foreground">
-                            {{ selectedFileName }}
-                        </div>
-                        <div v-else>
-                            <span class="text-xs font-medium text-primary">Pilih foto/file</span>
-                            <span class="text-xs text-muted-foreground"> dari HP atau laptop</span>
-                            <p class="text-[10px] text-muted-foreground mt-0.5">Format JPG, PNG, atau PDF (Maks. 5 MB)</p>
-                        </div>
-                        <input
-                            ref="fileInputRef"
-                            type="file"
-                            accept="image/*,.pdf"
-                            class="hidden"
-                            @change="handleFileChange"
-                        />
-                    </div>
-                </div>
-
-                <!-- Footer Action Buttons -->
-                <div class="pt-2 flex items-center justify-end gap-2 border-t border-border">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        class="h-8 px-3 text-xs cursor-pointer"
+                    <button
+                        class="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                         @click="isCreateModalOpen = false"
                     >
-                        Batal
-                    </Button>
-                    <Button
-                        type="submit"
-                        size="sm"
-                        class="h-8 px-4 text-xs cursor-pointer"
-                        :disabled="form.processing"
-                    >
-                        {{ form.processing ? 'Mengirim...' : 'Kirim Surat Izin' }}
-                    </Button>
+                        <X class="h-4 w-4" />
+                    </button>
                 </div>
-            </form>
-        </div>
+
+                <form
+                    @submit.prevent="submitPermit"
+                    class="space-y-4 p-4 text-xs sm:p-5"
+                >
+                    <!-- Jenis Izin Tabs -->
+                    <div class="space-y-1.5">
+                        <Label class="text-xs font-semibold"
+                            >Jenis Izin *</Label
+                        >
+                        <div class="grid grid-cols-3 gap-2">
+                            <button
+                                type="button"
+                                class="flex h-14 cursor-pointer flex-col justify-between rounded-lg border p-2.5 text-left transition-all"
+                                :class="[
+                                    form.type === 'sakit'
+                                        ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
+                                        : 'border-border/80 text-muted-foreground hover:bg-muted/40',
+                                ]"
+                                @click="form.type = 'sakit'"
+                            >
+                                <span
+                                    class="flex items-center gap-1.5 text-xs font-bold"
+                                >
+                                    <HeartPulse
+                                        class="h-3.5 w-3.5 text-rose-500"
+                                    />
+                                    Sakit
+                                </span>
+                                <span class="text-[10px] text-muted-foreground"
+                                    >Demam/Rawat</span
+                                >
+                            </button>
+
+                            <button
+                                type="button"
+                                class="flex h-14 cursor-pointer flex-col justify-between rounded-lg border p-2.5 text-left transition-all"
+                                :class="[
+                                    form.type === 'izin'
+                                        ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
+                                        : 'border-border/80 text-muted-foreground hover:bg-muted/40',
+                                ]"
+                                @click="form.type = 'izin'"
+                            >
+                                <span
+                                    class="flex items-center gap-1.5 text-xs font-bold"
+                                >
+                                    <Building
+                                        class="h-3.5 w-3.5 text-amber-500"
+                                    />
+                                    Izin Keluarga
+                                </span>
+                                <span class="text-[10px] text-muted-foreground"
+                                    >Acara Penting</span
+                                >
+                            </button>
+
+                            <button
+                                type="button"
+                                class="flex h-14 cursor-pointer flex-col justify-between rounded-lg border p-2.5 text-left transition-all"
+                                :class="[
+                                    form.type === 'lomba'
+                                        ? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
+                                        : 'border-border/80 text-muted-foreground hover:bg-muted/40',
+                                ]"
+                                @click="form.type = 'lomba'"
+                            >
+                                <span
+                                    class="flex items-center gap-1.5 text-xs font-bold"
+                                >
+                                    <Award
+                                        class="h-3.5 w-3.5 text-emerald-500"
+                                    />
+                                    Lomba / OSN
+                                </span>
+                                <span class="text-[10px] text-muted-foreground"
+                                    >Dispensasi</span
+                                >
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Rentang Tanggal -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <Label
+                                for="start_date"
+                                class="text-xs font-semibold"
+                                >Mulai Tanggal *</Label
+                            >
+                            <Input
+                                id="start_date"
+                                type="date"
+                                v-model="form.start_date"
+                                class="h-8.5 text-xs"
+                                required
+                            />
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <Label for="end_date" class="text-xs font-semibold"
+                                >Sampai Tanggal *</Label
+                            >
+                            <Input
+                                id="end_date"
+                                type="date"
+                                v-model="form.end_date"
+                                class="h-8.5 text-xs"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex items-center gap-1 text-[11px] text-muted-foreground"
+                    >
+                        <Clock class="h-3.5 w-3.5 text-primary" />
+                        <span
+                            >Durasi izin:
+                            <strong class="text-foreground"
+                                >{{ calculateDays }} Hari Belajar</strong
+                            ></span
+                        >
+                    </div>
+
+                    <!-- Alasan Izin -->
+                    <div class="space-y-1.5">
+                        <Label for="reason" class="text-xs font-semibold"
+                            >Keterangan / Alasan Rinci *</Label
+                        >
+                        <textarea
+                            id="reason"
+                            v-model="form.reason"
+                            rows="3"
+                            class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                            placeholder="Tuliskan gejala sakit anak atau keperluan izin secara jelas untuk walikelas..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <!-- Upload Surat Dokter / Lampiran -->
+                    <div class="space-y-1.5">
+                        <Label class="text-xs font-semibold">
+                            Lampiran Dokumen
+                            {{
+                                form.type === 'sakit'
+                                    ? '(Foto Surat Dokter)'
+                                    : '(Surat Undangan/Tugas)'
+                            }}
+                        </Label>
+                        <div
+                            class="cursor-pointer rounded-xl border border-dashed border-border p-3 text-center transition-colors hover:bg-muted/40"
+                            @click="fileInputRef?.click()"
+                        >
+                            <UploadCloud
+                                class="mx-auto mb-1 h-6 w-6 text-muted-foreground"
+                            />
+                            <div
+                                v-if="selectedFileName"
+                                class="text-xs font-semibold text-foreground"
+                            >
+                                {{ selectedFileName }}
+                            </div>
+                            <div v-else>
+                                <span class="text-xs font-medium text-primary"
+                                    >Pilih foto/file</span
+                                >
+                                <span class="text-xs text-muted-foreground">
+                                    dari HP atau laptop</span
+                                >
+                                <p
+                                    class="mt-0.5 text-[10px] text-muted-foreground"
+                                >
+                                    Format JPG, PNG, atau PDF (Maks. 5 MB)
+                                </p>
+                            </div>
+                            <input
+                                ref="fileInputRef"
+                                type="file"
+                                accept="image/*,.pdf"
+                                class="hidden"
+                                @change="handleFileChange"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Footer Action Buttons -->
+                    <div
+                        class="flex items-center justify-end gap-2 border-t border-border pt-2"
+                    >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="h-8 cursor-pointer px-3 text-xs"
+                            @click="isCreateModalOpen = false"
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            class="h-8 cursor-pointer px-4 text-xs"
+                            :disabled="form.processing"
+                        >
+                            {{
+                                form.processing
+                                    ? 'Mengirim...'
+                                    : 'Kirim Surat Izin'
+                            }}
+                        </Button>
+                    </div>
+                </form>
+            </div>
         </div>
     </Teleport>
 </template>
-

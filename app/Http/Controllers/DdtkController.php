@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class DdtkController extends Controller
@@ -125,13 +124,13 @@ class DdtkController extends Controller
         // Tentukan nama pendidik/wali kelas pencatat
         $className = $classroom?->name ?? 'PAUD';
         $formattedHomeroom = $homeroomTeacher?->name
-            ? trim((! empty($homeroomTeacher->front_title) ? trim($homeroomTeacher->front_title) . ' ' : '') . trim($homeroomTeacher->name) . (! empty($homeroomTeacher->back_title) ? ', ' . trim($homeroomTeacher->back_title) : ''))
+            ? trim((! empty($homeroomTeacher->front_title) ? trim($homeroomTeacher->front_title).' ' : '').trim($homeroomTeacher->name).(! empty($homeroomTeacher->back_title) ? ', '.trim($homeroomTeacher->back_title) : ''))
             : null;
         $formattedRecorder = ! empty($recorderUser?->emp_name)
-            ? trim((! empty($recorderUser->front_title) ? trim($recorderUser->front_title) . ' ' : '') . trim($recorderUser->emp_name) . (! empty($recorderUser->back_title) ? ', ' . trim($recorderUser->back_title) : ''))
+            ? trim((! empty($recorderUser->front_title) ? trim($recorderUser->front_title).' ' : '').trim($recorderUser->emp_name).(! empty($recorderUser->back_title) ? ', '.trim($recorderUser->back_title) : ''))
             : ($recorderUser?->user_name ?? null);
-        $recorderName = $formattedHomeroom ?: ($formattedRecorder ?: 'Wali Kelas ' . $className);
-        $recorderRole = 'Wali Kelas ' . $className . ' & Tim Pendamping SDIDTK';
+        $recorderName = $formattedHomeroom ?: ($formattedRecorder ?: 'Wali Kelas '.$className);
+        $recorderRole = 'Wali Kelas '.$className.' & Tim Pendamping SDIDTK';
 
         // 3. Format data terkini dan riwayat penimbangan (100% data riil siswa bersangkutan)
         if ($rawRecords->isNotEmpty()) {
@@ -184,7 +183,7 @@ class DdtkController extends Controller
                 'stunting_status' => $height > 0 ? 'Tercatat pada pemeriksaan SDIDTK' : '-',
                 'who_percentile' => $whoPercentile,
                 'vision' => ($latestRow->visus_right || $latestRow->visus_left)
-                    ? trim(($latestRow->visus_right ? 'Kanan: ' . $latestRow->visus_right : '') . ($latestRow->visus_right && $latestRow->visus_left ? ', ' : '') . ($latestRow->visus_left ? 'Kiri: ' . $latestRow->visus_left : ''))
+                    ? trim(($latestRow->visus_right ? 'Kanan: '.$latestRow->visus_right : '').($latestRow->visus_right && $latestRow->visus_left ? ', ' : '').($latestRow->visus_left ? 'Kiri: '.$latestRow->visus_left : ''))
                     : 'Belum ada data visus',
                 'dental' => $latestRow->dental_health ?: 'Belum ada catatan gigi',
                 'ears' => 'Tercatat saat skrining',

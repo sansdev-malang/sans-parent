@@ -5,7 +5,10 @@ import { Download, Share, X } from '@lucide/vue';
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+    userChoice: Promise<{
+        outcome: 'accepted' | 'dismissed';
+        platform: string;
+    }>;
 }
 
 const INSTALLED_KEY = 'sans_parent_pwa_installed_v1';
@@ -14,11 +17,18 @@ const SNOOZE_MS = 6 * 60 * 60 * 1000;
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
-const appName = computed(() => settings.value.app_name || (window as any).__APP_NAME__ || 'SAANS Parent');
+const appName = computed(
+    () =>
+        settings.value.app_name ||
+        (window as any).__APP_NAME__ ||
+        'SAANS Parent',
+);
 const iconUrl = computed(() => {
     const raw = settings.value.app_favicon || settings.value.app_logo || '';
     if (!raw) return '/apple-touch-icon.png';
-    const ver = encodeURIComponent(String(settings.value.updated_at || raw || '1'));
+    const ver = encodeURIComponent(
+        String(settings.value.updated_at || raw || '1'),
+    );
     return `/pwa-icon/192?v=${ver}`;
 });
 
@@ -58,8 +68,11 @@ const isSnoozed = (): boolean => {
 const detectPlatform = () => {
     const ua = navigator.userAgent || '';
     const isAndroid = /Android/i.test(ua);
-    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const isInApp = /FBAN|FBAV|Instagram|Line|MicroMessenger|WhatsApp|Twitter/i.test(ua);
+    const isIOS =
+        /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInApp =
+        /FBAN|FBAV|Instagram|Line|MicroMessenger|WhatsApp|Twitter/i.test(ua);
     return { isAndroid, isIOS, isInApp };
 };
 
@@ -107,7 +120,10 @@ const handleInstallClick = async () => {
                 } catch {}
             } else {
                 try {
-                    localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
+                    localStorage.setItem(
+                        SNOOZE_KEY,
+                        String(Date.now() + SNOOZE_MS),
+                    );
                 } catch {}
             }
         } catch {
@@ -182,7 +198,13 @@ onMounted(() => {
             }, 900);
         } else if (isAndroid) {
             setTimeout(() => {
-                if (!isStandalone() && !isMarkedInstalled() && !isSnoozed() && !getDeferredPrompt() && !visible.value) {
+                if (
+                    !isStandalone() &&
+                    !isMarkedInstalled() &&
+                    !isSnoozed() &&
+                    !getDeferredPrompt() &&
+                    !visible.value
+                ) {
                     mode.value = 'browser';
                     visible.value = true;
                 }
@@ -205,35 +227,39 @@ onBeforeUnmount(() => {
     <Teleport to="body">
         <div
             v-if="visible"
-            class="fixed inset-x-3 top-0 z-[9990] pointer-events-none flex flex-col items-center sm:items-end sm:inset-x-auto sm:right-4"
-            style="padding-top: calc(10px + env(safe-area-inset-top, 0px));"
+            class="pointer-events-none fixed inset-x-3 top-0 z-[9990] flex flex-col items-center sm:inset-x-auto sm:right-4 sm:items-end"
+            style="padding-top: calc(10px + env(safe-area-inset-top, 0px))"
         >
             <div
                 role="region"
                 aria-label="Pasang Aplikasi"
-                class="pointer-events-auto w-full max-w-[390px] rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-slate-200/90 dark:border-zinc-800 shadow-[0_10px_30px_rgba(15,23,42,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] px-3 py-2 flex items-center justify-between gap-2.5 animate-in fade-in slide-in-from-top-3 duration-200"
+                class="pointer-events-auto flex w-full max-w-[390px] animate-in items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-[0_10px_30px_rgba(15,23,42,0.14)] backdrop-blur-md duration-200 fade-in slide-in-from-top-3 dark:border-zinc-800 dark:bg-zinc-900/95 dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
             >
-                <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex min-w-0 items-center gap-2.5">
                     <img
                         :src="iconUrl"
                         :alt="appName"
-                        class="w-8 h-8 rounded-xl object-contain bg-white dark:bg-zinc-950 border border-slate-200/80 dark:border-zinc-800 p-0.5 shrink-0"
+                        class="h-8 w-8 shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 dark:border-zinc-800 dark:bg-zinc-950"
                     />
                     <div class="min-w-0 leading-tight">
-                        <p class="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <p
+                            class="truncate text-xs font-bold text-slate-900 dark:text-white"
+                        >
                             {{ appName }}
                         </p>
-                        <p class="text-[10.5px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                        <p
+                            class="mt-0.5 truncate text-[10.5px] text-slate-500 dark:text-zinc-400"
+                        >
                             Install untuk akses cepat
                         </p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex shrink-0 items-center gap-1.5">
                     <button
                         type="button"
                         @click="handleInstallClick"
-                        class="h-7 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.97] text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                        class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-3 text-[11px] font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-[0.97]"
                     >
                         <Download class="size-3" />
                         <span>Install</span>
@@ -242,7 +268,7 @@ onBeforeUnmount(() => {
                         type="button"
                         @click="dismiss"
                         aria-label="Tutup notifikasi install"
-                        class="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 inline-flex items-center justify-center transition-colors cursor-pointer"
+                        class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                     >
                         <X class="size-3.5" />
                     </button>
@@ -252,27 +278,47 @@ onBeforeUnmount(() => {
             <!-- Panduan Ringkas Mengambang untuk iOS Safari / In-App Browser -->
             <div
                 v-if="showGuide"
-                class="pointer-events-auto mt-2 w-full max-w-[390px] rounded-2xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-slate-200/90 dark:border-zinc-800 shadow-lg p-3 text-[11px] text-slate-700 dark:text-zinc-300 leading-relaxed space-y-1.5"
+                class="pointer-events-auto mt-2 w-full max-w-[390px] space-y-1.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 text-[11px] leading-relaxed text-slate-700 shadow-lg backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/95 dark:text-zinc-300"
             >
                 <template v-if="mode === 'ios'">
-                    <p class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <p
+                        class="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white"
+                    >
                         <Share class="size-3.5 text-emerald-600" />
                         <span>Cara Pasang di iPhone / iPad (Safari):</span>
                     </p>
-                    <p>1. Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah Safari.</p>
-                    <p>2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> lalu ketuk <strong>Tambah</strong>.</p>
+                    <p>
+                        1. Ketuk ikon <strong>Bagikan (Share)</strong> di bar
+                        bawah Safari.
+                    </p>
+                    <p>
+                        2. Pilih
+                        <strong
+                            >Tambah ke Layar Utama (Add to Home Screen)</strong
+                        >
+                        lalu ketuk <strong>Tambah</strong>.
+                    </p>
                 </template>
                 <template v-else-if="mode === 'inapp'">
                     <p class="font-bold text-slate-900 dark:text-white">
                         Buka di Browser Chrome / Safari:
                     </p>
-                    <p>Ketuk menu titik tiga di pojok browser, lalu pilih <strong>Buka di Chrome/Safari</strong> untuk memasang aplikasi.</p>
+                    <p>
+                        Ketuk menu titik tiga di pojok browser, lalu pilih
+                        <strong>Buka di Chrome/Safari</strong> untuk memasang
+                        aplikasi.
+                    </p>
                 </template>
                 <template v-else>
                     <p class="font-bold text-slate-900 dark:text-white">
                         Cara Pasang Aplikasi di Perangkat:
                     </p>
-                    <p>Buka menu browser (ikon titik tiga / bagikan di pojok kanan atas atau bawah), lalu pilih <strong>Install App</strong> atau <strong>Tambahkan ke Layar Utama</strong>.</p>
+                    <p>
+                        Buka menu browser (ikon titik tiga / bagikan di pojok
+                        kanan atas atau bawah), lalu pilih
+                        <strong>Install App</strong> atau
+                        <strong>Tambahkan ke Layar Utama</strong>.
+                    </p>
                 </template>
             </div>
         </div>

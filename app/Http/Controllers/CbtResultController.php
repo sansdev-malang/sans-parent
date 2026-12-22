@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class CbtResultController extends Controller
@@ -105,8 +104,8 @@ class CbtResultController extends Controller
         $averageScore = count($allScoreValues) > 0 ? round(array_sum($allScoreValues) / count($allScoreValues), 1) : 0;
         $highestScore = count($allScoreValues) > 0 ? max($allScoreValues) : 0;
         $totalCount = count($scores);
-        $tuntasCount = count(array_filter($scores, fn($item) => ($item['score'] ?? 0) >= 75));
-        $completionRate = $totalCount > 0 ? round(($tuntasCount / $totalCount) * 100) . '% Tuntas' : '-';
+        $tuntasCount = count(array_filter($scores, fn ($item) => ($item['score'] ?? 0) >= 75));
+        $completionRate = $totalCount > 0 ? round(($tuntasCount / $totalCount) * 100).'% Tuntas' : '-';
 
         $summary = [
             'average_score' => $averageScore,

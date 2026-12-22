@@ -2,7 +2,16 @@
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
-import { Building2, Edit2, MapPin, Phone, Plus, Trash2, UserCheck, X } from '@lucide/vue';
+import {
+    Building2,
+    Edit2,
+    MapPin,
+    Phone,
+    Plus,
+    Trash2,
+    UserCheck,
+    X,
+} from '@lucide/vue';
 
 interface SchoolUnitItem {
     id: number;
@@ -84,15 +93,24 @@ const handleLogoChange = (e: Event) => {
 
 const submitUnit = () => {
     if (editingUnit.value) {
-        form.transform((data) => ({ ...data, _method: 'put' })).post(`/admin/school-units/${editingUnit.value.id}`, {
-            forceFormData: true,
-            onSuccess: () => {
-                isModalOpen.value = false;
-                form.logo = null;
-                toast.success(`Unit ${form.short_name || form.name} diperbarui.`);
+        form.transform((data) => ({ ...data, _method: 'put' })).post(
+            `/admin/school-units/${editingUnit.value.id}`,
+            {
+                forceFormData: true,
+                onSuccess: () => {
+                    isModalOpen.value = false;
+                    form.logo = null;
+                    toast.success(
+                        `Unit ${form.short_name || form.name} diperbarui.`,
+                    );
+                },
+                onError: (err) =>
+                    toast.error(
+                        (Object.values(err)[0] as string) ||
+                            'Gagal memperbarui unit.',
+                    ),
             },
-            onError: (err) => toast.error((Object.values(err)[0] as string) || 'Gagal memperbarui unit.'),
-        });
+        );
     } else {
         form.transform((data) => data).post('/admin/school-units', {
             forceFormData: true,
@@ -102,7 +120,10 @@ const submitUnit = () => {
                 logoPreview.value = null;
                 toast.success('Unit sekolah baru berhasil ditambahkan.');
             },
-            onError: (err) => toast.error((Object.values(err)[0] as string) || 'Gagal menambah unit.'),
+            onError: (err) =>
+                toast.error(
+                    (Object.values(err)[0] as string) || 'Gagal menambah unit.',
+                ),
         });
     }
 };
@@ -111,7 +132,8 @@ const deleteUnit = (unit: SchoolUnitItem) => {
     if (confirm(`Hapus unit ${unit.name}?`)) {
         router.delete(`/admin/school-units/${unit.id}`, {
             preserveScroll: true,
-            onSuccess: () => toast.success(`Unit ${unit.short_name || unit.name} dihapus.`),
+            onSuccess: () =>
+                toast.success(`Unit ${unit.short_name || unit.name} dihapus.`),
         });
     }
 };
@@ -120,17 +142,19 @@ const deleteUnit = (unit: SchoolUnitItem) => {
 <template>
     <Head title="Kelola Unit Sekolah" />
 
-    <div class="p-4 space-y-3.5">
+    <div class="space-y-3.5 p-4">
         <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            <span
+                class="text-xs font-extrabold tracking-wider text-slate-500 uppercase dark:text-zinc-400"
+            >
                 {{ units.length }} Unit Terdaftar
             </span>
             <button
                 type="button"
                 @click="openCreateModal"
-                class="h-9 px-3.5 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                class="flex h-9 cursor-pointer items-center gap-1.5 rounded-2xl bg-[#009846] px-3.5 text-xs font-extrabold text-white shadow-sm"
             >
-                <Plus class="w-4 h-4" />
+                <Plus class="h-4 w-4" />
                 <span>Tambah Unit</span>
             </button>
         </div>
@@ -139,60 +163,95 @@ const deleteUnit = (unit: SchoolUnitItem) => {
             <div
                 v-for="u in units"
                 :key="u.id"
-                class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-3"
+                class="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
             >
                 <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-11 h-11 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-1 flex items-center justify-center shrink-0">
-                            <img v-if="u.logo_url" :src="u.logo_url" :alt="u.name" class="w-full h-full object-contain" />
-                            <Building2 v-else class="w-5 h-5 text-[#009846]" />
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div
+                            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-zinc-800 dark:bg-zinc-950"
+                        >
+                            <img
+                                v-if="u.logo_url"
+                                :src="u.logo_url"
+                                :alt="u.name"
+                                class="h-full w-full object-contain"
+                            />
+                            <Building2 v-else class="h-5 w-5 text-[#009846]" />
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase bg-[#009846]/12 text-[#007a38] dark:text-emerald-300">
+                                <span
+                                    class="rounded-full bg-[#009846]/12 px-2 py-0.5 text-[9.5px] font-extrabold text-[#007a38] uppercase dark:text-emerald-300"
+                                >
                                     {{ u.short_name }}
                                 </span>
                                 <span
-                                    class="px-2 py-0.5 rounded-full text-[9.5px] font-bold"
-                                    :class="u.is_active ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#007a38] dark:text-emerald-300' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500'"
+                                    class="rounded-full px-2 py-0.5 text-[9.5px] font-bold"
+                                    :class="
+                                        u.is_active
+                                            ? 'bg-emerald-50 text-[#007a38] dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            : 'bg-slate-100 text-slate-500 dark:bg-zinc-800'
+                                    "
                                 >
                                     {{ u.is_active ? 'Aktif' : 'Nonaktif' }}
                                 </span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate mt-0.5">{{ u.name }}</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-zinc-400">{{ u.level || 'Unit Sekolah' }}</p>
+                            <h3
+                                class="mt-0.5 truncate text-sm font-extrabold text-slate-900 dark:text-white"
+                            >
+                                {{ u.name }}
+                            </h3>
+                            <p
+                                class="text-[11px] text-slate-500 dark:text-zinc-400"
+                            >
+                                {{ u.level || 'Unit Sekolah' }}
+                            </p>
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex shrink-0 items-center gap-1">
                         <button
                             type="button"
                             @click="openEditModal(u)"
-                            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 flex items-center justify-center cursor-pointer"
+                            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
                         >
-                            <Edit2 class="w-3.5 h-3.5" />
+                            <Edit2 class="h-3.5 w-3.5" />
                         </button>
                         <button
                             type="button"
                             @click="deleteUnit(u)"
-                            class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center cursor-pointer"
+                            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
                         >
-                            <Trash2 class="w-3.5 h-3.5" />
+                            <Trash2 class="h-3.5 w-3.5" />
                         </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-1.5 text-[11px] text-slate-600 dark:text-zinc-300 pt-2 border-t border-slate-100 dark:border-zinc-800">
-                    <div v-if="u.headmaster" class="flex items-center gap-1.5 truncate">
-                        <UserCheck class="w-3.5 h-3.5 text-[#009846] shrink-0" />
-                        <span>Kepala: <strong>{{ u.headmaster }}</strong></span>
+                <div
+                    class="grid grid-cols-1 gap-1.5 border-t border-slate-100 pt-2 text-[11px] text-slate-600 dark:border-zinc-800 dark:text-zinc-300"
+                >
+                    <div
+                        v-if="u.headmaster"
+                        class="flex items-center gap-1.5 truncate"
+                    >
+                        <UserCheck
+                            class="h-3.5 w-3.5 shrink-0 text-[#009846]"
+                        />
+                        <span
+                            >Kepala: <strong>{{ u.headmaster }}</strong></span
+                        >
                     </div>
-                    <div v-if="u.phone" class="flex items-center gap-1.5 truncate">
-                        <Phone class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <div
+                        v-if="u.phone"
+                        class="flex items-center gap-1.5 truncate"
+                    >
+                        <Phone class="h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span class="font-mono">{{ u.phone }}</span>
                     </div>
                     <div v-if="u.address" class="flex items-start gap-1.5">
-                        <MapPin class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <MapPin
+                            class="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400"
+                        />
                         <span class="line-clamp-2">{{ u.address }}</span>
                     </div>
                 </div>
@@ -204,62 +263,145 @@ const deleteUnit = (unit: SchoolUnitItem) => {
         <div
             v-if="isModalOpen"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center overscroll-contain"
+            class="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/60 backdrop-blur-xs"
             @click.self="isModalOpen = false"
         >
-            <div class="bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 rounded-t-3xl w-full max-w-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 duration-200">
-                <div class="w-10 h-1 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto"></div>
-                <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
-                    <h2 class="text-sm font-extrabold">{{ editingUnit ? 'Edit Unit Sekolah' : 'Tambah Unit Sekolah' }}</h2>
-                    <button type="button" @click="isModalOpen = false" class="p-1 text-slate-400"><X class="w-5 h-5" /></button>
+            <div
+                class="max-h-[90dvh] w-full max-w-xl animate-in space-y-4 overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl duration-200 slide-in-from-bottom-8 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-zinc-700"
+                ></div>
+                <div
+                    class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-zinc-800"
+                >
+                    <h2 class="text-sm font-extrabold">
+                        {{
+                            editingUnit
+                                ? 'Edit Unit Sekolah'
+                                : 'Tambah Unit Sekolah'
+                        }}
+                    </h2>
+                    <button
+                        type="button"
+                        @click="isModalOpen = false"
+                        class="p-1 text-slate-400"
+                    >
+                        <X class="h-5 w-5" />
+                    </button>
                 </div>
 
                 <form @submit.prevent="submitUnit" class="space-y-3">
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                            <label class="text-[11px] font-bold">Kode Slug</label>
-                            <input v-model="form.slug" :disabled="Boolean(editingUnit)" type="text" required placeholder="sd / paud" class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono disabled:opacity-60" />
+                            <label class="text-[11px] font-bold"
+                                >Kode Slug</label
+                            >
+                            <input
+                                v-model="form.slug"
+                                :disabled="Boolean(editingUnit)"
+                                type="text"
+                                required
+                                placeholder="sd / paud"
+                                class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950"
+                            />
                         </div>
                         <div>
-                            <label class="text-[11px] font-bold">Nama Singkat</label>
-                            <input v-model="form.short_name" type="text" required placeholder="SD" class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <label class="text-[11px] font-bold"
+                                >Nama Singkat</label
+                            >
+                            <input
+                                v-model="form.short_name"
+                                type="text"
+                                required
+                                placeholder="SD"
+                                class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                            />
                         </div>
                     </div>
                     <div>
-                        <label class="text-[11px] font-bold">Nama Lengkap Unit</label>
-                        <input v-model="form.name" type="text" required class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                        <label class="text-[11px] font-bold"
+                            >Nama Lengkap Unit</label
+                        >
+                        <input
+                            v-model="form.name"
+                            type="text"
+                            required
+                            class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                        />
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="text-[11px] font-bold">Jenjang</label>
-                            <input v-model="form.level" type="text" class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <input
+                                v-model="form.level"
+                                type="text"
+                                class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                            />
                         </div>
                         <div>
-                            <label class="text-[11px] font-bold">Kepala Sekolah</label>
-                            <input v-model="form.headmaster" type="text" class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs" />
+                            <label class="text-[11px] font-bold"
+                                >Kepala Sekolah</label
+                            >
+                            <input
+                                v-model="form.headmaster"
+                                type="text"
+                                class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                            />
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="text-[11px] font-bold">Telepon</label>
-                            <input v-model="form.phone" type="text" class="mt-1 w-full h-10 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 text-xs font-mono" />
+                            <input
+                                v-model="form.phone"
+                                type="text"
+                                class="mt-1 h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                            />
                         </div>
                         <div>
-                            <label class="text-[11px] font-bold">Logo Unit</label>
-                            <input type="file" accept="image/*" @change="handleLogoChange" class="mt-1 w-full text-[11px]" />
+                            <label class="text-[11px] font-bold"
+                                >Logo Unit</label
+                            >
+                            <input
+                                type="file"
+                                accept="image/*"
+                                @change="handleLogoChange"
+                                class="mt-1 w-full text-[11px]"
+                            />
                         </div>
                     </div>
                     <div>
                         <label class="text-[11px] font-bold">Alamat Unit</label>
-                        <textarea v-model="form.address" rows="2" class="mt-1 w-full rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-3 text-xs"></textarea>
+                        <textarea
+                            v-model="form.address"
+                            rows="2"
+                            class="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                        ></textarea>
                     </div>
-                    <label class="flex items-center gap-2 text-xs font-semibold">
-                        <input type="checkbox" v-model="form.is_active" class="w-4 h-4 accent-[#009846]" />
+                    <label
+                        class="flex items-center gap-2 text-xs font-semibold"
+                    >
+                        <input
+                            type="checkbox"
+                            v-model="form.is_active"
+                            class="h-4 w-4 accent-[#009846]"
+                        />
                         <span>Unit Aktif</span>
                     </label>
                     <div class="flex gap-2 pt-2">
-                        <button type="button" @click="isModalOpen = false" class="flex-1 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-xs font-bold">Batal</button>
-                        <button type="submit" :disabled="form.processing" class="flex-1 h-10 rounded-2xl bg-[#009846] text-white text-xs font-extrabold">
+                        <button
+                            type="button"
+                            @click="isModalOpen = false"
+                            class="h-10 flex-1 rounded-2xl bg-slate-100 text-xs font-bold dark:bg-zinc-800"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="form.processing"
+                            class="h-10 flex-1 rounded-2xl bg-[#009846] text-xs font-extrabold text-white"
+                        >
                             {{ form.processing ? 'Menyimpan...' : 'Simpan' }}
                         </button>
                     </div>

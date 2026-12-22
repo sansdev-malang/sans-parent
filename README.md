@@ -14,10 +14,11 @@ Portal Resmi Wali Murid terintegrasi untuk **Yayasan Pendidikan Anak Saleh Malan
 ## Fitur Utama
 
 ### Portal Wali Murid
+
 - **Multi-Child Switcher & Penautan Anak** (`/switch-student/{student}`, `/link-child`)
   Satu akun wali murid dapat menautkan dan berpindah antar profil anak di berbagai jenjang (PAUD, SD, maupun SMP).
 - **Dashboard Terpadu** (`/dashboard`)
-  Menampilkan ringkasan presensi, status penjemputan digital *live*, status surat izin, jurnal pembelajaran terbaru, kontak WhatsApp wali kelas riil, serta ringkasan status e-Rapor per Tahun Ajaran (TA).
+  Menampilkan ringkasan presensi, status penjemputan digital _live_, status surat izin, jurnal pembelajaran terbaru, kontak WhatsApp wali kelas riil, serta ringkasan status e-Rapor per Tahun Ajaran (TA).
 - **Presensi & Surat Izin Digital** (`/attendance`, `/permits`)
   Pantau rekam kehadiran harian siswa dan ajukan/pantau status surat izin sakit atau izin berhalangan secara daring.
 - **Penjemputan Digital (Digital Pickup)** (`/pickup`)
@@ -40,6 +41,7 @@ Portal Resmi Wali Murid terintegrasi untuk **Yayasan Pendidikan Anak Saleh Malan
   Pengelolaan profil & nomor WhatsApp wali murid, daftar anak tertaut, keamanan akun (Two-Factor Authentication & Passkeys via Laravel Fortify / `@laravel/passkeys`), pengaturan tema tampilan, serta dukungan **Progressive Web App (PWA)** (`public/manifest.json`, `public/sw.js`).
 
 ### Panel Admin & Super Admin (`/admin/*`)
+
 - **Dashboard Admin** (`/admin/dashboard`)
 - **Manajemen Unit Sekolah & Koneksi Database Lintas Unit** (`/admin/school-units`, `/admin/database-connections`)
 - **Manajemen Pengguna & Sinkronisasi Akun Wali Murid** (`/admin/users`)
@@ -78,6 +80,7 @@ Portal Resmi Wali Murid terintegrasi untuk **Yayasan Pendidikan Anak Saleh Malan
 ## Tech Stack
 
 ### Backend
+
 - **PHP**: `^8.3`
 - **Laravel Framework**: `^13.17`
 - **Inertia.js Laravel**: `^3.0`
@@ -86,6 +89,7 @@ Portal Resmi Wali Murid terintegrasi untuk **Yayasan Pendidikan Anak Saleh Malan
 - **Kualitas & Testing**: Pest (`^5.3`), Larastan (`^3.9`), Laravel Pint (`^1.27`)
 
 ### Frontend
+
 - **Vue**: `^3.5.13` (`<script setup>` + TypeScript `^5.2.2`)
 - **Inertia.js Vue 3**: `^3.0.0`
 - **Tailwind CSS**: `^4.1.1`
@@ -120,12 +124,14 @@ routes/
 ## Instalasi & Konfigurasi Lokal
 
 ### 1. Prasyarat
+
 - PHP `>= 8.3` beserta ekstensi standar Laravel (`pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`)
 - Composer
 - Node.js & npm
 - MySQL / MariaDB (untuk database portal dan akses database unit `sans-paud`, `sans-sd`, `sans-smp`, `sans-rapor`)
 
 ### 2. Clone & Pasang Dependensi
+
 ```bash
 git clone https://github.com/<username-atau-org>/sans-parent.git
 cd sans-parent
@@ -135,7 +141,9 @@ npm install
 ```
 
 ### 3. Konfigurasi `.env`
+
 Salin berkas `.env.example` menjadi `.env`:
+
 ```bash
 cp .env.example .env
 php artisan key:generate
@@ -186,6 +194,7 @@ PAUD_URL=http://sans-paud.test
 > Jika host/port/user/password unit sama dengan database utama, variabel `DB_*_HOST`, `DB_*_PORT`, `DB_*_USERNAME`, dan `DB_*_PASSWORD` otomatis fallback ke `DB_HOST`, `DB_PORT`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai definisi di [`config/database.php`](config/database.php). Konfigurasi koneksi unit juga dapat dikelola secara dinamis melalui Panel Admin (`/admin/database-connections`).
 
 ### 4. Migrasi & Storage Link
+
 ```bash
 php artisan migrate
 php artisan storage:link
@@ -196,6 +205,7 @@ php artisan storage:link
 ## Perintah Pengembangan & Pengujian
 
 ### Menjalankan Server Pengembangan
+
 ```bash
 # Menjalankan stack dev Laravel (via composer script)
 composer dev
@@ -205,11 +215,13 @@ npm run dev
 ```
 
 ### Build Aset Produksi
+
 ```bash
 npm run build
 ```
 
 ### Pemeriksaan Kode, Tipe & Tes
+
 ```bash
 # Pemeriksaan frontend (vp check & TypeScript)
 npm run check

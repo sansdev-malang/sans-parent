@@ -10,7 +10,6 @@ use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class HelpdeskContactController extends Controller
@@ -118,7 +117,7 @@ class HelpdeskContactController extends Controller
             'contact_email' => $validated['contact_email'] ?? null,
         ]);
 
-        return back()->with('success', 'Kontak layanan unit ' . strtoupper($unitSlug) . ' berhasil diperbarui.');
+        return back()->with('success', 'Kontak layanan unit '.strtoupper($unitSlug).' berhasil diperbarui.');
     }
 
     /**

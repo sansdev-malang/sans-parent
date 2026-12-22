@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class SchoolUnitController extends Controller
@@ -40,6 +39,7 @@ class SchoolUnitController extends Controller
                 }
             }
             $unit->logo_url = Student::resolveMediaUrl($rawLogo ? (string) $rawLogo : null, $slug);
+
             return $unit;
         });
 
@@ -78,7 +78,7 @@ class SchoolUnitController extends Controller
         $logoRelPath = null;
         if ($request->hasFile('logo')) {
             $logoRelPath = $request->file('logo')->store('settings', 'public');
-            $validated['logo_url'] = '/storage/' . $logoRelPath;
+            $validated['logo_url'] = '/storage/'.$logoRelPath;
             Student::mirrorFileToUnitStorage($validated['slug'], $logoRelPath, Storage::disk('public')->path($logoRelPath));
         }
         unset($validated['logo']);
@@ -118,7 +118,7 @@ class SchoolUnitController extends Controller
         $logoRelPath = null;
         if ($request->hasFile('logo')) {
             $logoRelPath = $request->file('logo')->store('settings', 'public');
-            $validated['logo_url'] = '/storage/' . $logoRelPath;
+            $validated['logo_url'] = '/storage/'.$logoRelPath;
             Student::mirrorFileToUnitStorage((string) $schoolUnit->slug, $logoRelPath, Storage::disk('public')->path($logoRelPath));
         }
         unset($validated['logo']);

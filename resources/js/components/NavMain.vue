@@ -69,38 +69,59 @@ const getBadgeClass = (badge: string, isActive: boolean) => {
     <div class="space-y-3.5 py-1">
         <!-- Render Groups if provided -->
         <template v-if="groups && groups.length > 0">
-            <SidebarGroup v-for="group in groups" :key="group.label" class="px-2 py-0">
-                <SidebarGroupLabel class="px-2.5 text-[10px] font-bold tracking-wider uppercase text-muted-foreground/75 mb-1 group-data-[collapsible=icon]:hidden">
+            <SidebarGroup
+                v-for="group in groups"
+                :key="group.label"
+                class="px-2 py-0"
+            >
+                <SidebarGroupLabel
+                    class="mb-1 px-2.5 text-[10px] font-bold tracking-wider text-muted-foreground/75 uppercase group-data-[collapsible=icon]:hidden"
+                >
                     {{ group.label }}
                 </SidebarGroupLabel>
                 <SidebarMenu class="space-y-1">
-                    <SidebarMenuItem v-for="item in group.items" :key="item.title">
+                    <SidebarMenuItem
+                        v-for="item in group.items"
+                        :key="item.title"
+                    >
                         <SidebarMenuButton
                             as-child
                             :is-active="isCurrentUrl(item.href)"
                             :tooltip="item.title"
-                            class="rounded-xl h-9.5 transition-all text-xs font-medium"
+                            class="h-9.5 rounded-xl text-xs font-medium transition-all"
                             :class="[
                                 isCurrentUrl(item.href)
-                                    ? 'bg-emerald-500/12 text-emerald-950 dark:text-emerald-200 font-bold border-l-3 border-emerald-500 pl-2 shadow-2xs'
-                                    : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
+                                    ? 'border-l-3 border-emerald-500 bg-emerald-500/12 pl-2 font-bold text-emerald-950 shadow-2xs dark:text-emerald-200'
+                                    : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground',
                             ]"
                         >
-                            <Link :href="item.href" @click="handleNavClick" class="flex items-center gap-3 w-full px-1">
+                            <Link
+                                :href="item.href"
+                                @click="handleNavClick"
+                                class="flex w-full items-center gap-3 px-1"
+                            >
                                 <component
                                     :is="item.icon"
-                                    class="w-4 h-4 shrink-0 transition-colors"
+                                    class="h-4 w-4 shrink-0 transition-colors"
                                     :class="[
                                         isCurrentUrl(item.href)
                                             ? 'text-emerald-600 dark:text-emerald-400'
-                                            : 'text-muted-foreground group-hover:text-foreground'
+                                            : 'text-muted-foreground group-hover:text-foreground',
                                     ]"
                                 />
-                                <span class="truncate flex-1 group-data-[collapsible=icon]:hidden">{{ item.title }}</span>
+                                <span
+                                    class="flex-1 truncate group-data-[collapsible=icon]:hidden"
+                                    >{{ item.title }}</span
+                                >
                                 <span
                                     v-if="item.badge"
-                                    class="text-[10px] px-1.5 py-0.5 rounded-md font-semibold shrink-0 group-data-[collapsible=icon]:hidden transition-colors"
-                                    :class="getBadgeClass(item.badge, isCurrentUrl(item.href))"
+                                    class="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition-colors group-data-[collapsible=icon]:hidden"
+                                    :class="
+                                        getBadgeClass(
+                                            item.badge,
+                                            isCurrentUrl(item.href),
+                                        )
+                                    "
                                 >
                                     {{ item.badge }}
                                 </span>
@@ -119,10 +140,14 @@ const getBadgeClass = (badge: string, isActive: boolean) => {
                         as-child
                         :is-active="isCurrentUrl(item.href)"
                         :tooltip="item.title"
-                        class="rounded-xl h-10 text-xs"
+                        class="h-10 rounded-xl text-xs"
                     >
-                        <Link :href="item.href" @click="handleNavClick" class="flex items-center gap-2.5 w-full">
-                            <component :is="item.icon" class="w-4 h-4" />
+                        <Link
+                            :href="item.href"
+                            @click="handleNavClick"
+                            class="flex w-full items-center gap-2.5"
+                        >
+                            <component :is="item.icon" class="h-4 w-4" />
                             <span>{{ item.title }}</span>
                         </Link>
                     </SidebarMenuButton>

@@ -30,7 +30,7 @@ test('security page is displayed', function () {
         );
 });
 
-test('security page requires password confirmation when enabled', function () {
+test('security page is accessible without password confirmation middleware', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 
     $user = User::factory()->create();
@@ -43,7 +43,7 @@ test('security page requires password confirmation when enabled', function () {
     $response = $this->actingAs($user)
         ->get(route('security.edit'));
 
-    $response->assertRedirect(route('password.confirm'));
+    $response->assertOk();
 });
 
 test('security page renders without two factor when feature is disabled', function () {

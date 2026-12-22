@@ -25,7 +25,7 @@ const { isNavigating, targetUrl } = usePageTransition();
             <!-- Adaptive Skeleton saat transisi navigasi instan -->
             <AdaptivePageSkeleton v-if="isNavigating" :target-url="targetUrl" />
 
-            <div v-show="!isNavigating" class="animate-in fade-in duration-150">
+            <div v-show="!isNavigating" class="animate-in duration-150 fade-in">
                 <slot />
             </div>
         </AppContent>

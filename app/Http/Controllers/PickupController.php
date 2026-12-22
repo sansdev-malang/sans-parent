@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DigitalPickup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 use Inertia\Response;
 
 class PickupController extends Controller
@@ -29,11 +29,11 @@ class PickupController extends Controller
         $todayPickup = null;
         if ($student) {
             $todayPickupModel = DigitalPickup::where(function ($q) use ($student) {
-                    if (!empty($student->nis)) {
-                        $q->where('nis', $student->nis);
-                    }
-                    $q->orWhere('student_id', $student->id);
-                })
+                if (! empty($student->nis)) {
+                    $q->where('nis', $student->nis);
+                }
+                $q->orWhere('student_id', $student->id);
+            })
                 ->whereDate('pickup_date', $todayDate)
                 ->whereIn('status', ['pending', 'called', 'completed'])
                 ->latest()
@@ -51,12 +51,12 @@ class PickupController extends Controller
                     'pickup_time_limit' => $todayPickupModel->pickup_time_limit,
                     'status' => $todayPickupModel->status,
                     'status_label' => $todayPickupModel->status_label,
-                    'called_at' => $todayPickupModel->called_at?->format('H:i') . ' WIB',
+                    'called_at' => $todayPickupModel->called_at?->format('H:i').' WIB',
                     'called_by' => $todayPickupModel->called_by,
                     'call_count' => $todayPickupModel->call_count,
-                    'completed_at' => $todayPickupModel->completed_at?->format('H:i') . ' WIB',
+                    'completed_at' => $todayPickupModel->completed_at?->format('H:i').' WIB',
                     'confirmed_by' => $todayPickupModel->confirmed_by,
-                    'created_at' => $todayPickupModel->created_at?->format('H:i') . ' WIB',
+                    'created_at' => $todayPickupModel->created_at?->format('H:i').' WIB',
                 ];
             }
         }
@@ -65,11 +65,11 @@ class PickupController extends Controller
         $history = [];
         if ($student) {
             $historyModels = DigitalPickup::where(function ($q) use ($student) {
-                    if (!empty($student->nis)) {
-                        $q->where('nis', $student->nis);
-                    }
-                    $q->orWhere('student_id', $student->id);
-                })
+                if (! empty($student->nis)) {
+                    $q->where('nis', $student->nis);
+                }
+                $q->orWhere('student_id', $student->id);
+            })
                 ->orderBy('pickup_date', 'desc')
                 ->orderBy('id', 'desc')
                 ->take(15)
@@ -87,16 +87,16 @@ class PickupController extends Controller
                     'notes' => $p->notes,
                     'status' => $p->status,
                     'status_label' => $p->status_label,
-                    'called_at' => $p->called_at?->format('H:i') . ' WIB',
+                    'called_at' => $p->called_at?->format('H:i').' WIB',
                     'called_by' => $p->called_by,
-                    'completed_at' => $p->completed_at?->format('H:i') . ' WIB',
+                    'completed_at' => $p->completed_at?->format('H:i').' WIB',
                     'confirmed_by' => $p->confirmed_by,
                 ];
             })->toArray();
         }
 
         // 3. Info Kartu Digital Pass untuk Cadangan Scan di Pos Gerbang
-        $passCode = 'PASS-' . strtoupper($student?->unit ?? 'PAUD') . '-' . ($student?->nis ?? '0000') . '-' . now()->format('Ymd');
+        $passCode = 'PASS-'.strtoupper($student?->unit ?? 'PAUD').'-'.($student?->nis ?? '0000').'-'.now()->format('Ymd');
         $passData = [
             'code' => $passCode,
             'student_name' => $student?->name ?? 'Siswa',
@@ -138,23 +138,25 @@ class PickupController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $pickerInput = trim((string) ($validated['picker_name'] ?? ''));
         $defaultPickerName = match ($validated['pickup_method']) {
             'self' => $user->name,
-            'ojol' => $validated['picker_name'] ?: 'Driver Ojek Online',
-            'shuttle' => $validated['picker_name'] ?: 'Supir Antar-Jemput',
-            default => $validated['picker_name'] ?: 'Penjemput Keluarga',
+            'ojol' => $pickerInput !== '' ? $pickerInput : 'Driver Ojek Online',
+            'shuttle' => $pickerInput !== '' ? $pickerInput : 'Supir Antar-Jemput',
+            default => $pickerInput !== '' ? $pickerInput : 'Penjemput Keluarga',
         };
 
         $unitCode = strtolower($student->unit ?? 'paud');
         $targetStudentId = $student->id;
         try {
-            $unitStudent = \Illuminate\Support\Facades\DB::connection($unitCode)->table('students')
+            $unitStudent = DB::connection($unitCode)->table('students')
                 ->where('nis', $student->nis)
                 ->first();
             if ($unitStudent) {
                 $targetStudentId = $unitStudent->id;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         // Buat atau update permohonan penjemputan untuk tanggal tersebut (cocokkan via NIS & Tanggal)
         DigitalPickup::updateOrCreate(
@@ -175,7 +177,7 @@ class PickupController extends Controller
                 'picker_name' => $defaultPickerName,
                 'vehicle_plate' => $validated['vehicle_plate'] ?? null,
                 'notes' => $validated['notes'] ?? null,
-                'pickup_time_limit' => $validated['pickup_time_limit'] ?: now()->addMinutes(30)->format('H:i'),
+                'pickup_time_limit' => ($validated['pickup_time_limit'] ?? null) ?: now()->addMinutes(30)->format('H:i'),
                 'status' => 'pending', // Reset ke pending saat orang tua update
             ]
         );
@@ -193,7 +195,7 @@ class PickupController extends Controller
 
         $pickup = DigitalPickup::where('id', $id)
             ->where(function ($q) use ($student) {
-                if (!empty($student?->nis)) {
+                if (! empty($student?->nis)) {
                     $q->where('nis', $student->nis);
                 }
                 $q->orWhere('student_id', $student?->id);
@@ -210,7 +212,7 @@ class PickupController extends Controller
 
         $pickup->update([
             'status' => 'cancelled',
-            'notes' => ($pickup->notes ? $pickup->notes . ' | ' : '') . 'Dibatalkan oleh orang tua pada ' . now()->format('H:i') . ' WIB',
+            'notes' => ($pickup->notes ? $pickup->notes.' | ' : '').'Dibatalkan oleh orang tua pada '.now()->format('H:i').' WIB',
         ]);
 
         return back()->with('success', 'Permintaan Digital Pickup telah dibatalkan.');

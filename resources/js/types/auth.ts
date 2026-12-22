@@ -29,7 +29,7 @@ export type StudentEnrollment = {
 
 export type Student = {
     id: number;
-    unit: 'paud' | 'sd' | 'smp' | string;
+    unit: 'paud' | 'sd' | 'smp' | (string & {});
     unit_label?: string;
     sub_unit?: string | null;
     nis: string;

@@ -6,7 +6,6 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class JournalController extends Controller
@@ -60,7 +59,7 @@ class JournalController extends Controller
 
             if (! $paudStudent && $student?->name) {
                 $paudStudent = DB::connection('paud')->table('students')
-                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->where('full_name', 'like', '%'.$student->name.'%')
                     ->first();
             }
 
@@ -71,7 +70,7 @@ class JournalController extends Controller
                     'tpq' => $paudStudent->tpq_classroom_id,
                 ]);
 
-                if (!empty($classMap)) {
+                if (! empty($classMap)) {
                     $rawClasses = DB::connection('paud')->table('classrooms')
                         ->whereIn('id', array_values($classMap))
                         ->get()
@@ -99,16 +98,16 @@ class JournalController extends Controller
                             if ($empId) {
                                 $t = DB::connection('paud')->table('employees')->where('id', $empId)->first();
                                 if ($t) {
-                                    $prefix = $t->front_title ? trim($t->front_title) . ' ' : '';
-                                    $suffix = $t->back_title ? ', ' . trim($t->back_title) : '';
-                                    $teacherFormatted = trim($prefix . trim($t->name) . $suffix);
+                                    $prefix = $t->front_title ? trim($t->front_title).' ' : '';
+                                    $suffix = $t->back_title ? ', '.trim($t->back_title) : '';
+                                    $teacherFormatted = trim($prefix.trim($t->name).$suffix);
                                 }
                             }
 
                             $enrolledClassrooms[] = [
                                 'id' => (int) $c->id,
                                 'name' => $c->name,
-                                'full_name' => $c->name . ' (' . $typeLabel . ')',
+                                'full_name' => $c->name.' ('.$typeLabel.')',
                                 'type' => $type,
                                 'type_label' => $typeLabel,
                                 'teacher_name' => $teacherFormatted,
@@ -118,8 +117,8 @@ class JournalController extends Controller
                 }
 
                 // Tentukan classroomId aktif
-                if (!$selectedClassroomId || !collect($enrolledClassrooms)->contains('id', (int) $selectedClassroomId)) {
-                    $selectedClassroomId = !empty($enrolledClassrooms) ? $enrolledClassrooms[0]['id'] : null;
+                if (! $selectedClassroomId || ! collect($enrolledClassrooms)->contains('id', (int) $selectedClassroomId)) {
+                    $selectedClassroomId = ! empty($enrolledClassrooms) ? $enrolledClassrooms[0]['id'] : null;
                 }
 
                 $classroomId = $selectedClassroomId;
@@ -146,7 +145,7 @@ class JournalController extends Controller
                 $selectedAcademicYearId = $activeYear->id;
             }
 
-            $academicYears = $rawYears->map(fn($y) => [
+            $academicYears = $rawYears->map(fn ($y) => [
                 'id' => $y->id,
                 'name' => $y->name,
                 'is_active' => (bool) $y->is_active,
@@ -175,7 +174,7 @@ class JournalController extends Controller
                 ->concat($rawMonths->map(function ($ym) {
                     return [
                         'value' => $ym,
-                        'label' => Carbon::parse($ym . '-01')->translatedFormat('F Y'),
+                        'label' => Carbon::parse($ym.'-01')->translatedFormat('F Y'),
                     ];
                 }))
                 ->values()
@@ -241,7 +240,9 @@ class JournalController extends Controller
 
                     foreach ($lines as $line) {
                         $tLine = trim($line);
-                        if (empty($tLine)) continue;
+                        if (empty($tLine)) {
+                            continue;
+                        }
 
                         if (stripos($tLine, 'Note:') === 0 || stripos($tLine, 'Catatan:') === 0) {
                             $inNoteSection = true;
@@ -249,6 +250,7 @@ class JournalController extends Controller
                             if (! empty($trimmedNote)) {
                                 $noteLines[] = $trimmedNote;
                             }
+
                             continue;
                         }
 
@@ -257,6 +259,7 @@ class JournalController extends Controller
                         } else {
                             if (stripos($tLine, 'Topik hari ini:') === 0 && empty($row->topic)) {
                                 $theme = trim(substr($tLine, strlen('Topik hari ini:')));
+
                                 continue;
                             }
                             if (strcasecmp($tLine, 'Kegiatan:') === 0) {
@@ -275,16 +278,16 @@ class JournalController extends Controller
                     if ($row->attachment_photo) {
                         $photoUrl = str_starts_with($row->attachment_photo, 'http')
                             ? $row->attachment_photo
-                            : $paudBaseUrl . '/storage/' . $row->attachment_photo;
+                            : $paudBaseUrl.'/storage/'.$row->attachment_photo;
                     }
 
                     // Nama & Peran Guru
                     $teacherFullName = $row->teacher_name
-                        ? trim(($row->front_title ? trim($row->front_title) . ' ' : '') . trim($row->teacher_name) . ($row->back_title ? ', ' . trim($row->back_title) : ''))
+                        ? trim(($row->front_title ? trim($row->front_title).' ' : '').trim($row->teacher_name).($row->back_title ? ', '.trim($row->back_title) : ''))
                         : ($homeroomTeacherName ?: 'Wali Kelas / Guru Sentra');
 
                     $teacherRole = $row->classroom_name
-                        ? 'Wali Kelas ' . $row->classroom_name
+                        ? 'Wali Kelas '.$row->classroom_name
                         : ($row->teacher_position ?: 'Guru Sentra PAUD');
 
                     $dateCarbon = Carbon::parse($row->date);
@@ -339,7 +342,7 @@ class JournalController extends Controller
 
                 $weeklyFeedbacks = $rawFeedbacks->map(function ($row) {
                     $teacherFullName = $row->teacher_name
-                        ? trim(($row->front_title ? trim($row->front_title) . ' ' : '') . trim($row->teacher_name) . ($row->back_title ? ', ' . trim($row->back_title) : ''))
+                        ? trim(($row->front_title ? trim($row->front_title).' ' : '').trim($row->teacher_name).($row->back_title ? ', '.trim($row->back_title) : ''))
                         : 'Wali Kelas PAUD';
 
                     $ws = Carbon::parse($row->week_start_date);
@@ -348,8 +351,8 @@ class JournalController extends Controller
                     return [
                         'id' => $row->id,
                         'classroom_name' => $row->classroom_name ?: 'Kelas PAUD',
-                        'week_label' => $row->week_label ?: ('Pekan ' . $ws->translatedFormat('d M') . ' - ' . $we->translatedFormat('d M Y')),
-                        'week_range' => $ws->translatedFormat('d M') . ' - ' . $we->translatedFormat('d M Y'),
+                        'week_label' => $row->week_label ?: ('Pekan '.$ws->translatedFormat('d M').' - '.$we->translatedFormat('d M Y')),
+                        'week_range' => $ws->translatedFormat('d M').' - '.$we->translatedFormat('d M Y'),
                         'teacher' => $teacherFullName,
                         'highlights' => $row->highlights,
                         'teacher_narrative' => $row->teacher_narrative,
@@ -357,9 +360,9 @@ class JournalController extends Controller
                         'parent_feedback' => $row->parent_feedback,
                         'parent_mood' => $row->parent_mood,
                         'parent_name' => $row->parent_name,
-                        'parent_responded_at' => $row->parent_responded_at ? Carbon::parse($row->parent_responded_at)->translatedFormat('d M Y, H:i') . ' WIB' : null,
+                        'parent_responded_at' => $row->parent_responded_at ? Carbon::parse($row->parent_responded_at)->translatedFormat('d M Y, H:i').' WIB' : null,
                         'teacher_reply' => $row->teacher_reply,
-                        'teacher_replied_at' => $row->teacher_replied_at ? Carbon::parse($row->teacher_replied_at)->translatedFormat('d M Y, H:i') . ' WIB' : null,
+                        'teacher_replied_at' => $row->teacher_replied_at ? Carbon::parse($row->teacher_replied_at)->translatedFormat('d M Y, H:i').' WIB' : null,
                     ];
                 })->values()->all();
             } catch (\Throwable $e) {
@@ -373,7 +376,7 @@ class JournalController extends Controller
             'total_entries_month' => count($journals),
             'weekly_feedbacks_count' => count($weeklyFeedbacks),
             'active_classroom' => $classroomName ?: ($student?->classroom ?: '-'),
-            'prayer_habituation' => count($weeklyFeedbacks) > 0 ? count($weeklyFeedbacks) . ' Pekan' : 'Belum Ada Catatan',
+            'prayer_habituation' => count($weeklyFeedbacks) > 0 ? count($weeklyFeedbacks).' Pekan' : 'Belum Ada Catatan',
             'tahfidz_progress' => $homeroomTeacherName ?: 'Wali Kelas PAUD',
         ];
 
@@ -427,7 +430,7 @@ class JournalController extends Controller
             }
             if (! $paudStudent && ! empty($student->name)) {
                 $paudStudent = DB::connection('paud')->table('students')
-                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->where('full_name', 'like', '%'.$student->name.'%')
                     ->first();
             }
 
@@ -457,7 +460,8 @@ class JournalController extends Controller
             return back()->with('success', 'Terima kasih, feedback Anda berhasil dikirim ke Wali Kelas PAUD.');
         } catch (\Throwable $e) {
             report($e);
-            return back()->with('error', 'Gagal menyimpan feedback: ' . $e->getMessage());
+
+            return back()->with('error', 'Gagal menyimpan feedback: '.$e->getMessage());
         }
     }
 }

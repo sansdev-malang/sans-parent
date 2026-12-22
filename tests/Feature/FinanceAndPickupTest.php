@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\DigitalPickup;
 use App\Models\Student;
 use App\Models\User;
 
@@ -37,12 +38,22 @@ test('authenticated parent can view pickup pass and register delegate', function
     $response = $this->actingAs($user)->get('/pickup');
     $response->assertOk();
 
-    $delegateResponse = $this->actingAs($user)->post('/pickup/delegate', [
-        'name' => 'Paman Joko',
-        'relation' => 'Paman',
-        'phone' => '081234567890',
+    $pickupDate = now()->toDateString();
+    $pickupResponse = $this->actingAs($user)->post('/pickup', [
+        'pickup_method' => 'other',
+        'pickup_date' => $pickupDate,
+        'picker_name' => 'Paman Joko',
         'vehicle_plate' => 'N 1234 AA',
-        'valid_until' => '31 Desember 2026',
+        'notes' => 'Dijemput Paman',
     ]);
-    $delegateResponse->assertRedirect();
+    $pickupResponse->assertRedirect();
+
+    $this->assertDatabaseHas('digital_pickups', [
+        'nis' => $student->nis,
+        'pickup_method' => 'other',
+        'picker_name' => 'Paman Joko',
+        'status' => 'pending',
+    ]);
+
+    expect(DigitalPickup::where('nis', $student->nis)->first()?->pickup_date?->toDateString())->toBe($pickupDate);
 });

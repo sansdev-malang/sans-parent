@@ -4,6 +4,10 @@ namespace App\Http\Middleware;
 
 use App\Models\HelpdeskContact;
 use App\Models\PortalSetting;
+use App\Models\SchoolUnit;
+use App\Models\Student;
+use App\Models\SystemSetting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -49,7 +53,7 @@ class HandleInertiaRequests extends Middleware
             if ($isAdmin) {
                 $impersonatingStudentId = $request->session()->get('impersonating_student_id');
                 if ($impersonatingStudentId) {
-                    $candidate = \App\Models\Student::with('parents')->find($impersonatingStudentId);
+                    $candidate = Student::with('parents')->find($impersonatingStudentId);
                     if ($candidate && $user->canAccessUnit($candidate->unit)) {
                         $isImpersonating = true;
                         $activeStudent = $candidate;
@@ -68,11 +72,11 @@ class HandleInertiaRequests extends Middleware
                             if (! $user->isSuperAdmin() && $user->unit) {
                                 $siblingQuery->where('students.unit', strtolower($user->unit));
                             }
-                            $students = \App\Models\User::groupEnrollmentsByPerson($siblingQuery->get(), $candidate);
+                            $students = User::groupEnrollmentsByPerson($siblingQuery->get(), $candidate);
                         }
 
                         if (empty($students)) {
-                            $students = \App\Models\User::groupEnrollmentsByPerson([$candidate], $candidate);
+                            $students = User::groupEnrollmentsByPerson([$candidate], $candidate);
                         }
                     } else {
                         $request->session()->forget('impersonating_student_id');
@@ -131,8 +135,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'systemSettings' => \App\Models\SystemSetting::getSettings(),
-            'schoolUnits' => \App\Models\SchoolUnit::where('is_active', true)->orderBy('order')->get(),
+            'systemSettings' => SystemSetting::getSettings(),
+            'schoolUnits' => SchoolUnit::where('is_active', true)->orderBy('order')->get(),
             'helpdeskContacts' => $helpdeskContacts,
             'auth' => [
                 'user' => $user,

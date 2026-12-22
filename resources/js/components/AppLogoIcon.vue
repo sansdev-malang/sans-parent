@@ -14,8 +14,14 @@ defineProps<Props>();
 
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
-const iconSrc = computed(() => settings.value.app_favicon || settings.value.app_logo || null);
-const initialText = computed(() => (settings.value.app_logo_text || settings.value.app_short_name || 'AS').substring(0, 2).toUpperCase());
+const iconSrc = computed(
+    () => settings.value.app_favicon || settings.value.app_logo || null,
+);
+const initialText = computed(() =>
+    (settings.value.app_logo_text || settings.value.app_short_name || 'AS')
+        .substring(0, 2)
+        .toUpperCase(),
+);
 </script>
 
 <template>
@@ -28,7 +34,10 @@ const initialText = computed(() => (settings.value.app_logo_text || settings.val
     />
     <div
         v-else
-        :class="['rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center select-none', className]"
+        :class="[
+            'flex items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white select-none',
+            className,
+        ]"
         v-bind="$attrs"
     >
         {{ initialText }}

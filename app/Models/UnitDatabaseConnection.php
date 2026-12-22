@@ -249,7 +249,7 @@ class UnitDatabaseConnection extends Model
             $latency = (int) round((microtime(true) - $startTime) * 1000);
 
             // Hitung jumlah tabel
-            $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?");
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?');
             $stmt->execute([$this->database]);
             $tableCount = (int) $stmt->fetchColumn();
 
@@ -258,7 +258,7 @@ class UnitDatabaseConnection extends Model
             $hasStudentsStmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = 'students'");
             $hasStudentsStmt->execute([$this->database]);
             if ((int) $hasStudentsStmt->fetchColumn() > 0) {
-                $countStmt = $pdo->query("SELECT COUNT(*) FROM `students`");
+                $countStmt = $pdo->query('SELECT COUNT(*) FROM `students`');
                 $recordsCount = (int) $countStmt->fetchColumn();
             }
 
@@ -290,7 +290,7 @@ class UnitDatabaseConnection extends Model
             return [
                 'success' => false,
                 'status' => 'error',
-                'message' => "Gagal terhubung ke '{$this->database}': " . $e->getMessage(),
+                'message' => "Gagal terhubung ke '{$this->database}': ".$e->getMessage(),
             ];
         }
     }

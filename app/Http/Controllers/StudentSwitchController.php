@@ -60,4 +60,3 @@ class StudentSwitchController extends Controller
         return back()->with('success', "Beralih ke {$displayName} ({$unitTag} • {$student->classroom})");
     }
 }
-

@@ -34,7 +34,11 @@ export function usePageTransition() {
             let path = '';
             if (typeof rawUrl === 'string') {
                 path = rawUrl;
-            } else if (rawUrl && typeof rawUrl === 'object' && 'pathname' in rawUrl) {
+            } else if (
+                rawUrl &&
+                typeof rawUrl === 'object' &&
+                'pathname' in rawUrl
+            ) {
                 path = (rawUrl as any).pathname || '';
             } else if (rawUrl) {
                 path = String(rawUrl);
@@ -55,9 +59,10 @@ export function usePageTransition() {
             // Normalisasi trailing slash agar "/admin/users" dan "/admin/users/" konsisten
             const normalize = (p: string) => p.replace(/\/+$/, '') || '/';
             const cleanTargetPath = normalize(path);
-            const cleanCurrentPath = typeof window !== 'undefined' && window.location
-                ? normalize(window.location.pathname)
-                : '';
+            const cleanCurrentPath =
+                typeof window !== 'undefined' && window.location
+                    ? normalize(window.location.pathname)
+                    : '';
 
             // Jika navigasi berada di halaman yang SAMA (misalnya live search, filter dropdown, pagination, atau perubahan query param),
             // jangan aktifkan full-page skeleton agar form filter dan header halaman tidak hilang/berkedip.

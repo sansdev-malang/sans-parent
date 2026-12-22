@@ -14,13 +14,17 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 // Compute whether we should show the avatar image
-const showAvatar = computed(
-    () => Boolean(props.user.avatar && props.user.avatar !== ''),
+const showAvatar = computed(() =>
+    Boolean(props.user.avatar && props.user.avatar !== ''),
 );
 
 // Subtext: jika email ada dan bukan email sintetis, tampilkan email. Jika kosong, tampilkan nomor HP atau keterangan Wali Murid
 const userSubtitle = computed(() => {
-    if (props.user.email && !props.user.email.startsWith('wali.') && !props.user.email.endsWith('@sekolahanaksaleh.sch.id')) {
+    if (
+        props.user.email &&
+        !props.user.email.startsWith('wali.') &&
+        !props.user.email.endsWith('@sekolahanaksaleh.sch.id')
+    ) {
         return props.user.email;
     }
     if (props.user.phone) {
@@ -31,16 +35,25 @@ const userSubtitle = computed(() => {
 </script>
 
 <template>
-    <Avatar class="h-8 w-8 overflow-hidden rounded-xl shrink-0 border border-primary/20 shadow-2xs">
+    <Avatar
+        class="h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-primary/20 shadow-2xs"
+    >
         <AvatarImage v-if="showAvatar" :src="user.avatar!" :alt="user.name" />
-        <AvatarFallback class="rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+        <AvatarFallback
+            class="flex items-center justify-center rounded-xl bg-primary/10 text-primary"
+        >
             <UserIcon class="size-4.5" />
         </AvatarFallback>
     </Avatar>
 
-    <div class="grid flex-1 text-left text-sm leading-tight min-w-0">
-        <span class="truncate font-semibold text-xs text-foreground">{{ user.name }}</span>
-        <span v-if="showEmail && userSubtitle" class="truncate text-[11px] text-muted-foreground mt-0.5">
+    <div class="grid min-w-0 flex-1 text-left text-sm leading-tight">
+        <span class="truncate text-xs font-semibold text-foreground">{{
+            user.name
+        }}</span>
+        <span
+            v-if="showEmail && userSubtitle"
+            class="mt-0.5 truncate text-[11px] text-muted-foreground"
+        >
             {{ userSubtitle }}
         </span>
     </div>

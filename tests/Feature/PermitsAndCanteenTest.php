@@ -42,4 +42,3 @@ test('authenticated parent is redirected when canteen feature is temporarily hid
     $response = $this->actingAs($user)->get('/canteen');
     $response->assertRedirect(route('dashboard'));
 });
-

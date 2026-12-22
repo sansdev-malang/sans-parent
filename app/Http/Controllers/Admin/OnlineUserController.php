@@ -142,9 +142,9 @@ class OnlineUserController extends Controller
 
             $roleLabel = match ($normalizedRole) {
                 'super_admin' => 'Super Admin',
-                'admin' => 'Admin Unit' . ($user?->unit ? ' (' . strtoupper($user->unit) . ')' : ''),
+                'admin' => 'Admin Unit'.($user?->unit ? ' ('.strtoupper($user->unit).')' : ''),
                 'parent' => 'Wali Murid',
-                default => $user ? ('Role: ' . ($user->role ?: '-')) : 'Akun Tidak Dikenal',
+                default => $user ? ('Role: '.($user->role ?: '-')) : 'Akun Tidak Dikenal',
             };
 
             $linkedStudents = $studentLinks->get($row->user_id, collect());
@@ -186,7 +186,7 @@ class OnlineUserController extends Controller
                     'code' => 'bot_user_agent',
                     'label' => 'User-Agent Bot / Script',
                     'severity' => 'critical',
-                    'reason' => 'Terdeteksi akses non-browser: ' . Str::limit((string) ($row->user_agent ?? '-'), 90),
+                    'reason' => 'Terdeteksi akses non-browser: '.Str::limit((string) ($row->user_agent ?? '-'), 90),
                 ];
             }
 
@@ -224,7 +224,7 @@ class OnlineUserController extends Controller
                 'browser_label' => $parsedUa['browser_label'],
                 'last_activity_ts' => (int) $row->last_activity,
                 'last_activity_human' => $this->formatRelativeTime((int) $row->last_activity),
-                'last_activity_clock' => $lastActivity->format('H:i:s') . ' WIB',
+                'last_activity_clock' => $lastActivity->format('H:i:s').' WIB',
                 'is_current_session' => $row->id === $currentSessionId,
                 'anomalies' => $anomalies,
                 'is_suspicious' => ! empty($anomalies),
@@ -277,7 +277,7 @@ class OnlineUserController extends Controller
                 'role' => $roleFilter,
                 'search' => $search,
             ],
-            'refreshedAt' => now('Asia/Jakarta')->format('H:i:s') . ' WIB',
+            'refreshedAt' => now('Asia/Jakarta')->format('H:i:s').' WIB',
         ];
     }
 
@@ -317,7 +317,7 @@ class OnlineUserController extends Controller
         } elseif (preg_match('/Windows NT/i', $ua)) {
             $os = 'Windows';
         } elseif (preg_match('/Android\s*([\d.]+)?/i', $ua, $m)) {
-            $os = 'Android' . (! empty($m[1]) ? ' ' . $m[1] : '');
+            $os = 'Android'.(! empty($m[1]) ? ' '.$m[1] : '');
         } elseif (preg_match('/iPhone|iPad|iPod/i', $ua)) {
             $os = str_contains(strtolower($ua), 'ipad') ? 'iPadOS' : 'iOS (iPhone)';
         } elseif (preg_match('/Mac OS X/i', $ua)) {
@@ -330,17 +330,17 @@ class OnlineUserController extends Controller
         if ($isBot) {
             $browser = 'Automated Client';
         } elseif (preg_match('/Edg(?:A|iOS)?\/([\d.]+)/i', $ua, $m)) {
-            $browser = 'Edge ' . explode('.', $m[1])[0];
+            $browser = 'Edge '.explode('.', $m[1])[0];
         } elseif (preg_match('/OPR\/([\d.]+)/i', $ua, $m)) {
-            $browser = 'Opera ' . explode('.', $m[1])[0];
+            $browser = 'Opera '.explode('.', $m[1])[0];
         } elseif (preg_match('/SamsungBrowser\/([\d.]+)/i', $ua, $m)) {
-            $browser = 'Samsung Browser ' . explode('.', $m[1])[0];
+            $browser = 'Samsung Browser '.explode('.', $m[1])[0];
         } elseif (preg_match('/Chrome\/([\d.]+)/i', $ua, $m) && ! str_contains($ua, 'Edg')) {
-            $browser = 'Chrome ' . explode('.', $m[1])[0];
+            $browser = 'Chrome '.explode('.', $m[1])[0];
         } elseif (preg_match('/Firefox\/([\d.]+)/i', $ua, $m)) {
-            $browser = 'Firefox ' . explode('.', $m[1])[0];
+            $browser = 'Firefox '.explode('.', $m[1])[0];
         } elseif (preg_match('/Version\/([\d.]+).*Safari/i', $ua, $m)) {
-            $browser = 'Safari ' . explode('.', $m[1])[0];
+            $browser = 'Safari '.explode('.', $m[1])[0];
         } elseif (preg_match('/Safari/i', $ua)) {
             $browser = 'Safari';
         }
@@ -361,14 +361,14 @@ class OnlineUserController extends Controller
             return 'Baru saja';
         }
         if ($diff < 60) {
-            return $diff . ' dtk lalu';
+            return $diff.' dtk lalu';
         }
         $minutes = (int) floor($diff / 60);
         if ($minutes < 60) {
-            return $minutes . ' mnt lalu';
+            return $minutes.' mnt lalu';
         }
         $hours = (int) floor($minutes / 60);
 
-        return $hours . ' jam lalu';
+        return $hours.' jam lalu';
     }
 }

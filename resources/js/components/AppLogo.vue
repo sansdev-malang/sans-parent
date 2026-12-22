@@ -19,7 +19,9 @@ const onLogoLoad = (e: Event) => {
 
 <template>
     <!-- 1. Kondisi Sidebar Terbuka Penuh (Expanded) -->
-    <div class="flex items-center gap-2.5 py-1 w-full min-w-0 group-data-[collapsible=icon]:hidden">
+    <div
+        class="flex w-full min-w-0 items-center gap-2.5 py-1 group-data-[collapsible=icon]:hidden"
+    >
         <!-- Logo Image Proporsional -->
         <img
             v-if="settings.app_logo"
@@ -27,34 +29,46 @@ const onLogoLoad = (e: Event) => {
             :alt="settings.app_name"
             @load="onLogoLoad"
             :class="[
-                'h-8 sm:h-10 w-auto object-contain object-left shrink-0 drop-shadow-xs select-none transition-all',
-                isWideLogo ? 'max-w-[105px] sm:max-w-[145px]' : 'max-w-[36px] sm:max-w-[44px]'
+                'h-8 w-auto shrink-0 object-contain object-left drop-shadow-xs transition-all select-none sm:h-10',
+                isWideLogo
+                    ? 'max-w-[105px] sm:max-w-[145px]'
+                    : 'max-w-[36px] sm:max-w-[44px]',
             ]"
         />
 
         <!-- Inisial jika belum ada upload file logo -->
         <div
             v-else
-            class="h-9 px-2.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-sm flex items-center justify-center shrink-0 tracking-tight"
+            class="flex h-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 px-2.5 text-sm font-black tracking-tight text-emerald-600 dark:text-emerald-400"
         >
             {{ settings.app_logo_text || 'SAANS' }}
         </div>
 
         <!-- Teks Portal & Yayasan (Adaptif: Jika logo sudah landscape/lebar berisi merk, tampilkan 'PARENT' agar bersih dan tidak dobel) -->
-        <div class="grid flex-1 text-left min-w-0 border-l border-border/70 pl-2">
+        <div
+            class="grid min-w-0 flex-1 border-l border-border/70 pl-2 text-left"
+        >
             <template v-if="isWideLogo">
-                <span class="truncate text-xs font-black text-foreground tracking-tight leading-tight uppercase">
+                <span
+                    class="truncate text-xs leading-tight font-black tracking-tight text-foreground uppercase"
+                >
                     PARENT
                 </span>
-                <span class="truncate text-[9.5px] text-muted-foreground font-medium mt-0.5 leading-tight">
+                <span
+                    class="mt-0.5 truncate text-[9.5px] leading-tight font-medium text-muted-foreground"
+                >
                     {{ settings.foundation_name || 'Yayasan Anak Saleh' }}
                 </span>
             </template>
             <template v-else>
-                <span class="truncate text-xs font-black text-foreground tracking-tight leading-tight">
+                <span
+                    class="truncate text-xs leading-tight font-black tracking-tight text-foreground"
+                >
                     {{ settings.app_name || 'SAANS Parent' }}
                 </span>
-                <span class="truncate text-[9.5px] text-muted-foreground font-medium mt-0.5 leading-tight">
+                <span
+                    class="mt-0.5 truncate text-[9.5px] leading-tight font-medium text-muted-foreground"
+                >
                     {{ settings.foundation_name || 'Sekolah Alam Anak Saleh' }}
                 </span>
             </template>
@@ -62,7 +76,9 @@ const onLogoLoad = (e: Event) => {
     </div>
 
     <!-- 2. Kondisi Sidebar Menciut / Mini Icon (Collapsed Icon Mode) -->
-    <div class="hidden group-data-[collapsible=icon]:flex items-center justify-center size-8 mx-auto">
+    <div
+        class="mx-auto hidden size-8 items-center justify-center group-data-[collapsible=icon]:flex"
+    >
         <!-- Prioritas 1: Favicon khusus rasio 1:1 -->
         <img
             v-if="settings.app_favicon"
@@ -80,7 +96,7 @@ const onLogoLoad = (e: Event) => {
         <!-- Prioritas 3: Badge inisial bersih -->
         <div
             v-else
-            class="size-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-xs flex items-center justify-center"
+            class="flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 text-xs font-black text-emerald-600 dark:text-emerald-400"
         >
             {{ (settings.app_logo_text || 'AS').substring(0, 2) }}
         </div>

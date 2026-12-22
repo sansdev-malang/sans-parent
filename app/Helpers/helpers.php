@@ -36,6 +36,7 @@ if (! function_exists('set_ui_mode_cookie')) {
         $nativeDevice = native_ui_device($request);
         if ($targetMode === $nativeDevice) {
             cookie()->queue(cookie()->forget('sans_ui_mode', '/'));
+
             return;
         }
 
@@ -77,8 +78,8 @@ if (! function_exists('mobile_inertia')) {
     function mobile_inertia(string $component, array $props = []): Response
     {
         if (is_mobile_ui()) {
-            $mobileComponent = 'mobile/' . ltrim($component, '/');
-            $mobilePath = resource_path('js/pages/' . str_replace('/', DIRECTORY_SEPARATOR, $mobileComponent) . '.vue');
+            $mobileComponent = 'mobile/'.ltrim($component, '/');
+            $mobilePath = resource_path('js/pages/'.str_replace('/', DIRECTORY_SEPARATOR, $mobileComponent).'.vue');
             if (is_file($mobilePath)) {
                 return Inertia::render($mobileComponent, $props);
             }

@@ -41,18 +41,83 @@ const props = defineProps<{
 }>();
 
 const allFeatureCatalog = [
-    { key: 'reports', label: 'Rapor Digital Resmi', desc: 'Akses e-Rapor resmi & unduh PDF per semester', icon: GraduationCap, color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50', scope: 'all' },
-    { key: 'attendance', label: 'Presensi & Kehadiran', desc: 'Pantau kehadiran harian & rekap bulanan siswa', icon: CalendarCheck, color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50', scope: 'all' },
-    { key: 'permits', label: 'Surat Izin Digital', desc: 'Pengajuan izin sakit & keperluan online', icon: FileText, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50', scope: 'all' },
-    { key: 'pickup', label: 'Digital Pickup', desc: 'Antrean jemput pulang live & delegasi penjemput', icon: QrCode, color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50', scope: 'all' },
-    { key: 'dossier', label: 'Buku Induk Siswa', desc: 'Pembaruan data pokok murid terintegrasi', icon: FileText, color: 'text-[#009846] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50', scope: 'all' },
-    { key: 'announcements', label: 'Pengumuman Sekolah', desc: 'Siaran informasi resmi ke beranda wali', icon: Bell, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50', scope: 'all' },
-    { key: 'journal', label: 'Jurnal Belajar Kelas', desc: 'Aktivitas belajar sentra khusus PAUD', icon: BookOpen, color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50', scope: 'paud' },
-    { key: 'ddtk', label: 'Tumbuh Kembang DDTK', desc: 'Antropometri & skrining khusus PAUD', icon: HeartPulse, color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50', scope: 'paud' },
-    { key: 'cbt', label: 'Evaluasi & Nilai CBT', desc: 'Hasil asesmen komputer SD & SMP', icon: FileSpreadsheet, color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50', scope: 'non_paud' },
+    {
+        key: 'reports',
+        label: 'Rapor Digital Resmi',
+        desc: 'Akses e-Rapor resmi & unduh PDF per semester',
+        icon: GraduationCap,
+        color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'attendance',
+        label: 'Presensi & Kehadiran',
+        desc: 'Pantau kehadiran harian & rekap bulanan siswa',
+        icon: CalendarCheck,
+        color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'permits',
+        label: 'Surat Izin Digital',
+        desc: 'Pengajuan izin sakit & keperluan online',
+        icon: FileText,
+        color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'pickup',
+        label: 'Digital Pickup',
+        desc: 'Antrean jemput pulang live & delegasi penjemput',
+        icon: QrCode,
+        color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'dossier',
+        label: 'Buku Induk Siswa',
+        desc: 'Pembaruan data pokok murid terintegrasi',
+        icon: FileText,
+        color: 'text-[#009846] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'announcements',
+        label: 'Pengumuman Sekolah',
+        desc: 'Siaran informasi resmi ke beranda wali',
+        icon: Bell,
+        color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
+        scope: 'all',
+    },
+    {
+        key: 'journal',
+        label: 'Jurnal Belajar Kelas',
+        desc: 'Aktivitas belajar sentra khusus PAUD',
+        icon: BookOpen,
+        color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50',
+        scope: 'paud',
+    },
+    {
+        key: 'ddtk',
+        label: 'Tumbuh Kembang DDTK',
+        desc: 'Antropometri & skrining khusus PAUD',
+        icon: HeartPulse,
+        color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50',
+        scope: 'paud',
+    },
+    {
+        key: 'cbt',
+        label: 'Evaluasi & Nilai CBT',
+        desc: 'Hasil asesmen komputer SD & SMP',
+        icon: FileSpreadsheet,
+        color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
+        scope: 'non_paud',
+    },
 ] as const;
 
-const isSelectedPaud = computed(() => props.selectedUnit.toLowerCase() === 'paud');
+const isSelectedPaud = computed(
+    () => props.selectedUnit.toLowerCase() === 'paud',
+);
 
 const featureList = computed(() =>
     allFeatureCatalog.filter((feat) => {
@@ -88,7 +153,11 @@ watch(
 
 const selectUnit = (unit: string) => {
     if (!props.isSuperAdmin && props.userUnit !== unit) return;
-    router.get('/admin/settings', { unit }, { preserveState: false, preserveScroll: true });
+    router.get(
+        '/admin/settings',
+        { unit },
+        { preserveState: false, preserveScroll: true },
+    );
 };
 
 const submitSettings = () => {
@@ -99,21 +168,21 @@ const submitSettings = () => {
 <template>
     <Head title="Pengaturan Modul Portal" />
 
-    <div class="p-4 space-y-4">
+    <div class="space-y-4 p-4">
         <!-- Unit Switcher Pills + Helpdesk Link -->
         <section class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
                 <button
                     v-for="u in availableUnits"
                     :key="u.value"
                     type="button"
                     @click="selectUnit(u.value)"
                     :disabled="!isSuperAdmin && u.value !== userUnit"
-                    class="px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 transition cursor-pointer"
+                    class="shrink-0 cursor-pointer rounded-full px-3.5 py-2 text-xs font-extrabold transition"
                     :class="
                         selectedUnit === u.value
                             ? 'bg-[#009846] text-white shadow-sm'
-                            : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'
+                            : 'border border-slate-200 bg-white text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
                     "
                 >
                     {{ u.short_name || u.label }}
@@ -121,18 +190,22 @@ const submitSettings = () => {
             </div>
             <Link
                 href="/admin/helpdesk-contacts"
-                class="h-9 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shrink-0"
+                class="flex h-9 shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-200"
             >
-                <PhoneCall class="w-3.5 h-3.5 text-[#009846]" />
+                <PhoneCall class="h-3.5 w-3.5 text-[#009846]" />
                 <span>Helpdesk</span>
             </Link>
         </section>
 
         <form @submit.prevent="submitSettings" class="space-y-4">
             <!-- Daftar Switch Modul -->
-            <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl overflow-hidden shadow-2xs divide-y divide-slate-100 dark:divide-zinc-800">
-                <div class="px-4 py-3 bg-slate-50/80 dark:bg-zinc-950/60">
-                    <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            <section
+                class="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div class="bg-slate-50/80 px-4 py-3 dark:bg-zinc-950/60">
+                    <h2
+                        class="text-[11px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-zinc-400"
+                    >
                         Modul Aktif {{ selectedUnitName }}
                     </h2>
                 </div>
@@ -140,61 +213,111 @@ const submitSettings = () => {
                 <label
                     v-for="feat in featureList"
                     :key="feat.key"
-                    class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer select-none active:bg-slate-50 dark:active:bg-zinc-800/50"
+                    class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5 select-none active:bg-slate-50 dark:active:bg-zinc-800/50"
                 >
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" :class="feat.color">
-                            <component :is="feat.icon" class="w-4 h-4" />
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                            :class="feat.color"
+                        >
+                            <component :is="feat.icon" class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">{{ feat.label }}</div>
-                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 line-clamp-1">{{ feat.desc }}</p>
+                            <div
+                                class="truncate text-xs font-extrabold text-slate-900 dark:text-white"
+                            >
+                                {{ feat.label }}
+                            </div>
+                            <p
+                                class="line-clamp-1 text-[11px] text-slate-500 dark:text-zinc-400"
+                            >
+                                {{ feat.desc }}
+                            </p>
                         </div>
                     </div>
                     <input
                         type="checkbox"
                         v-model="form.features[feat.key]"
-                        class="w-5 h-5 rounded-md accent-[#009846] shrink-0 cursor-pointer"
+                        class="h-5 w-5 shrink-0 cursor-pointer rounded-md accent-[#009846]"
                     />
                 </label>
             </section>
 
             <!-- Opsi Maintenance & Demo -->
-            <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl overflow-hidden shadow-2xs divide-y divide-slate-100 dark:divide-zinc-800">
-                <label class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                            <AlertTriangle class="w-4 h-4" />
+            <section
+                class="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <label
+                    class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5"
+                >
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400"
+                        >
+                            <AlertTriangle class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-slate-900 dark:text-white">Mode Pemeliharaan</div>
-                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">Tampilkan banner maintenance ke wali unit ini</p>
+                            <div
+                                class="text-xs font-extrabold text-slate-900 dark:text-white"
+                            >
+                                Mode Pemeliharaan
+                            </div>
+                            <p
+                                class="truncate text-[11px] text-slate-500 dark:text-zinc-400"
+                            >
+                                Tampilkan banner maintenance ke wali unit ini
+                            </p>
                         </div>
                     </div>
-                    <input type="checkbox" v-model="form.is_maintenance" class="w-5 h-5 rounded-md accent-amber-600 shrink-0" />
+                    <input
+                        type="checkbox"
+                        v-model="form.is_maintenance"
+                        class="h-5 w-5 shrink-0 rounded-md accent-amber-600"
+                    />
                 </label>
 
-                <label v-if="isSuperAdmin" class="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                            <Sparkles class="w-4 h-4" />
+                <label
+                    v-if="isSuperAdmin"
+                    class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5"
+                >
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400"
+                        >
+                            <Sparkles class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-slate-900 dark:text-white">Shortcut Demo Login</div>
-                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">Opsi akun uji coba di halaman login</p>
+                            <div
+                                class="text-xs font-extrabold text-slate-900 dark:text-white"
+                            >
+                                Shortcut Demo Login
+                            </div>
+                            <p
+                                class="truncate text-[11px] text-slate-500 dark:text-zinc-400"
+                            >
+                                Opsi akun uji coba di halaman login
+                            </p>
                         </div>
                     </div>
-                    <input type="checkbox" v-model="form.show_demo_accounts" class="w-5 h-5 rounded-md accent-[#009846] shrink-0" />
+                    <input
+                        type="checkbox"
+                        v-model="form.show_demo_accounts"
+                        class="h-5 w-5 shrink-0 rounded-md accent-[#009846]"
+                    />
                 </label>
             </section>
 
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="w-full h-11 rounded-2xl bg-[#009846] hover:bg-[#007a38] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition cursor-pointer disabled:opacity-60"
+                class="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#009846] text-xs font-extrabold text-white shadow-md transition hover:bg-[#007a38] active:scale-[0.99] disabled:opacity-60"
             >
-                <Save class="w-4 h-4" />
-                <span>{{ form.processing ? 'Menyimpan...' : `Simpan Pengaturan ${selectedUnitName}` }}</span>
+                <Save class="h-4 w-4" />
+                <span>{{
+                    form.processing
+                        ? 'Menyimpan...'
+                        : `Simpan Pengaturan ${selectedUnitName}`
+                }}</span>
             </button>
         </form>
     </div>

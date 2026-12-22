@@ -178,7 +178,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $grouped = [];
 
         foreach ($enrollments as $st) {
-            $key = $st->person_key ?: ('student_' . $st->id);
+            $key = $st->person_key ?: ('student_'.$st->id);
             $grouped[$key][] = $st;
         }
 

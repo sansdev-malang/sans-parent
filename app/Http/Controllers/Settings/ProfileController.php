@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfileController extends Controller
@@ -54,7 +54,7 @@ class ProfileController extends Controller
                 } else {
                     $impersonatedProfile = [
                         'id' => null,
-                        'name' => $candidate->parent_name ?: 'Wali Murid (' . $candidate->name . ')',
+                        'name' => $candidate->parent_name ?: 'Wali Murid ('.$candidate->name.')',
                         'email' => $candidate->parent_email,
                         'phone' => $candidate->parent_phone,
                         'email_verified_at' => null,
@@ -148,10 +148,10 @@ class ProfileController extends Controller
 
         $this->deleteLocalAvatarFile($targetUser->avatar);
 
-        $filename = 'avatar_' . $targetUser->id . '_' . time() . '.' . $ext;
+        $filename = 'avatar_'.$targetUser->id.'_'.time().'.'.$ext;
         $path = $file->storeAs('avatars', $filename, 'public');
 
-        $targetUser->avatar = '/storage/' . $path;
+        $targetUser->avatar = '/storage/'.$path;
         $targetUser->save();
 
         return to_route('profile.edit')->with('success', 'Foto profil berhasil diperbarui.');
@@ -174,7 +174,7 @@ class ProfileController extends Controller
         return to_route('profile.edit')->with('success', 'Foto profil dihapus.');
     }
 
-    private function resolveTargetUserForAvatar(Request $request): ?\App\Models\User
+    private function resolveTargetUserForAvatar(Request $request): ?User
     {
         $user = $request->user();
 

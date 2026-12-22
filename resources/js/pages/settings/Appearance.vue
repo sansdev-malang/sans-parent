@@ -23,15 +23,22 @@ defineOptions({
 <template>
     <Head title="Tampilan Aplikasi" />
 
-    <div class="rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs space-y-5">
-        <div class="flex items-center gap-2.5 pb-4 border-b border-border/50">
-            <div class="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <Palette class="w-4.5 h-4.5" />
+    <div
+        class="space-y-5 rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:p-6"
+    >
+        <div class="flex items-center gap-2.5 border-b border-border/50 pb-4">
+            <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400"
+            >
+                <Palette class="h-4.5 w-4.5" />
             </div>
             <div>
-                <h2 class="text-sm sm:text-base font-bold text-foreground">Tema Tampilan Aplikasi</h2>
+                <h2 class="text-sm font-bold text-foreground sm:text-base">
+                    Tema Tampilan Aplikasi
+                </h2>
                 <p class="text-[11px] text-muted-foreground">
-                    Pilih mode warna terang, gelap, atau sesuaikan otomatis dengan tema perangkat HP/komputer Anda.
+                    Pilih mode warna terang, gelap, atau sesuaikan otomatis
+                    dengan tema perangkat HP/komputer Anda.
                 </p>
             </div>
         </div>

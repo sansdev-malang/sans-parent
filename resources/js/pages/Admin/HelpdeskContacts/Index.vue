@@ -80,7 +80,10 @@ const unitLabel = (val: string) => {
 };
 
 // Form Kontak Utama (Helpdesk Pusat + Kontak Per Unit)
-const unitContactsInitial: Record<string, { contact_whatsapp: string; contact_email: string }> = {};
+const unitContactsInitial: Record<
+    string,
+    { contact_whatsapp: string; contact_email: string }
+> = {};
 Object.entries(props.portalContacts || {}).forEach(([u, item]) => {
     unitContactsInitial[u] = {
         contact_whatsapp: item?.contact_whatsapp || '',
@@ -95,7 +98,8 @@ const primaryForm = useForm({
     foundation_phone: props.primaryHelpdesk.foundation_phone || '',
     foundation_email: props.primaryHelpdesk.foundation_email || '',
     unit_contacts: unitContactsInitial,
-    contact_whatsapp: props.portalContacts[currentUnitKey]?.contact_whatsapp || '',
+    contact_whatsapp:
+        props.portalContacts[currentUnitKey]?.contact_whatsapp || '',
     contact_email: props.portalContacts[currentUnitKey]?.contact_email || '',
 });
 
@@ -112,7 +116,11 @@ const selectedUnitFilter = ref(props.unitFilter || 'all_filter');
 const filteredContacts = computed(() => {
     const q = searchQuery.value.toLowerCase().trim();
     return props.contacts.filter((c) => {
-        if (props.isSuperAdmin && selectedUnitFilter.value !== 'all_filter' && c.unit !== selectedUnitFilter.value) {
+        if (
+            props.isSuperAdmin &&
+            selectedUnitFilter.value !== 'all_filter' &&
+            c.unit !== selectedUnitFilter.value
+        ) {
             return false;
         }
         if (!q) return true;
@@ -132,7 +140,7 @@ const editingContact = ref<HelpdeskContactItem | null>(null);
 const contactForm = useForm({
     name: '',
     category: 'helpdesk',
-    unit: props.isSuperAdmin ? 'all' : (props.userUnit || 'sd'),
+    unit: props.isSuperAdmin ? 'all' : props.userUnit || 'sd',
     whatsapp: '',
     service_hours: '',
     description: '',
@@ -145,7 +153,7 @@ const openCreateModal = () => {
     editingContact.value = null;
     contactForm.reset();
     contactForm.category = 'helpdesk';
-    contactForm.unit = props.isSuperAdmin ? 'all' : (props.userUnit || 'sd');
+    contactForm.unit = props.isSuperAdmin ? 'all' : props.userUnit || 'sd';
     contactForm.show_on_login = false;
     contactForm.is_active = true;
     contactForm.order = props.contacts.length + 1;
@@ -197,34 +205,41 @@ const deleteContact = (item: HelpdeskContactItem) => {
 <template>
     <Head title="Kontak & Helpdesk Layanan" />
 
-    <div class="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="w-full flex-1 space-y-6 p-4 font-sans sm:p-6 lg:p-8">
         <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/60 gap-4">
+        <div
+            class="flex flex-col justify-between gap-4 border-b border-border/60 pb-4 sm:flex-row sm:items-center"
+        >
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                    <div
+                        class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"
+                    >
                         <PhoneCall class="size-5" />
                     </div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                    <h1
+                        class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                    >
                         Kontak & Helpdesk Layanan
                     </h1>
                 </div>
-                <p class="text-xs sm:text-sm text-muted-foreground">
-                    Kelola nomor WhatsApp helpdesk login, call center yayasan, dan daftar nomor layanan setiap unit sekolah.
+                <p class="text-xs text-muted-foreground sm:text-sm">
+                    Kelola nomor WhatsApp helpdesk login, call center yayasan,
+                    dan daftar nomor layanan setiap unit sekolah.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex shrink-0 items-center gap-2.5">
                 <span
                     v-if="isSuperAdmin"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 text-xs font-bold"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/20 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-700 dark:text-purple-300"
                 >
                     <ShieldCheck class="size-3.5" />
                     Super Admin
                 </span>
                 <span
                     v-else
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-xs font-bold uppercase"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-700 uppercase dark:text-blue-300"
                 >
                     <Lock class="size-3.5" />
                     Admin {{ userUnit }}
@@ -233,7 +248,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
                 <Button
                     type="button"
                     @click="openCreateModal"
-                    class="h-9 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
+                    class="flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-xs"
                 >
                     <Plus class="size-4" />
                     <span>Tambah Nomor Layanan</span>
@@ -242,95 +257,131 @@ const deleteContact = (item: HelpdeskContactItem) => {
         </div>
 
         <!-- Bagian 1: Kontak Utama Pusat & Admin Unit -->
-        <form @submit.prevent="savePrimaryContacts" class="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+        <form
+            @submit.prevent="savePrimaryContacts"
+            class="space-y-5 rounded-2xl border border-border/80 bg-card p-5 shadow-2xs sm:p-6"
+        >
+            <div
+                class="flex flex-col justify-between gap-2 border-b border-border/60 pb-3 sm:flex-row sm:items-center"
+            >
                 <div>
-                    <h2 class="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+                    <h2
+                        class="flex items-center gap-2 text-sm font-bold text-foreground sm:text-base"
+                    >
                         <MessageCircle class="size-4 text-emerald-600" />
                         Nomor Utama Helpdesk & Layanan Unit
                     </h2>
-                    <p class="text-xs text-muted-foreground mt-0.5">
-                        Pengaturan langsung nomor utama yang dipakai halaman Login, Live Chat Helpdesk, dan kontak resmi unit.
+                    <p class="mt-0.5 text-xs text-muted-foreground">
+                        Pengaturan langsung nomor utama yang dipakai halaman
+                        Login, Live Chat Helpdesk, dan kontak resmi unit.
                     </p>
                 </div>
                 <Button
                     type="submit"
                     size="sm"
                     :disabled="primaryForm.processing"
-                    class="h-9 px-4 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    class="flex h-9 cursor-pointer items-center gap-1.5 self-start rounded-xl px-4 text-xs font-bold sm:self-auto"
                 >
                     <Save class="size-3.5" />
-                    <span>{{ primaryForm.processing ? 'Menyimpan...' : 'Simpan Nomor Utama' }}</span>
+                    <span>{{
+                        primaryForm.processing
+                            ? 'Menyimpan...'
+                            : 'Simpan Nomor Utama'
+                    }}</span>
                 </Button>
             </div>
 
             <template v-if="isSuperAdmin">
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">WhatsApp Helpdesk Utama</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >WhatsApp Helpdesk Utama</label
+                        >
                         <input
                             v-model="primaryForm.helpdesk_whatsapp"
                             type="text"
                             placeholder="cth: 081234567890"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Jam Operasional Helpdesk</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >Jam Operasional Helpdesk</label
+                        >
                         <input
                             v-model="primaryForm.helpdesk_hours"
                             type="text"
                             placeholder="cth: Senin - Jumat: 07.00 - 15.30 WIB"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Telepon Kantor Yayasan</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >Telepon Kantor Yayasan</label
+                        >
                         <input
                             v-model="primaryForm.foundation_phone"
                             type="text"
                             placeholder="cth: (0341) 487088"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Email Resmi Yayasan</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >Email Resmi Yayasan</label
+                        >
                         <input
                             v-model="primaryForm.foundation_email"
                             type="email"
                             placeholder="cth: yayasan@sekolahanaksaleh.sch.id"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                 </div>
 
                 <!-- Kontak WhatsApp & Email per Unit -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 border-t border-border/50">
+                <div
+                    class="grid grid-cols-1 gap-3.5 border-t border-border/50 pt-2 md:grid-cols-3"
+                >
                     <div
                         v-for="uKey in ['paud', 'sd', 'smp']"
                         :key="uKey"
-                        class="p-3.5 rounded-xl border border-border/70 bg-muted/20 space-y-2.5"
+                        class="space-y-2.5 rounded-xl border border-border/70 bg-muted/20 p-3.5"
                     >
-                        <div class="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase">
+                        <div
+                            class="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase"
+                        >
                             <Building2 class="size-3.5 text-primary" />
                             <span>Kontak Unit {{ uKey }}</span>
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[11px] font-medium text-muted-foreground">WhatsApp Admin {{ uKey.toUpperCase() }}</label>
+                            <label
+                                class="text-[11px] font-medium text-muted-foreground"
+                                >WhatsApp Admin {{ uKey.toUpperCase() }}</label
+                            >
                             <input
-                                v-model="primaryForm.unit_contacts[uKey].contact_whatsapp"
+                                v-model="
+                                    primaryForm.unit_contacts[uKey]
+                                        .contact_whatsapp
+                                "
                                 type="text"
                                 placeholder="08..."
-                                class="w-full h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                                class="h-8 w-full rounded-lg border border-border/80 bg-background px-2.5 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                             />
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[11px] font-medium text-muted-foreground">Email Layanan {{ uKey.toUpperCase() }}</label>
+                            <label
+                                class="text-[11px] font-medium text-muted-foreground"
+                                >Email Layanan {{ uKey.toUpperCase() }}</label
+                            >
                             <input
-                                v-model="primaryForm.unit_contacts[uKey].contact_email"
+                                v-model="
+                                    primaryForm.unit_contacts[uKey]
+                                        .contact_email
+                                "
                                 type="email"
                                 placeholder="layanan@..."
-                                class="w-full h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                                class="h-8 w-full rounded-lg border border-border/80 bg-background px-2.5 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                             />
                         </div>
                     </div>
@@ -338,23 +389,31 @@ const deleteContact = (item: HelpdeskContactItem) => {
             </template>
 
             <template v-else>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">WhatsApp Admin Unit ({{ (userUnit || '').toUpperCase() }})</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >WhatsApp Admin Unit ({{
+                                (userUnit || '').toUpperCase()
+                            }})</label
+                        >
                         <input
                             v-model="primaryForm.contact_whatsapp"
                             type="text"
                             placeholder="cth: 081234567890"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Email Layanan Unit ({{ (userUnit || '').toUpperCase() }})</label>
+                        <label class="text-xs font-semibold text-foreground"
+                            >Email Layanan Unit ({{
+                                (userUnit || '').toUpperCase()
+                            }})</label
+                        >
                         <input
                             v-model="primaryForm.contact_email"
                             type="email"
                             placeholder="cth: layanan@sekolahanaksaleh.sch.id"
-                            class="w-full h-9 rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                            class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
                 </div>
@@ -363,20 +422,24 @@ const deleteContact = (item: HelpdeskContactItem) => {
 
         <!-- Bagian 2: CRUD Daftar Nomor Layanan & Helpdesk Tambahan -->
         <div class="space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border/80 shadow-2xs">
-                <div class="relative flex-1 min-w-[200px]">
-                    <Search class="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <div
+                class="flex flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-card p-3 shadow-2xs sm:flex-row sm:items-center"
+            >
+                <div class="relative min-w-[200px] flex-1">
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                    />
                     <input
                         v-model="searchQuery"
                         type="text"
                         placeholder="Cari nama layanan, nomor WhatsApp, atau kategori..."
-                        class="w-full h-9 pl-9 pr-8 rounded-xl border border-border/80 bg-background text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                        class="h-9 w-full rounded-xl border border-border/80 bg-background pr-8 pl-9 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                     />
                     <button
                         v-if="searchQuery"
                         type="button"
                         @click="searchQuery = ''"
-                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        class="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
                     >
                         <X class="size-3.5" />
                     </button>
@@ -396,12 +459,16 @@ const deleteContact = (item: HelpdeskContactItem) => {
                 />
             </div>
 
-            <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
-                <div class="hidden md:block overflow-x-auto">
+            <div
+                class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs"
+            >
+                <div class="hidden overflow-x-auto md:block">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-muted/50 border-b border-border/60 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                        <thead
+                            class="border-b border-border/60 bg-muted/50 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"
+                        >
                             <tr>
-                                <th class="p-3.5 pl-4 w-12 text-center">#</th>
+                                <th class="w-12 p-3.5 pl-4 text-center">#</th>
                                 <th class="p-3.5">Nama Layanan / Kontak</th>
                                 <th class="p-3.5">Unit & Kategori</th>
                                 <th class="p-3.5">Nomor WhatsApp</th>
@@ -411,36 +478,63 @@ const deleteContact = (item: HelpdeskContactItem) => {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/60">
-                            <tr v-for="(item, idx) in filteredContacts" :key="item.id" class="hover:bg-muted/30 transition-colors">
-                                <td class="p-3.5 pl-4 text-center font-mono text-muted-foreground font-bold">
+                            <tr
+                                v-for="(item, idx) in filteredContacts"
+                                :key="item.id"
+                                class="transition-colors hover:bg-muted/30"
+                            >
+                                <td
+                                    class="p-3.5 pl-4 text-center font-mono font-bold text-muted-foreground"
+                                >
                                     {{ idx + 1 }}
                                 </td>
                                 <td class="p-3.5">
-                                    <div class="font-bold text-foreground">{{ item.name }}</div>
-                                    <div v-if="item.service_hours" class="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <div class="font-bold text-foreground">
+                                        {{ item.name }}
+                                    </div>
+                                    <div
+                                        v-if="item.service_hours"
+                                        class="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground"
+                                    >
                                         <Clock class="size-3 shrink-0" />
                                         <span>{{ item.service_hours }}</span>
                                     </div>
-                                    <div v-if="item.description" class="text-[11px] text-muted-foreground/80 mt-0.5 line-clamp-1">
+                                    <div
+                                        v-if="item.description"
+                                        class="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground/80"
+                                    >
                                         {{ item.description }}
                                     </div>
                                 </td>
-                                <td class="p-3.5 space-y-1">
+                                <td class="space-y-1 p-3.5">
                                     <div>
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-primary/10 text-primary uppercase">
+                                        <span
+                                            class="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary uppercase"
+                                        >
                                             {{ unitLabel(item.unit) }}
                                         </span>
                                     </div>
-                                    <div class="text-[11px] text-muted-foreground font-medium">
+                                    <div
+                                        class="text-[11px] font-medium text-muted-foreground"
+                                    >
                                         {{ categoryLabel(item.category) }}
                                     </div>
                                 </td>
                                 <td class="p-3.5">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-mono font-semibold text-foreground">{{ item.whatsapp }}</span>
+                                        <span
+                                            class="font-mono font-semibold text-foreground"
+                                            >{{ item.whatsapp }}</span
+                                        >
                                         <a
-                                            v-if="buildWhatsappUrl(item.whatsapp)"
-                                            :href="buildWhatsappUrl(item.whatsapp) || '#'"
+                                            v-if="
+                                                buildWhatsappUrl(item.whatsapp)
+                                            "
+                                            :href="
+                                                buildWhatsappUrl(
+                                                    item.whatsapp,
+                                                ) || '#'
+                                            "
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="text-emerald-600 hover:text-emerald-700"
@@ -453,36 +547,42 @@ const deleteContact = (item: HelpdeskContactItem) => {
                                 <td class="p-3.5">
                                     <span
                                         v-if="item.show_on_login"
-                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20"
+                                        class="inline-flex items-center rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-600"
                                     >
                                         Tampil di Login
                                     </span>
-                                    <span v-else class="text-[11px] text-muted-foreground">Di Portal Saja</span>
+                                    <span
+                                        v-else
+                                        class="text-[11px] text-muted-foreground"
+                                        >Di Portal Saja</span
+                                    >
                                 </td>
                                 <td class="p-3.5">
                                     <span
                                         v-if="item.is_active"
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                        class="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600"
                                     >
                                         <CheckCircle2 class="size-3" />
                                         Aktif
                                     </span>
                                     <span
                                         v-else
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground"
+                                        class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground"
                                     >
                                         <XCircle class="size-3" />
                                         Nonaktif
                                     </span>
                                 </td>
                                 <td class="p-3.5 pr-4 text-right">
-                                    <div class="flex items-center justify-end gap-1">
+                                    <div
+                                        class="flex items-center justify-end gap-1"
+                                    >
                                         <Button
                                             type="button"
                                             variant="ghost"
                                             size="sm"
                                             @click="openEditModal(item)"
-                                            class="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                                            class="h-8 w-8 cursor-pointer rounded-lg p-0 text-muted-foreground hover:text-foreground"
                                         >
                                             <Edit2 class="size-3.5" />
                                         </Button>
@@ -491,7 +591,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
                                             variant="ghost"
                                             size="sm"
                                             @click="deleteContact(item)"
-                                            class="h-8 w-8 p-0 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                                            class="h-8 w-8 cursor-pointer rounded-lg p-0 text-red-500 hover:bg-red-500/10 hover:text-red-600"
                                         >
                                             <Trash2 class="size-3.5" />
                                         </Button>
@@ -500,9 +600,20 @@ const deleteContact = (item: HelpdeskContactItem) => {
                             </tr>
 
                             <tr v-if="filteredContacts.length === 0">
-                                <td colspan="7" class="p-8 text-center text-muted-foreground space-y-1">
-                                    <p class="font-semibold">Belum ada nomor layanan tambahan.</p>
-                                    <p class="text-[11px]">Klik tombol <strong>Tambah Nomor Layanan</strong> untuk menambahkan kontak seperti Tata Usaha unit, Keuangan/SPP, atau Penjemputan.</p>
+                                <td
+                                    colspan="7"
+                                    class="space-y-1 p-8 text-center text-muted-foreground"
+                                >
+                                    <p class="font-semibold">
+                                        Belum ada nomor layanan tambahan.
+                                    </p>
+                                    <p class="text-[11px]">
+                                        Klik tombol
+                                        <strong>Tambah Nomor Layanan</strong>
+                                        untuk menambahkan kontak seperti Tata
+                                        Usaha unit, Keuangan/SPP, atau
+                                        Penjemputan.
+                                    </p>
                                 </td>
                             </tr>
                         </tbody>
@@ -510,27 +621,32 @@ const deleteContact = (item: HelpdeskContactItem) => {
                 </div>
 
                 <!-- Mobile Card View (md:hidden) -->
-                <div class="md:hidden divide-y divide-border/60">
+                <div class="divide-y divide-border/60 md:hidden">
                     <div
                         v-for="item in filteredContacts"
                         :key="`mob-hc-${item.id}`"
-                        class="p-4 space-y-2.5"
+                        class="space-y-2.5 p-4"
                     >
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0 space-y-0.5">
-                                <div class="font-bold text-sm text-foreground">{{ item.name }}</div>
-                                <div v-if="item.service_hours" class="text-[11px] text-muted-foreground flex items-center gap-1">
+                                <div class="text-sm font-bold text-foreground">
+                                    {{ item.name }}
+                                </div>
+                                <div
+                                    v-if="item.service_hours"
+                                    class="flex items-center gap-1 text-[11px] text-muted-foreground"
+                                >
                                     <Clock class="size-3 shrink-0" />
                                     <span>{{ item.service_hours }}</span>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1 shrink-0">
+                            <div class="flex shrink-0 items-center gap-1">
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
                                     @click="openEditModal(item)"
-                                    class="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                                    class="h-8 w-8 cursor-pointer rounded-lg p-0 text-muted-foreground hover:text-foreground"
                                 >
                                     <Edit2 class="size-3.5" />
                                 </Button>
@@ -539,41 +655,55 @@ const deleteContact = (item: HelpdeskContactItem) => {
                                     variant="ghost"
                                     size="sm"
                                     @click="deleteContact(item)"
-                                    class="h-8 w-8 p-0 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 cursor-pointer"
+                                    class="h-8 w-8 cursor-pointer rounded-lg p-0 text-red-500 hover:bg-red-500/10 hover:text-red-600"
                                 >
                                     <Trash2 class="size-3.5" />
                                 </Button>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-                            <span class="px-2 py-0.5 rounded-md font-bold bg-primary/10 text-primary uppercase">
+                        <div
+                            class="flex flex-wrap items-center gap-1.5 text-[10px]"
+                        >
+                            <span
+                                class="rounded-md bg-primary/10 px-2 py-0.5 font-bold text-primary uppercase"
+                            >
                                 {{ unitLabel(item.unit) }}
                             </span>
-                            <span class="px-2 py-0.5 rounded-md font-semibold bg-muted text-muted-foreground">
+                            <span
+                                class="rounded-md bg-muted px-2 py-0.5 font-semibold text-muted-foreground"
+                            >
                                 {{ categoryLabel(item.category) }}
                             </span>
                             <span
                                 v-if="item.show_on_login"
-                                class="px-2 py-0.5 rounded-full font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20"
+                                class="rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 font-bold text-blue-600"
                             >
                                 Tampil di Login
                             </span>
                             <span
                                 v-if="item.is_active"
-                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                class="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600"
                             >
                                 <CheckCircle2 class="size-3" />
                                 Aktif
                             </span>
-                            <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-muted text-muted-foreground">
+                            <span
+                                v-else
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-bold text-muted-foreground"
+                            >
                                 <XCircle class="size-3" />
                                 Nonaktif
                             </span>
                         </div>
 
-                        <div class="flex items-center justify-between pt-1.5 border-t border-border/40 text-xs">
-                            <span class="font-mono font-semibold text-foreground">{{ item.whatsapp }}</span>
+                        <div
+                            class="flex items-center justify-between border-t border-border/40 pt-1.5 text-xs"
+                        >
+                            <span
+                                class="font-mono font-semibold text-foreground"
+                                >{{ item.whatsapp }}</span
+                            >
                             <a
                                 v-if="buildWhatsappUrl(item.whatsapp)"
                                 :href="buildWhatsappUrl(item.whatsapp) || '#'"
@@ -587,9 +717,18 @@ const deleteContact = (item: HelpdeskContactItem) => {
                         </div>
                     </div>
 
-                    <div v-if="filteredContacts.length === 0" class="p-8 text-center text-muted-foreground space-y-1 text-xs">
-                        <p class="font-semibold">Belum ada nomor layanan tambahan.</p>
-                        <p class="text-[11px]">Klik tombol <strong>Tambah Nomor Layanan</strong> untuk menambahkan kontak baru.</p>
+                    <div
+                        v-if="filteredContacts.length === 0"
+                        class="space-y-1 p-8 text-center text-xs text-muted-foreground"
+                    >
+                        <p class="font-semibold">
+                            Belum ada nomor layanan tambahan.
+                        </p>
+                        <p class="text-[11px]">
+                            Klik tombol
+                            <strong>Tambah Nomor Layanan</strong> untuk
+                            menambahkan kontak baru.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -597,124 +736,210 @@ const deleteContact = (item: HelpdeskContactItem) => {
 
         <!-- Modal Tambah / Edit Kontak Layanan -->
         <Teleport to="body">
-            <div v-if="isModalOpen" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" @click.self="isModalOpen = false">
-            <div class="bg-card border-t sm:border border-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-xl space-y-4 max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200">
-                <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto -mt-1"></div>
-                <div class="flex items-center justify-between border-b border-border/60 pb-3">
-                    <h2 class="text-base font-bold text-foreground flex items-center gap-2">
-                        <PhoneCall class="size-4 text-emerald-600" />
-                        <span>{{ editingContact ? 'Edit Nomor Layanan' : 'Tambah Nomor Layanan' }}</span>
-                    </h2>
-                    <button @click="isModalOpen = false" class="text-muted-foreground hover:text-foreground text-sm cursor-pointer">&times;</button>
-                </div>
-
-                <form @submit.prevent="submitContact" class="space-y-3.5">
-                    <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Nama Layanan / Petugas</label>
-                        <input
-                            v-model="contactForm.name"
-                            type="text"
-                            required
-                            placeholder="cth: Tata Usaha SD Anak Saleh"
-                            class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs focus:ring-1 focus:ring-ring focus:outline-none"
-                        />
-                        <div v-if="contactForm.errors.name" class="text-[11px] text-red-500">{{ contactForm.errors.name }}</div>
+            <div
+                v-if="isModalOpen"
+                data-modal-backdrop="true"
+                class="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+                @click.self="isModalOpen = false"
+            >
+                <div
+                    class="max-h-[90dvh] w-full max-w-md animate-in space-y-4 overflow-y-auto rounded-t-3xl border-t border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl duration-200 slide-in-from-bottom-8 sm:rounded-2xl sm:border sm:p-6 sm:pb-6 sm:zoom-in-95"
+                >
+                    <div
+                        class="mx-auto -mt-1 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                    ></div>
+                    <div
+                        class="flex items-center justify-between border-b border-border/60 pb-3"
+                    >
+                        <h2
+                            class="flex items-center gap-2 text-base font-bold text-foreground"
+                        >
+                            <PhoneCall class="size-4 text-emerald-600" />
+                            <span>{{
+                                editingContact
+                                    ? 'Edit Nomor Layanan'
+                                    : 'Tambah Nomor Layanan'
+                            }}</span>
+                        </h2>
+                        <button
+                            @click="isModalOpen = false"
+                            class="cursor-pointer text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            &times;
+                        </button>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <form @submit.prevent="submitContact" class="space-y-3.5">
                         <div class="space-y-1.5">
-                            <label class="text-xs font-semibold text-foreground">Kategori</label>
-                            <select
-                                v-model="contactForm.category"
-                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs cursor-pointer"
+                            <label class="text-xs font-semibold text-foreground"
+                                >Nama Layanan / Petugas</label
                             >
-                                <option v-for="cat in categoryOptions" :key="cat.value" :value="cat.value">
-                                    {{ cat.label }}
-                                </option>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-xs font-semibold text-foreground">Unit</label>
-                            <select
-                                v-model="contactForm.unit"
-                                :disabled="!isSuperAdmin"
-                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs cursor-pointer disabled:opacity-60"
-                            >
-                                <option value="all">Semua Unit</option>
-                                <option value="paud">PAUD</option>
-                                <option value="sd">SD</option>
-                                <option value="smp">SMP</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="space-y-1.5">
-                            <label class="text-xs font-semibold text-foreground">Nomor WhatsApp</label>
                             <input
-                                v-model="contactForm.whatsapp"
+                                v-model="contactForm.name"
                                 type="text"
                                 required
-                                placeholder="cth: 081234567890"
-                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs font-mono focus:ring-1 focus:ring-ring focus:outline-none"
+                                placeholder="cth: Tata Usaha SD Anak Saleh"
+                                class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                             />
-                            <div v-if="contactForm.errors.whatsapp" class="text-[11px] text-red-500">{{ contactForm.errors.whatsapp }}</div>
+                            <div
+                                v-if="contactForm.errors.name"
+                                class="text-[11px] text-red-500"
+                            >
+                                {{ contactForm.errors.name }}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-xs font-semibold text-foreground"
+                                    >Kategori</label
+                                >
+                                <select
+                                    v-model="contactForm.category"
+                                    class="h-9 w-full cursor-pointer rounded-xl border border-border/80 bg-background px-3 text-xs"
+                                >
+                                    <option
+                                        v-for="cat in categoryOptions"
+                                        :key="cat.value"
+                                        :value="cat.value"
+                                    >
+                                        {{ cat.label }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-xs font-semibold text-foreground"
+                                    >Unit</label
+                                >
+                                <select
+                                    v-model="contactForm.unit"
+                                    :disabled="!isSuperAdmin"
+                                    class="h-9 w-full cursor-pointer rounded-xl border border-border/80 bg-background px-3 text-xs disabled:opacity-60"
+                                >
+                                    <option value="all">Semua Unit</option>
+                                    <option value="paud">PAUD</option>
+                                    <option value="sd">SD</option>
+                                    <option value="smp">SMP</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-xs font-semibold text-foreground"
+                                    >Nomor WhatsApp</label
+                                >
+                                <input
+                                    v-model="contactForm.whatsapp"
+                                    type="text"
+                                    required
+                                    placeholder="cth: 081234567890"
+                                    class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                                />
+                                <div
+                                    v-if="contactForm.errors.whatsapp"
+                                    class="text-[11px] text-red-500"
+                                >
+                                    {{ contactForm.errors.whatsapp }}
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label
+                                    class="text-xs font-semibold text-foreground"
+                                    >Urutan Tampil</label
+                                >
+                                <input
+                                    v-model.number="contactForm.order"
+                                    type="number"
+                                    min="0"
+                                    class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                                />
+                            </div>
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-xs font-semibold text-foreground">Urutan Tampil</label>
+                            <label class="text-xs font-semibold text-foreground"
+                                >Jam Layanan (Opsional)</label
+                            >
                             <input
-                                v-model.number="contactForm.order"
-                                type="number"
-                                min="0"
-                                class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                                v-model="contactForm.service_hours"
+                                type="text"
+                                placeholder="cth: Senin - Jumat, 07.00 - 15.30 WIB"
+                                class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                             />
                         </div>
-                    </div>
 
-                    <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Jam Layanan (Opsional)</label>
-                        <input
-                            v-model="contactForm.service_hours"
-                            type="text"
-                            placeholder="cth: Senin - Jumat, 07.00 - 15.30 WIB"
-                            class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs focus:ring-1 focus:ring-ring focus:outline-none"
-                        />
-                    </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-foreground"
+                                >Keterangan Singkat (Opsional)</label
+                            >
+                            <input
+                                v-model="contactForm.description"
+                                type="text"
+                                placeholder="cth: Layanan administrasi siswa & surat keterangan"
+                                class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+                            />
+                        </div>
 
-                    <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-foreground">Keterangan Singkat (Opsional)</label>
-                        <input
-                            v-model="contactForm.description"
-                            type="text"
-                            placeholder="cth: Layanan administrasi siswa & surat keterangan"
-                            class="w-full h-9 px-3 rounded-xl border border-border/80 bg-background text-xs focus:ring-1 focus:ring-ring focus:outline-none"
-                        />
-                    </div>
+                        <div class="flex flex-wrap items-center gap-4 pt-1">
+                            <label
+                                v-if="isSuperAdmin"
+                                class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium"
+                            >
+                                <input
+                                    type="checkbox"
+                                    v-model="contactForm.show_on_login"
+                                    class="cursor-pointer rounded"
+                                />
+                                <span>Tampilkan di Halaman Login</span>
+                            </label>
+                            <label
+                                class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium"
+                            >
+                                <input
+                                    type="checkbox"
+                                    v-model="contactForm.is_active"
+                                    class="cursor-pointer rounded"
+                                />
+                                <span>Kontak Aktif</span>
+                            </label>
+                        </div>
 
-                    <div class="flex flex-wrap items-center gap-4 pt-1">
-                        <label v-if="isSuperAdmin" class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                            <input type="checkbox" v-model="contactForm.show_on_login" class="rounded cursor-pointer" />
-                            <span>Tampilkan di Halaman Login</span>
-                        </label>
-                        <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                            <input type="checkbox" v-model="contactForm.is_active" class="rounded cursor-pointer" />
-                            <span>Kontak Aktif</span>
-                        </label>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-border/60">
-                        <Button type="button" variant="outline" size="sm" @click="isModalOpen = false" class="h-9 px-4 text-xs font-semibold">
-                            Batal
-                        </Button>
-                        <Button type="submit" size="sm" :disabled="contactForm.processing" class="h-9 px-4 text-xs font-bold">
-                            {{ contactForm.processing ? 'Menyimpan...' : (editingContact ? 'Simpan Perubahan' : 'Tambah Kontak') }}
-                        </Button>
-                    </div>
-                </form>
+                        <div
+                            class="flex items-center justify-end gap-2 border-t border-border/60 pt-3"
+                        >
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                @click="isModalOpen = false"
+                                class="h-9 px-4 text-xs font-semibold"
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                :disabled="contactForm.processing"
+                                class="h-9 px-4 text-xs font-bold"
+                            >
+                                {{
+                                    contactForm.processing
+                                        ? 'Menyimpan...'
+                                        : editingContact
+                                          ? 'Simpan Perubahan'
+                                          : 'Tambah Kontak'
+                                }}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
         </Teleport>
     </div>
 </template>

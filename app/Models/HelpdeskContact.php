@@ -42,11 +42,11 @@ class HelpdeskContact extends Model
         }
 
         if (str_starts_with($digits, '0')) {
-            return '62' . substr($digits, 1);
+            return '62'.substr($digits, 1);
         }
 
         if (str_starts_with($digits, '8')) {
-            return '62' . $digits;
+            return '62'.$digits;
         }
 
         return $digits;
@@ -62,9 +62,9 @@ class HelpdeskContact extends Model
             return null;
         }
 
-        $url = 'https://wa.me/' . $digits;
+        $url = 'https://wa.me/'.$digits;
         if (! empty($text)) {
-            $url .= '?text=' . rawurlencode($text);
+            $url .= '?text='.rawurlencode($text);
         }
 
         return $url;

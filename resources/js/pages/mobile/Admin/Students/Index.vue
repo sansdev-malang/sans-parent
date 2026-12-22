@@ -86,7 +86,9 @@ const isSyncing = ref(false);
 const availableClassrooms = computed(() => {
     if (currentUnit.value === 'all') {
         const set = new Set<string>();
-        Object.values(props.classroomsByUnit || {}).forEach((arr) => arr.forEach((c) => set.add(c)));
+        Object.values(props.classroomsByUnit || {}).forEach((arr) =>
+            arr.forEach((c) => set.add(c)),
+        );
         return Array.from(set);
     }
     return props.classroomsByUnit?.[currentUnit.value] || [];
@@ -117,10 +119,15 @@ const applyFilters = () => {
         '/admin/students',
         {
             unit: currentUnit.value,
-            classroom: currentClassroom.value !== 'all' ? currentClassroom.value : undefined,
+            classroom:
+                currentClassroom.value !== 'all'
+                    ? currentClassroom.value
+                    : undefined,
             search: search.value || undefined,
-            account_status: accountStatus.value !== 'all' ? accountStatus.value : undefined,
-            student_status: studentStatus.value !== 'all' ? studentStatus.value : undefined,
+            account_status:
+                accountStatus.value !== 'all' ? accountStatus.value : undefined,
+            student_status:
+                studentStatus.value !== 'all' ? studentStatus.value : undefined,
             per_page: 20,
         },
         { preserveState: true, preserveScroll: true },
@@ -146,39 +153,63 @@ const createAccount = (st: StudentRow) => {
         {},
         {
             preserveScroll: true,
-            onSuccess: () => toast.success(`Akun wali ${st.name} dibuat (NIS ${st.nis}).`),
-            onError: (e) => toast.error((Object.values(e)[0] as string) || 'Gagal membuat akun.'),
+            onSuccess: () =>
+                toast.success(`Akun wali ${st.name} dibuat (NIS ${st.nis}).`),
+            onError: (e) =>
+                toast.error(
+                    (Object.values(e)[0] as string) || 'Gagal membuat akun.',
+                ),
         },
     );
 };
 
 const resetPassword = (st: StudentRow) => {
-    if (!confirm(`Reset sandi akun wali ${st.name} ke ${st.birth_date_raw}?`)) return;
+    if (!confirm(`Reset sandi akun wali ${st.name} ke ${st.birth_date_raw}?`))
+        return;
     processingId.value = st.id;
     router.post(
         `/admin/students/${st.id}/reset-password`,
         {},
         {
             preserveScroll: true,
-            onSuccess: () => toast.success(`Sandi ${st.name} direset ke ${st.birth_date_raw}.`),
-            onError: (e) => toast.error((Object.values(e)[0] as string) || 'Gagal mereset sandi.'),
+            onSuccess: () =>
+                toast.success(
+                    `Sandi ${st.name} direset ke ${st.birth_date_raw}.`,
+                ),
+            onError: (e) =>
+                toast.error(
+                    (Object.values(e)[0] as string) || 'Gagal mereset sandi.',
+                ),
         },
     );
 };
 
 const createBulkAccounts = () => {
-    if (!confirm('Buat akun wali massal untuk semua siswa yang belum punya akun pada filter ini?')) return;
+    if (
+        !confirm(
+            'Buat akun wali massal untuk semua siswa yang belum punya akun pada filter ini?',
+        )
+    )
+        return;
     isBulkProcessing.value = true;
     router.post(
         '/admin/students/bulk-create-accounts',
         {
             unit: currentUnit.value,
-            classroom: currentClassroom.value !== 'all' ? currentClassroom.value : undefined,
+            classroom:
+                currentClassroom.value !== 'all'
+                    ? currentClassroom.value
+                    : undefined,
         },
         {
             preserveScroll: true,
-            onSuccess: () => toast.success('Akun wali massal berhasil diproses.'),
-            onError: (e) => toast.error((Object.values(e)[0] as string) || 'Gagal memproses massal.'),
+            onSuccess: () =>
+                toast.success('Akun wali massal berhasil diproses.'),
+            onError: (e) =>
+                toast.error(
+                    (Object.values(e)[0] as string) ||
+                        'Gagal memproses massal.',
+                ),
         },
     );
 };
@@ -216,20 +247,50 @@ const nextLink = computed(() => {
 <template>
     <Head title="Data Siswa & Akun Wali" />
 
-    <div class="p-4 space-y-3.5">
+    <div class="space-y-3.5 p-4">
         <!-- Ringkasan Statistik 3 Kolom -->
         <section class="grid grid-cols-3 gap-2 text-center">
-            <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-3 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-400">Siswa</div>
-                <div class="text-lg font-black text-slate-900 dark:text-white font-mono mt-0.5">{{ stats.total }}</div>
+            <div
+                class="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="text-[10px] font-bold text-slate-400 uppercase dark:text-zinc-400"
+                >
+                    Siswa
+                </div>
+                <div
+                    class="mt-0.5 font-mono text-lg font-black text-slate-900 dark:text-white"
+                >
+                    {{ stats.total }}
+                </div>
             </div>
-            <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-3 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-400">Ada Akun</div>
-                <div class="text-lg font-black text-[#009846] dark:text-emerald-400 font-mono mt-0.5">{{ stats.with_account }}</div>
+            <div
+                class="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="text-[10px] font-bold text-slate-400 uppercase dark:text-zinc-400"
+                >
+                    Ada Akun
+                </div>
+                <div
+                    class="mt-0.5 font-mono text-lg font-black text-[#009846] dark:text-emerald-400"
+                >
+                    {{ stats.with_account }}
+                </div>
             </div>
-            <div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-3 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-zinc-400">Belum</div>
-                <div class="text-lg font-black text-amber-600 dark:text-amber-400 font-mono mt-0.5">{{ stats.without_account }}</div>
+            <div
+                class="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="text-[10px] font-bold text-slate-400 uppercase dark:text-zinc-400"
+                >
+                    Belum
+                </div>
+                <div
+                    class="mt-0.5 font-mono text-lg font-black text-amber-600 dark:text-amber-400"
+                >
+                    {{ stats.without_account }}
+                </div>
             </div>
         </section>
 
@@ -239,9 +300,9 @@ const nextLink = computed(() => {
                 v-if="isSuperAdmin"
                 type="button"
                 @click="isSyncModalOpen = true"
-                class="flex-1 h-10 px-3 rounded-2xl bg-[#009846] hover:bg-[#007a38] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer"
+                class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-[#009846] px-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#007a38] active:scale-95"
             >
-                <RefreshCw class="w-3.5 h-3.5" />
+                <RefreshCw class="h-3.5 w-3.5" />
                 <span>Sinkron Data Unit</span>
             </button>
             <button
@@ -249,46 +310,58 @@ const nextLink = computed(() => {
                 type="button"
                 :disabled="isBulkProcessing"
                 @click="createBulkAccounts"
-                class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer disabled:opacity-50"
+                class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 transition active:scale-95 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-100"
             >
-                <UserPlus class="w-3.5 h-3.5 text-[#009846]" />
-                <span>{{ isBulkProcessing ? 'Proses...' : 'Buat Akun Massal' }}</span>
+                <UserPlus class="h-3.5 w-3.5 text-[#009846]" />
+                <span>{{
+                    isBulkProcessing ? 'Proses...' : 'Buat Akun Massal'
+                }}</span>
             </button>
         </section>
 
         <!-- Pencarian & Filter Sticky Card -->
-        <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-3.5 shadow-2xs space-y-2.5">
+        <section
+            class="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+        >
             <div class="relative">
-                <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search
+                    class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                />
                 <input
                     v-model="search"
                     type="text"
                     @input="onSearchInput"
                     placeholder="Cari nama, NIS, NISN, atau wali..."
-                    class="w-full h-10 pl-9 pr-9 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-[#009846]"
+                    class="h-10 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-9 pl-9 text-xs font-medium text-slate-900 focus:border-[#009846] focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
                 />
                 <button
                     v-if="search"
                     type="button"
-                    @click="search = ''; applyFilters()"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    @click="
+                        search = '';
+                        applyFilters();
+                    "
+                    class="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-600"
                 >
-                    <X class="w-4 h-4" />
+                    <X class="h-4 w-4" />
                 </button>
             </div>
 
             <!-- Filter Unit Pills -->
-            <div v-if="isSuperAdmin" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <div
+                v-if="isSuperAdmin"
+                class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            >
                 <button
                     v-for="u in availableUnits"
                     :key="u.value"
                     type="button"
                     @click="selectUnit(u.value)"
-                    class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition cursor-pointer"
+                    class="shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold transition"
                     :class="
                         currentUnit === u.value
                             ? 'bg-[#009846] text-white shadow-2xs'
-                            : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300'
+                            : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'
                     "
                 >
                     {{ u.value === 'all' ? 'Semua' : u.value.toUpperCase() }}
@@ -301,7 +374,10 @@ const nextLink = computed(() => {
                     v-model="currentClassroom"
                     :options="[
                         { value: 'all', label: 'Semua Rombel' },
-                        ...availableClassrooms.map((cls) => ({ value: cls, label: cls })),
+                        ...availableClassrooms.map((cls) => ({
+                            value: cls,
+                            label: cls,
+                        })),
                     ]"
                     placeholder="Semua Rombel"
                     trigger-class="text-[11px]"
@@ -322,57 +398,80 @@ const nextLink = computed(() => {
         </section>
 
         <!-- Daftar Kartu Siswa -->
-        <section class="space-y-2.5 transition-opacity" :class="{ 'opacity-50': isLoading }">
+        <section
+            class="space-y-2.5 transition-opacity"
+            :class="{ 'opacity-50': isLoading }"
+        >
             <div
                 v-for="st in students"
                 :key="st.id"
-                class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-3"
+                class="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
             >
                 <div class="flex items-start justify-between gap-2.5">
                     <div class="min-w-0 space-y-0.5">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase bg-[#009846]/12 text-[#007a38] dark:text-emerald-300">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span
+                                class="rounded-full bg-[#009846]/12 px-2 py-0.5 text-[9.5px] font-extrabold text-[#007a38] uppercase dark:text-emerald-300"
+                            >
                                 {{ st.unit.toUpperCase() }}
                             </span>
-                            <template v-if="st.classrooms && st.classrooms.length > 1">
+                            <template
+                                v-if="st.classrooms && st.classrooms.length > 1"
+                            >
                                 <span
                                     v-for="cls in st.classrooms"
                                     :key="cls"
-                                    class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200"
+                                    class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
                                 >
                                     {{ cls }}
                                 </span>
                             </template>
-                            <span v-else class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+                            <span
+                                v-else
+                                class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400"
+                            >
                                 {{ st.classroom }}
                             </span>
                         </div>
-                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                        <h3
+                            class="text-sm leading-snug font-extrabold text-slate-900 dark:text-white"
+                        >
                             {{ st.name }}
                         </h3>
-                        <p class="text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
-                            NIS: {{ st.nis }} &bull; Sandi: {{ st.birth_date_raw }}
+                        <p
+                            class="font-mono text-[11px] text-slate-500 dark:text-zinc-400"
+                        >
+                            NIS: {{ st.nis }} &bull; Sandi:
+                            {{ st.birth_date_raw }}
                         </p>
                     </div>
 
                     <span
-                        class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 inline-flex items-center gap-1"
+                        class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold"
                         :class="
                             st.has_account
-                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#007a38] dark:text-emerald-300'
-                                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                ? 'bg-emerald-50 text-[#007a38] dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                         "
                     >
-                        <CheckCircle2 v-if="st.has_account" class="w-3 h-3" />
+                        <CheckCircle2 v-if="st.has_account" class="h-3 w-3" />
                         <span>{{ st.has_account ? 'Aktif' : 'Belum' }}</span>
                     </span>
                 </div>
 
-                <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-100 dark:border-zinc-800/80 text-[11px] flex items-center justify-between gap-2">
-                    <span class="text-slate-500 dark:text-zinc-400 truncate">
-                        Wali: <strong class="text-slate-800 dark:text-slate-200">{{ st.parent_name }}</strong>
+                <div
+                    class="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-2.5 text-[11px] dark:border-zinc-800/80 dark:bg-zinc-950"
+                >
+                    <span class="truncate text-slate-500 dark:text-zinc-400">
+                        Wali:
+                        <strong class="text-slate-800 dark:text-slate-200">{{
+                            st.parent_name
+                        }}</strong>
                     </span>
-                    <span v-if="st.parent_phone && st.parent_phone !== '-'" class="font-mono text-slate-600 dark:text-zinc-300 shrink-0">
+                    <span
+                        v-if="st.parent_phone && st.parent_phone !== '-'"
+                        class="shrink-0 font-mono text-slate-600 dark:text-zinc-300"
+                    >
                         {{ st.parent_phone }}
                     </span>
                 </div>
@@ -381,9 +480,9 @@ const nextLink = computed(() => {
                     <button
                         type="button"
                         @click="previewAsStudent(st)"
-                        class="flex-1 h-9 rounded-2xl bg-[#009846] hover:bg-[#007a38] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                        class="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-[#009846] text-xs font-bold text-white transition hover:bg-[#007a38] active:scale-95"
                     >
-                        <Eye class="w-3.5 h-3.5" />
+                        <Eye class="h-3.5 w-3.5" />
                         <span>Lihat Portal</span>
                     </button>
 
@@ -392,9 +491,9 @@ const nextLink = computed(() => {
                         type="button"
                         :disabled="processingId === st.id"
                         @click="createAccount(st)"
-                        class="h-9 px-3.5 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-2xl bg-slate-100 px-3.5 text-xs font-bold text-slate-800 transition active:scale-95 dark:bg-zinc-800 dark:text-slate-100"
                     >
-                        <UserPlus class="w-3.5 h-3.5 text-[#009846]" />
+                        <UserPlus class="h-3.5 w-3.5 text-[#009846]" />
                         <span>Buat Akun</span>
                     </button>
 
@@ -403,9 +502,9 @@ const nextLink = computed(() => {
                         type="button"
                         :disabled="processingId === st.id"
                         @click="resetPassword(st)"
-                        class="h-9 px-3.5 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-2xl bg-slate-100 px-3.5 text-xs font-bold text-slate-700 transition active:scale-95 dark:bg-zinc-800 dark:text-slate-200"
                     >
-                        <KeyRound class="w-3.5 h-3.5 text-amber-500" />
+                        <KeyRound class="h-3.5 w-3.5 text-amber-500" />
                         <span>Reset</span>
                     </button>
                 </div>
@@ -413,35 +512,40 @@ const nextLink = computed(() => {
 
             <div
                 v-if="students.length === 0"
-                class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-8 text-center text-xs text-slate-500 dark:text-zinc-400"
+                class="rounded-3xl border border-slate-200/80 bg-white p-8 text-center text-xs text-slate-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
             >
                 Tidak ada data siswa yang cocok dengan filter ini.
             </div>
         </section>
 
         <!-- Paginasi Ringkas Mobile -->
-        <section v-if="pagination && pagination.last_page > 1" class="flex items-center justify-between gap-2 pt-1">
+        <section
+            v-if="pagination && pagination.last_page > 1"
+            class="flex items-center justify-between gap-2 pt-1"
+        >
             <Link
                 v-if="prevLink"
                 :href="prevLink"
-                class="h-9 px-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1"
+                class="flex h-9 items-center gap-1 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs font-bold dark:border-zinc-800 dark:bg-zinc-900"
             >
-                <ChevronLeft class="w-4 h-4" />
+                <ChevronLeft class="h-4 w-4" />
                 <span>Sebelumnya</span>
             </Link>
             <span v-else></span>
 
-            <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            <span
+                class="text-[11px] font-bold text-slate-500 dark:text-zinc-400"
+            >
                 Hal {{ pagination.current_page }} / {{ pagination.last_page }}
             </span>
 
             <Link
                 v-if="nextLink"
                 :href="nextLink"
-                class="h-9 px-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold flex items-center gap-1"
+                class="flex h-9 items-center gap-1 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs font-bold dark:border-zinc-800 dark:bg-zinc-900"
             >
                 <span>Berikutnya</span>
-                <ChevronRight class="w-4 h-4" />
+                <ChevronRight class="h-4 w-4" />
             </Link>
             <span v-else></span>
         </section>
@@ -452,18 +556,33 @@ const nextLink = computed(() => {
         <div
             v-if="isSyncModalOpen"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center overscroll-contain"
+            class="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/60 backdrop-blur-xs"
             @click.self="!isSyncing && (isSyncModalOpen = false)"
         >
-            <div class="bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 rounded-t-3xl w-full max-w-xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl animate-in slide-in-from-bottom-8 duration-200">
-                <div class="w-10 h-1 bg-slate-300 dark:bg-zinc-700 rounded-full mx-auto"></div>
+            <div
+                class="w-full max-w-xl animate-in space-y-4 rounded-t-3xl border-t border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl duration-200 slide-in-from-bottom-8 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    class="mx-auto h-1 w-10 rounded-full bg-slate-300 dark:bg-zinc-700"
+                ></div>
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-[#009846] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <Sparkles class="w-5 h-5" />
+                    <div
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-[#009846] dark:bg-emerald-950/60 dark:text-emerald-400"
+                    >
+                        <Sparkles class="h-5 w-5" />
                     </div>
                     <div>
-                        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Sinkronisasi Data Siswa Unit</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-zinc-400">Tarik siswa aktif terbaru &amp; kelompokkan keluarga berdasarkan No. KK.</p>
+                        <h2
+                            class="text-sm font-extrabold text-slate-900 dark:text-white"
+                        >
+                            Sinkronisasi Data Siswa Unit
+                        </h2>
+                        <p
+                            class="text-[11px] text-slate-500 dark:text-zinc-400"
+                        >
+                            Tarik siswa aktif terbaru &amp; kelompokkan keluarga
+                            berdasarkan No. KK.
+                        </p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 pt-2">
@@ -471,7 +590,7 @@ const nextLink = computed(() => {
                         type="button"
                         :disabled="isSyncing"
                         @click="isSyncModalOpen = false"
-                        class="flex-1 h-10 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                        class="h-10 flex-1 cursor-pointer rounded-2xl bg-slate-100 text-xs font-bold text-slate-700 dark:bg-zinc-800 dark:text-slate-200"
                     >
                         Batal
                     </button>
@@ -479,10 +598,15 @@ const nextLink = computed(() => {
                         type="button"
                         :disabled="isSyncing"
                         @click="startUnitSync"
-                        class="flex-1 h-10 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-[#009846] text-xs font-extrabold text-white disabled:opacity-60"
                     >
-                        <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isSyncing }" />
-                        <span>{{ isSyncing ? 'Menyinkronkan...' : 'Mulai Sinkron' }}</span>
+                        <RefreshCw
+                            class="h-3.5 w-3.5"
+                            :class="{ 'animate-spin': isSyncing }"
+                        />
+                        <span>{{
+                            isSyncing ? 'Menyinkronkan...' : 'Mulai Sinkron'
+                        }}</span>
                     </button>
                 </div>
             </div>

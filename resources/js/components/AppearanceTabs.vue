@@ -12,17 +12,19 @@ const tabs = [
 </script>
 
 <template>
-    <div class="inline-flex flex-wrap gap-1.5 rounded-xl bg-muted/60 p-1.5 border border-border/60">
+    <div
+        class="inline-flex flex-wrap gap-1.5 rounded-xl border border-border/60 bg-muted/60 p-1.5"
+    >
         <button
             v-for="{ value, Icon, label } in tabs"
             :key="value"
             type="button"
             @click="updateAppearance(value)"
             :class="[
-                'flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer',
+                'flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
                 appearance === value
-                    ? 'bg-background text-foreground shadow-xs border border-border/70'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50',
+                    ? 'border border-border/70 bg-background text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:bg-background/50 hover:text-foreground',
             ]"
         >
             <component :is="Icon" class="h-4 w-4" />

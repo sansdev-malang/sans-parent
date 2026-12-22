@@ -31,7 +31,10 @@ export function formatWhatsappDigits(phone?: string | null): string | null {
 /**
  * Bangun URL WhatsApp Chat dari nomor HP/WA.
  */
-export function buildWhatsappUrl(phone?: string | null, message?: string): string | null {
+export function buildWhatsappUrl(
+    phone?: string | null,
+    message?: string,
+): string | null {
     const digits = formatWhatsappDigits(phone);
     if (!digits) return null;
     const base = `https://wa.me/${digits}`;

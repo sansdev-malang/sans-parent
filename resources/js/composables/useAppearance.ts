@@ -28,13 +28,17 @@ export function syncThemeChrome(): void {
           ? '#e7ebe8'
           : '#ffffff';
 
-    document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+    document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((el) => el.remove());
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
     meta.content = isDark ? (isMobileAuth ? '#064e3b' : '#0c0e12') : '#009846';
     document.head.appendChild(meta);
 
-    const manifestEl = document.getElementById('saans-pwa-manifest') as HTMLLinkElement | null;
+    const manifestEl = document.getElementById(
+        'saans-pwa-manifest',
+    ) as HTMLLinkElement | null;
     if (manifestEl?.href) {
         try {
             const url = new URL(manifestEl.href, window.location.origin);

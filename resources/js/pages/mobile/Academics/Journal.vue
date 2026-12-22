@@ -30,7 +30,11 @@ interface WeeklyFeedbackItem {
 const props = withDefaults(
     defineProps<{
         isPaud: boolean;
-        enrolledClassrooms?: Array<{ id: number; name: string; full_name: string }>;
+        enrolledClassrooms?: Array<{
+            id: number;
+            name: string;
+            full_name: string;
+        }>;
         selectedClassroomId?: number | string | null;
         journals: JournalEntry[];
         weeklyFeedbacks?: WeeklyFeedbackItem[];
@@ -53,8 +57,14 @@ const props = withDefaults(
 );
 
 const activeTab = ref<'daily' | 'weekly'>('daily');
-const activePhotoModal = ref<{ url: string; title: string; date: string } | null>(null);
-const drafts = ref<Record<number, { parent_feedback: string; parent_mood: string }>>({});
+const activePhotoModal = ref<{
+    url: string;
+    title: string;
+    date: string;
+} | null>(null);
+const drafts = ref<
+    Record<number, { parent_feedback: string; parent_mood: string }>
+>({});
 const getDraft = (item: WeeklyFeedbackItem) => {
     if (!drafts.value[item.id]) {
         drafts.value[item.id] = {
@@ -76,35 +86,62 @@ const submitFeedback = (item: WeeklyFeedbackItem) => {
 };
 
 const onFilterChange = (payload: Record<string, any>) => {
-    router.get('/academics/journal', {
-        classroom_id: payload.classroom_id ?? props.selectedClassroomId,
-        academic_year_id: payload.academic_year_id ?? props.selectedAcademicYearId,
-        month: payload.month ?? props.selectedMonth,
-    }, { preserveState: true, preserveScroll: true });
+    router.get(
+        '/academics/journal',
+        {
+            classroom_id: payload.classroom_id ?? props.selectedClassroomId,
+            academic_year_id:
+                payload.academic_year_id ?? props.selectedAcademicYearId,
+            month: payload.month ?? props.selectedMonth,
+        },
+        { preserveState: true, preserveScroll: true },
+    );
 };
 </script>
 
 <template>
     <Head title="Jurnal Belajar" />
 
-    <div class="p-4 space-y-3.5">
-        <div v-if="!isPaud" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-6 text-center space-y-2">
-            <BookOpen class="w-8 h-8 text-[#009846] mx-auto" />
-            <h2 class="text-sm font-extrabold">Jurnal Harian Khusus Jenjang PAUD</h2>
-            <p class="text-xs text-slate-500 dark:text-zinc-400">Untuk SD dan SMP, perkembangan belajar tersedia di Nilai CBT &amp; Rapor Digital.</p>
+    <div class="space-y-3.5 p-4">
+        <div
+            v-if="!isPaud"
+            class="space-y-2 rounded-3xl border border-slate-200/80 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900"
+        >
+            <BookOpen class="mx-auto h-8 w-8 text-[#009846]" />
+            <h2 class="text-sm font-extrabold">
+                Jurnal Harian Khusus Jenjang PAUD
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">
+                Untuk SD dan SMP, perkembangan belajar tersedia di Nilai CBT
+                &amp; Rapor Digital.
+            </p>
         </div>
 
         <template v-else>
             <!-- Filter + Tab -->
-            <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-3.5 shadow-2xs space-y-2.5">
-                <div v-if="enrolledClassrooms.length > 1" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <section
+                class="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div
+                    v-if="enrolledClassrooms.length > 1"
+                    class="no-scrollbar flex gap-1.5 overflow-x-auto"
+                >
                     <button
                         v-for="cls in enrolledClassrooms"
                         :key="cls.id"
                         type="button"
-                        @click="onFilterChange({ classroom_id: cls.id, month: 'all' })"
-                        class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
-                        :class="Number(selectedClassroomId) === cls.id ? 'bg-[#009846] text-white' : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300'"
+                        @click="
+                            onFilterChange({
+                                classroom_id: cls.id,
+                                month: 'all',
+                            })
+                        "
+                        class="shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold"
+                        :class="
+                            Number(selectedClassroomId) === cls.id
+                                ? 'bg-[#009846] text-white'
+                                : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'
+                        "
                     >
                         {{ cls.full_name || cls.name }}
                     </button>
@@ -113,9 +150,19 @@ const onFilterChange = (payload: Record<string, any>) => {
                 <div class="grid grid-cols-2 gap-2">
                     <ModernSelect
                         :model-value="selectedAcademicYearId"
-                        :options="academicYears.map((ay) => ({ value: ay.id, label: ay.name }))"
+                        :options="
+                            academicYears.map((ay) => ({
+                                value: ay.id,
+                                label: ay.name,
+                            }))
+                        "
                         trigger-class="text-[11px]"
-                        @update:model-value="onFilterChange({ academic_year_id: $event, month: 'all' })"
+                        @update:model-value="
+                            onFilterChange({
+                                academic_year_id: $event,
+                                month: 'all',
+                            })
+                        "
                     />
                     <ModernSelect
                         :model-value="selectedMonth"
@@ -125,28 +172,72 @@ const onFilterChange = (payload: Record<string, any>) => {
                     />
                 </div>
 
-                <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-950">
-                    <button type="button" @click="activeTab = 'daily'" class="py-1.5 rounded-xl text-xs font-bold cursor-pointer" :class="activeTab === 'daily' ? 'bg-[#009846] text-white' : 'text-slate-600 dark:text-zinc-300'">
+                <div
+                    class="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-zinc-950"
+                >
+                    <button
+                        type="button"
+                        @click="activeTab = 'daily'"
+                        class="cursor-pointer rounded-xl py-1.5 text-xs font-bold"
+                        :class="
+                            activeTab === 'daily'
+                                ? 'bg-[#009846] text-white'
+                                : 'text-slate-600 dark:text-zinc-300'
+                        "
+                    >
                         Jurnal Harian
                     </button>
-                    <button type="button" @click="activeTab = 'weekly'" class="py-1.5 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1" :class="activeTab === 'weekly' ? 'bg-[#009846] text-white' : 'text-slate-600 dark:text-zinc-300'">
+                    <button
+                        type="button"
+                        @click="activeTab = 'weekly'"
+                        class="flex cursor-pointer items-center justify-center gap-1 rounded-xl py-1.5 text-xs font-bold"
+                        :class="
+                            activeTab === 'weekly'
+                                ? 'bg-[#009846] text-white'
+                                : 'text-slate-600 dark:text-zinc-300'
+                        "
+                    >
                         <span>Umpan Balik</span>
-                        <span v-if="pendingFeedbackCount > 0" class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9.5px]">{{ pendingFeedbackCount }}</span>
+                        <span
+                            v-if="pendingFeedbackCount > 0"
+                            class="py-0.2 rounded-full bg-rose-500 px-1.5 text-[9.5px] text-white"
+                            >{{ pendingFeedbackCount }}</span
+                        >
                     </button>
                 </div>
             </section>
 
             <!-- Feed Harian -->
             <section v-if="activeTab === 'daily'" class="space-y-2.5">
-                <div v-for="j in journals" :key="j.id" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2.5">
-                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                        <span class="flex items-center gap-1 font-bold text-[#009846] dark:text-emerald-400"><Calendar class="w-3.5 h-3.5" />{{ j.date }}</span>
+                <div
+                    v-for="j in journals"
+                    :key="j.id"
+                    class="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400"
+                    >
+                        <span
+                            class="flex items-center gap-1 font-bold text-[#009846] dark:text-emerald-400"
+                            ><Calendar class="h-3.5 w-3.5" />{{ j.date }}</span
+                        >
                         <span class="truncate">{{ j.teacher }}</span>
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">{{ j.theme }}</h3>
-                    <ul v-if="j.activities && j.activities.length > 0" class="space-y-1">
-                        <li v-for="(act, idx) in j.activities" :key="idx" class="text-xs text-slate-600 dark:text-zinc-300 flex items-start gap-2">
-                            <span class="text-[#009846] font-bold">•</span>
+                    <h3
+                        class="text-sm font-extrabold text-slate-900 dark:text-white"
+                    >
+                        {{ j.theme }}
+                    </h3>
+                    <ul
+                        v-if="j.activities && j.activities.length > 0"
+                        class="space-y-1"
+                    >
+                        <li
+                            v-for="(act, idx) in j.activities"
+                            :key="idx"
+                            class="flex items-start gap-2 text-xs text-slate-600 dark:text-zinc-300"
+                        >
+                            <span class="font-bold text-[#009846]">•</span>
                             <span>{{ act }}</span>
                         </li>
                     </ul>
@@ -154,36 +245,84 @@ const onFilterChange = (payload: Record<string, any>) => {
                         v-if="j.photo_url"
                         :src="j.photo_url"
                         :alt="j.theme"
-                        @click="activePhotoModal = { url: j.photo_url, title: j.theme, date: j.date }"
-                        class="w-full h-44 object-cover rounded-2xl cursor-pointer"
+                        @click="
+                            activePhotoModal = {
+                                url: j.photo_url,
+                                title: j.theme,
+                                date: j.date,
+                            }
+                        "
+                        class="h-44 w-full cursor-pointer rounded-2xl object-cover"
                     />
                 </div>
-                <p v-if="journals.length === 0" class="text-xs text-slate-400 text-center py-6">Belum ada jurnal pada periode ini.</p>
+                <p
+                    v-if="journals.length === 0"
+                    class="py-6 text-center text-xs text-slate-400"
+                >
+                    Belum ada jurnal pada periode ini.
+                </p>
             </section>
 
             <!-- Feed Mingguan -->
             <section v-else class="space-y-3">
-                <div v-for="wf in weeklyFeedbacks" :key="wf.id" class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-4 shadow-2xs space-y-2.5">
+                <div
+                    v-for="wf in weeklyFeedbacks"
+                    :key="wf.id"
+                    class="space-y-2.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+                >
                     <div class="flex items-center justify-between text-[11px]">
-                        <span class="font-extrabold text-[#009846]">{{ wf.week_label }}</span>
+                        <span class="font-extrabold text-[#009846]">{{
+                            wf.week_label
+                        }}</span>
                         <span class="text-slate-400">{{ wf.week_range }}</span>
                     </div>
-                    <p class="text-xs text-slate-700 dark:text-zinc-200 leading-relaxed">{{ wf.teacher_narrative }}</p>
-                    <div v-if="wf.home_suggestion" class="p-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-[11px] text-amber-800 dark:text-amber-300">
-                        <strong>Saran di Rumah:</strong> {{ wf.home_suggestion }}
+                    <p
+                        class="text-xs leading-relaxed text-slate-700 dark:text-zinc-200"
+                    >
+                        {{ wf.teacher_narrative }}
+                    </p>
+                    <div
+                        v-if="wf.home_suggestion"
+                        class="rounded-2xl bg-amber-50 p-2.5 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                    >
+                        <strong>Saran di Rumah:</strong>
+                        {{ wf.home_suggestion }}
                     </div>
 
-                    <div v-if="wf.parent_feedback" class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/35 text-xs space-y-1">
-                        <div class="font-bold text-[#007a38] dark:text-emerald-300 flex items-center gap-1"><MessageSquare class="w-3.5 h-3.5" />Tanggapan Wali</div>
+                    <div
+                        v-if="wf.parent_feedback"
+                        class="space-y-1 rounded-2xl bg-emerald-50/70 p-3 text-xs dark:bg-emerald-950/35"
+                    >
+                        <div
+                            class="flex items-center gap-1 font-bold text-[#007a38] dark:text-emerald-300"
+                        >
+                            <MessageSquare class="h-3.5 w-3.5" />Tanggapan Wali
+                        </div>
                         <p>{{ wf.parent_feedback }}</p>
-                        <p v-if="wf.teacher_reply" class="text-[11px] text-slate-600 dark:text-zinc-300 pt-1 border-t border-emerald-200/60">
-                            <strong>Balasan Guru:</strong> {{ wf.teacher_reply }}
+                        <p
+                            v-if="wf.teacher_reply"
+                            class="border-t border-emerald-200/60 pt-1 text-[11px] text-slate-600 dark:text-zinc-300"
+                        >
+                            <strong>Balasan Guru:</strong>
+                            {{ wf.teacher_reply }}
                         </p>
                     </div>
-                    <form v-else @submit.prevent="submitFeedback(wf)" class="space-y-2 pt-1">
-                        <textarea v-model="getDraft(wf).parent_feedback" rows="2" placeholder="Tulis tanggapan wali murid..." class="w-full rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-2.5 text-xs"></textarea>
-                        <button type="submit" class="w-full h-9 rounded-2xl bg-[#009846] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
-                            <Send class="w-3.5 h-3.5" />
+                    <form
+                        v-else
+                        @submit.prevent="submitFeedback(wf)"
+                        class="space-y-2 pt-1"
+                    >
+                        <textarea
+                            v-model="getDraft(wf).parent_feedback"
+                            rows="2"
+                            placeholder="Tulis tanggapan wali murid..."
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"
+                        ></textarea>
+                        <button
+                            type="submit"
+                            class="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-[#009846] text-xs font-extrabold text-white"
+                        >
+                            <Send class="h-3.5 w-3.5" />
                             <span>Kirim Tanggapan</span>
                         </button>
                     </form>
@@ -193,10 +332,28 @@ const onFilterChange = (payload: Record<string, any>) => {
     </div>
 
     <Teleport to="body">
-        <div v-if="activePhotoModal" data-modal-backdrop="true" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" @click.self="activePhotoModal = null">
-            <div class="bg-white dark:bg-zinc-900 rounded-3xl p-4 w-full max-w-lg space-y-3">
-                <div class="flex justify-between items-center"><span class="text-xs font-bold">{{ activePhotoModal.title }}</span><button type="button" @click="activePhotoModal = null"><X class="w-5 h-5" /></button></div>
-                <img :src="activePhotoModal.url" :alt="activePhotoModal.title" class="w-full max-h-[70dvh] object-contain rounded-2xl" />
+        <div
+            v-if="activePhotoModal"
+            data-modal-backdrop="true"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+            @click.self="activePhotoModal = null"
+        >
+            <div
+                class="w-full max-w-lg space-y-3 rounded-3xl bg-white p-4 dark:bg-zinc-900"
+            >
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold">{{
+                        activePhotoModal.title
+                    }}</span
+                    ><button type="button" @click="activePhotoModal = null">
+                        <X class="h-5 w-5" />
+                    </button>
+                </div>
+                <img
+                    :src="activePhotoModal.url"
+                    :alt="activePhotoModal.title"
+                    class="max-h-[70dvh] w-full rounded-2xl object-contain"
+                />
             </div>
         </div>
     </Teleport>

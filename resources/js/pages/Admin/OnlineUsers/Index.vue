@@ -119,8 +119,17 @@ const roleTabs = computed(() => [
     { key: 'all', label: 'Semua', count: counts.value.all },
     { key: 'parent', label: 'Wali Murid', count: counts.value.parent },
     { key: 'admin', label: 'Admin Unit', count: counts.value.admin },
-    { key: 'super_admin', label: 'Super Admin', count: counts.value.super_admin },
-    { key: 'anomalies', label: 'Mencurigakan', count: counts.value.anomalies, danger: true },
+    {
+        key: 'super_admin',
+        label: 'Super Admin',
+        count: counts.value.super_admin,
+    },
+    {
+        key: 'anomalies',
+        label: 'Mencurigakan',
+        count: counts.value.anomalies,
+        danger: true,
+    },
 ]);
 
 const fetchSessions = async (silent = false) => {
@@ -134,12 +143,15 @@ const fetchSessions = async (silent = false) => {
             role: activeRole.value,
             search: search.value.trim(),
         });
-        const response = await fetch(`/admin/online-users?${params.toString()}`, {
-            headers: {
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
+        const response = await fetch(
+            `/admin/online-users?${params.toString()}`,
+            {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
             },
-        });
+        );
         if (!response.ok) {
             throw new Error('Gagal memuat data sesi online');
         }
@@ -195,7 +207,10 @@ const kickSession = () => {
                 void fetchSessions(true);
             },
             onError: (errors) => {
-                toast.error((errors as any)?.session_id || 'Gagal mengeluarkan sesi pengguna.');
+                toast.error(
+                    (errors as any)?.session_id ||
+                        'Gagal mengeluarkan sesi pengguna.',
+                );
             },
             onFinish: () => {
                 isKicking.value = false;
@@ -224,9 +239,12 @@ onUnmounted(() => {
 });
 
 const roleBadgeClass = (role: string) => {
-    if (role === 'super_admin') return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/25';
-    if (role === 'admin') return 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25';
-    if (role === 'parent') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
+    if (role === 'super_admin')
+        return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/25';
+    if (role === 'admin')
+        return 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/25';
+    if (role === 'parent')
+        return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
     return 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25';
 };
 </script>
@@ -234,24 +252,46 @@ const roleBadgeClass = (role: string) => {
 <template>
     <Head title="Pengguna Online" />
 
-    <div class="p-4 sm:p-6 space-y-4">
+    <div class="space-y-4 p-4 sm:p-6">
         <!-- Header Bersih -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
             <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">Pengguna Sedang Online</h1>
-                <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Pantau sesi aktif portal sans-parent, perangkat, IP address, anomali login, dan kontrol Force Logout.
+                <h1
+                    class="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl"
+                >
+                    Pengguna Sedang Online
+                </h1>
+                <p class="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    Pantau sesi aktif portal sans-parent, perangkat, IP address,
+                    anomali login, dan kontrol Force Logout.
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <label class="inline-flex items-center gap-2 px-3 h-9 rounded-xl border border-border/80 bg-card text-xs font-semibold text-foreground cursor-pointer select-none">
-                    <input v-model="autoRefresh" type="checkbox" class="rounded border-border text-emerald-600 focus:ring-emerald-500" />
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <label
+                    class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold text-foreground select-none"
+                >
+                    <input
+                        v-model="autoRefresh"
+                        type="checkbox"
+                        class="rounded border-border text-emerald-600 focus:ring-emerald-500"
+                    />
                     <span>Auto-refresh (15 dtk)</span>
                 </label>
 
-                <Button variant="default" size="sm" class="h-9 rounded-xl gap-1.5 cursor-pointer" :disabled="isLoading" @click="fetchSessions()">
-                    <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isLoading }" />
+                <Button
+                    variant="default"
+                    size="sm"
+                    class="h-9 cursor-pointer gap-1.5 rounded-xl"
+                    :disabled="isLoading"
+                    @click="fetchSessions()"
+                >
+                    <RefreshCw
+                        class="h-3.5 w-3.5"
+                        :class="{ 'animate-spin': isLoading }"
+                    />
                     <span>Segarkan</span>
                 </Button>
             </div>
@@ -260,28 +300,38 @@ const roleBadgeClass = (role: string) => {
         <!-- Banner Peringatan Anomali -->
         <div
             v-if="counts.anomalies > 0"
-            class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-200"
+            class="flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-rose-800 sm:flex-row sm:items-center sm:justify-between dark:text-rose-200"
         >
-            <div class="flex items-start sm:items-center gap-2.5">
-                <ShieldAlert class="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
+            <div class="flex items-start gap-2.5 sm:items-center">
+                <ShieldAlert
+                    class="mt-0.5 h-5 w-5 shrink-0 text-rose-600 sm:mt-0 dark:text-rose-400"
+                />
                 <div class="text-xs">
-                    <span class="font-extrabold">Terdeteksi {{ counts.anomalies }} sesi mencurigakan / anomali</span>
-                    <span class="text-rose-700/90 dark:text-rose-200/80 block sm:inline sm:ml-1">
-                        (akun tanpa data anak, user-agent bot, multi-IP bersamaan, atau akun tidak dikenal).
+                    <span class="font-extrabold"
+                        >Terdeteksi {{ counts.anomalies }} sesi mencurigakan /
+                        anomali</span
+                    >
+                    <span
+                        class="block text-rose-700/90 sm:ml-1 sm:inline dark:text-rose-200/80"
+                    >
+                        (akun tanpa data anak, user-agent bot, multi-IP
+                        bersamaan, atau akun tidak dikenal).
                     </span>
                 </div>
             </div>
             <button
                 type="button"
                 @click="selectRole('anomalies')"
-                class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                class="shrink-0 cursor-pointer rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-700"
             >
                 Lihat Sesi Anomali ({{ counts.anomalies }})
             </button>
         </div>
 
         <!-- Toolbar Rapi: Tab Role + Rentang Aktif + Pencarian -->
-        <div class="rounded-2xl border border-border/80 bg-card p-3.5 space-y-3 shadow-2xs">
+        <div
+            class="space-y-3 rounded-2xl border border-border/80 bg-card p-3.5 shadow-2xs"
+        >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <!-- Filter Role Pills -->
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -290,22 +340,26 @@ const roleBadgeClass = (role: string) => {
                         :key="tab.key"
                         type="button"
                         @click="selectRole(tab.key)"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                         :class="
                             activeRole === tab.key
                                 ? tab.danger
-                                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                                    : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                    ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
+                                    : 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
                                 : tab.danger && tab.count > 0
-                                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20'
-                                  : 'bg-muted/40 text-muted-foreground border-border/70 hover:bg-muted hover:text-foreground'
+                                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'
+                                  : 'border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
                         "
                     >
-                        <AlertTriangle v-if="tab.danger" class="w-3.5 h-3.5" />
+                        <AlertTriangle v-if="tab.danger" class="h-3.5 w-3.5" />
                         <span>{{ tab.label }}</span>
                         <span
-                            class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none"
-                            :class="activeRole === tab.key ? 'bg-white/20 text-white' : 'bg-background/80 text-foreground'"
+                            class="rounded-md px-1.5 py-0.5 text-[10px] leading-none font-extrabold"
+                            :class="
+                                activeRole === tab.key
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-background/80 text-foreground'
+                            "
                         >
                             {{ tab.count }}
                         </span>
@@ -313,20 +367,26 @@ const roleBadgeClass = (role: string) => {
                 </div>
 
                 <span class="text-[11px] font-medium text-muted-foreground">
-                    Diperbarui: <strong class="text-foreground">{{ refreshedAt }}</strong>
+                    Diperbarui:
+                    <strong class="text-foreground">{{ refreshedAt }}</strong>
                 </span>
             </div>
 
             <!-- Baris 2: Rentang Aktif (1 Baris) + Input Pencarian -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pt-2 border-t border-border/60">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">Rentang:</span>
+            <div
+                class="flex flex-col justify-between gap-2.5 border-t border-border/60 pt-2 lg:flex-row lg:items-center"
+            >
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span
+                        class="mr-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase"
+                        >Rentang:</span
+                    >
                     <button
                         v-for="opt in windowOptions"
                         :key="opt.value"
                         type="button"
                         @click="selectWindow(opt.value)"
-                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+                        class="cursor-pointer rounded-xl px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors"
                         :class="
                             activeWindow === opt.value
                                 ? 'bg-indigo-600 text-white shadow-xs'
@@ -338,41 +398,59 @@ const roleBadgeClass = (role: string) => {
                 </div>
 
                 <div class="relative w-full lg:w-80">
-                    <Search class="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    />
                     <input
                         v-model="search"
                         type="text"
                         placeholder="Cari nama, email, nama anak, IP, perangkat..."
                         @input="onSearchInput"
-                        class="w-full h-9 pl-9 pr-8 rounded-xl border border-border/80 bg-background text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                        class="h-9 w-full rounded-xl border border-border/80 bg-background pr-8 pl-9 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-emerald-500/40 focus:outline-none"
                     />
                     <button
                         v-if="search"
                         type="button"
                         @click="clearSearch"
-                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                        class="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
                     >
-                        <X class="w-3.5 h-3.5" />
+                        <X class="h-3.5 w-3.5" />
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Tabel Daftar Sesi Online -->
-        <div class="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
-            <div v-if="sessionsList.length === 0" class="py-14 px-6 text-center space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
-                    <Users class="w-6 h-6" />
+        <div
+            class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs"
+        >
+            <div
+                v-if="sessionsList.length === 0"
+                class="space-y-2 px-6 py-14 text-center"
+            >
+                <div
+                    class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
+                >
+                    <Users class="h-6 w-6" />
                 </div>
-                <p class="text-sm font-bold text-foreground">Tidak ada pengguna aktif pada filter ini</p>
-                <p class="text-xs text-muted-foreground">Coba perbesar rentang waktu aktif atau ubah kata kunci pencarian.</p>
+                <p class="text-sm font-bold text-foreground">
+                    Tidak ada pengguna aktif pada filter ini
+                </p>
+                <p class="text-xs text-muted-foreground">
+                    Coba perbesar rentang waktu aktif atau ubah kata kunci
+                    pencarian.
+                </p>
             </div>
 
             <div v-else class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full border-collapse text-left">
                     <thead>
-                        <tr class="border-b border-border/70 bg-muted/35 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
-                            <th class="px-4 py-3">Pengguna &amp; Keterkaitan Anak</th>
+                        <tr
+                            class="border-b border-border/70 bg-muted/35 text-[11px] font-extrabold tracking-wider text-muted-foreground uppercase"
+                        >
+                            <th class="px-4 py-3">
+                                Pengguna &amp; Keterkaitan Anak
+                            </th>
                             <th class="px-4 py-3">Role / Status</th>
                             <th class="px-4 py-3">Perangkat &amp; Browser</th>
                             <th class="px-4 py-3">IP &amp; Terakhir Aktif</th>
@@ -395,55 +473,94 @@ const roleBadgeClass = (role: string) => {
                             <td class="px-4 py-3.5 align-top">
                                 <div class="flex items-start gap-2.5">
                                     <span
-                                        class="mt-1.5 w-2 h-2 rounded-full shrink-0"
-                                        :class="item.is_suspicious ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'"
+                                        class="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                                        :class="
+                                            item.is_suspicious
+                                                ? 'animate-pulse bg-rose-500'
+                                                : 'bg-emerald-500'
+                                        "
                                     ></span>
                                     <div class="min-w-0 space-y-1">
-                                        <div class="font-extrabold text-foreground text-[13px] flex items-center gap-2 flex-wrap">
+                                        <div
+                                            class="flex flex-wrap items-center gap-2 text-[13px] font-extrabold text-foreground"
+                                        >
                                             <span>{{ item.name }}</span>
                                             <span
                                                 v-if="item.is_current_session"
-                                                class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"
+                                                class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
                                             >
                                                 Sesi Anda
                                             </span>
                                         </div>
-                                        <div class="text-[11px] text-muted-foreground">
-                                            {{ item.email || item.phone || `ID #${item.user_id}` }}
+                                        <div
+                                            class="text-[11px] text-muted-foreground"
+                                        >
+                                            {{
+                                                item.email ||
+                                                item.phone ||
+                                                `ID #${item.user_id}`
+                                            }}
                                         </div>
 
                                         <!-- Preview Anak terhubung (untuk Wali Murid) -->
-                                        <div v-if="item.students_preview.length > 0" class="flex flex-wrap gap-1 pt-0.5">
+                                        <div
+                                            v-if="
+                                                item.students_preview.length > 0
+                                            "
+                                            class="flex flex-wrap gap-1 pt-0.5"
+                                        >
                                             <span
-                                                v-for="(stu, idx) in item.students_preview"
+                                                v-for="(
+                                                    stu, idx
+                                                ) in item.students_preview"
                                                 :key="idx"
-                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-muted-foreground text-[10px] font-semibold"
+                                                class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
                                             >
-                                                {{ stu.name }} ({{ stu.unit }}{{ stu.classroom ? ` • ${stu.classroom}` : '' }})
+                                                {{ stu.name }} ({{ stu.unit
+                                                }}{{
+                                                    stu.classroom
+                                                        ? ` • ${stu.classroom}`
+                                                        : ''
+                                                }})
                                             </span>
                                             <span
-                                                v-if="item.students_count > item.students_preview.length"
+                                                v-if="
+                                                    item.students_count >
+                                                    item.students_preview.length
+                                                "
                                                 class="text-[10px] font-semibold text-muted-foreground"
                                             >
-                                                +{{ item.students_count - item.students_preview.length }} lainnya
+                                                +{{
+                                                    item.students_count -
+                                                    item.students_preview.length
+                                                }}
+                                                lainnya
                                             </span>
                                         </div>
 
                                         <!-- Anomali Badges & Detail -->
-                                        <div v-if="item.is_suspicious" class="space-y-1 pt-1">
+                                        <div
+                                            v-if="item.is_suspicious"
+                                            class="space-y-1 pt-1"
+                                        >
                                             <div class="flex flex-wrap gap-1">
                                                 <span
                                                     v-for="anom in item.anomalies"
                                                     :key="anom.code"
-                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold"
+                                                    class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
                                                     :class="
-                                                        anom.severity === 'critical'
+                                                        anom.severity ===
+                                                        'critical'
                                                             ? 'bg-rose-600 text-white'
-                                                            : 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                                                            : 'border border-amber-500/30 bg-amber-500/20 text-amber-800 dark:text-amber-300'
                                                     "
                                                 >
-                                                    <AlertTriangle class="w-3 h-3" />
-                                                    <span>{{ anom.label }}</span>
+                                                    <AlertTriangle
+                                                        class="h-3 w-3"
+                                                    />
+                                                    <span>{{
+                                                        anom.label
+                                                    }}</span>
                                                 </span>
                                             </div>
                                             <p
@@ -460,7 +577,7 @@ const roleBadgeClass = (role: string) => {
 
                             <td class="px-4 py-3.5 align-top whitespace-nowrap">
                                 <span
-                                    class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold"
+                                    class="inline-flex items-center rounded-lg border px-2.5 py-1 text-[11px] font-bold"
                                     :class="roleBadgeClass(item.role)"
                                 >
                                     {{ item.role_label }}
@@ -469,39 +586,75 @@ const roleBadgeClass = (role: string) => {
 
                             <td class="px-4 py-3.5 align-top">
                                 <div class="flex items-start gap-2">
-                                    <span class="p-1.5 rounded-lg bg-muted/60 text-muted-foreground shrink-0 mt-0.5">
-                                        <Bot v-if="item.device_type === 'bot'" class="w-4 h-4 text-rose-500" />
-                                        <Smartphone v-else-if="item.device_type === 'mobile'" class="w-4 h-4" />
-                                        <Tablet v-else-if="item.device_type === 'tablet'" class="w-4 h-4" />
-                                        <Laptop v-else class="w-4 h-4" />
+                                    <span
+                                        class="mt-0.5 shrink-0 rounded-lg bg-muted/60 p-1.5 text-muted-foreground"
+                                    >
+                                        <Bot
+                                            v-if="item.device_type === 'bot'"
+                                            class="h-4 w-4 text-rose-500"
+                                        />
+                                        <Smartphone
+                                            v-else-if="
+                                                item.device_type === 'mobile'
+                                            "
+                                            class="h-4 w-4"
+                                        />
+                                        <Tablet
+                                            v-else-if="
+                                                item.device_type === 'tablet'
+                                            "
+                                            class="h-4 w-4"
+                                        />
+                                        <Laptop v-else class="h-4 w-4" />
                                     </span>
                                     <div class="min-w-0">
-                                        <div class="font-bold text-foreground">{{ item.device_label }} • {{ item.os_label }}</div>
-                                        <div class="text-[11px] text-muted-foreground">{{ item.browser_label }}</div>
+                                        <div class="font-bold text-foreground">
+                                            {{ item.device_label }} •
+                                            {{ item.os_label }}
+                                        </div>
+                                        <div
+                                            class="text-[11px] text-muted-foreground"
+                                        >
+                                            {{ item.browser_label }}
+                                        </div>
                                     </div>
                                 </div>
                             </td>
 
                             <td class="px-4 py-3.5 align-top whitespace-nowrap">
-                                <div class="font-mono font-bold text-foreground">{{ item.ip_address }}</div>
-                                <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                <div
+                                    class="font-mono font-bold text-foreground"
+                                >
+                                    {{ item.ip_address }}
+                                </div>
+                                <div
+                                    class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"
+                                >
                                     {{ item.last_activity_human }}
-                                    <span class="text-muted-foreground font-normal">({{ item.last_activity_clock }})</span>
+                                    <span
+                                        class="font-normal text-muted-foreground"
+                                        >({{ item.last_activity_clock }})</span
+                                    >
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
-                                <span v-if="item.is_current_session" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <td
+                                class="px-4 py-3.5 text-right align-top whitespace-nowrap"
+                            >
+                                <span
+                                    v-if="item.is_current_session"
+                                    class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400"
+                                >
                                     Sesi Aktif Ini
                                 </span>
                                 <Button
                                     v-else
                                     variant="destructive"
                                     size="sm"
-                                    class="h-8 rounded-xl gap-1.5 text-xs font-bold cursor-pointer"
+                                    class="h-8 cursor-pointer gap-1.5 rounded-xl text-xs font-bold"
                                     @click="confirmTarget = item"
                                 >
-                                    <LogOut class="w-3.5 h-3.5" />
+                                    <LogOut class="h-3.5 w-3.5" />
                                     <span>Force Logout</span>
                                 </Button>
                             </td>
@@ -515,31 +668,60 @@ const roleBadgeClass = (role: string) => {
     <!-- Modal Konfirmasi Force Logout -->
     <div
         v-if="confirmTarget"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         @click.self="confirmTarget = null"
     >
-        <div class="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl space-y-4">
+        <div
+            class="w-full max-w-md space-y-4 rounded-2xl border border-border bg-card p-5 shadow-2xl"
+        >
             <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                    <Activity class="w-5 h-5" />
+                <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                >
+                    <Activity class="h-5 w-5" />
                 </div>
                 <div>
-                    <h3 class="text-base font-extrabold text-foreground">Keluarkan Sesi Pengguna?</h3>
-                    <p class="text-xs text-muted-foreground mt-1">
-                        Pengguna <strong class="text-foreground">{{ confirmTarget.name }}</strong> (IP
-                        <span class="font-mono">{{ confirmTarget.ip_address }}</span
-                        >) akan langsung keluar dari portal dan harus login ulang.
+                    <h3 class="text-base font-extrabold text-foreground">
+                        Keluarkan Sesi Pengguna?
+                    </h3>
+                    <p class="mt-1 text-xs text-muted-foreground">
+                        Pengguna
+                        <strong class="text-foreground">{{
+                            confirmTarget.name
+                        }}</strong>
+                        (IP
+                        <span class="font-mono">{{
+                            confirmTarget.ip_address
+                        }}</span
+                        >) akan langsung keluar dari portal dan harus login
+                        ulang.
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
-                <Button variant="outline" size="sm" class="rounded-xl cursor-pointer" :disabled="isKicking" @click="confirmTarget = null">
+            <div
+                class="flex items-center justify-end gap-2 border-t border-border/60 pt-2"
+            >
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="cursor-pointer rounded-xl"
+                    :disabled="isKicking"
+                    @click="confirmTarget = null"
+                >
                     Batal
                 </Button>
-                <Button variant="destructive" size="sm" class="rounded-xl gap-1.5 cursor-pointer" :disabled="isKicking" @click="kickSession">
-                    <LogOut class="w-3.5 h-3.5" />
-                    <span>{{ isKicking ? 'Memproses...' : 'Ya, Keluarkan Sesi' }}</span>
+                <Button
+                    variant="destructive"
+                    size="sm"
+                    class="cursor-pointer gap-1.5 rounded-xl"
+                    :disabled="isKicking"
+                    @click="kickSession"
+                >
+                    <LogOut class="h-3.5 w-3.5" />
+                    <span>{{
+                        isKicking ? 'Memproses...' : 'Ya, Keluarkan Sesi'
+                    }}</span>
                 </Button>
             </div>
         </div>

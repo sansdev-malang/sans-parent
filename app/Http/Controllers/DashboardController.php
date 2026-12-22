@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\DigitalPickup;
 use App\Models\SchoolUnit;
+use App\Models\Student;
+use App\Models\UnitDatabaseConnection;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
@@ -113,7 +114,7 @@ class DashboardController extends Controller
 
             if (! empty($name)) {
                 return DB::connection($unit)->table('students')
-                    ->where('full_name', 'like', '%' . trim($name) . '%')
+                    ->where('full_name', 'like', '%'.trim($name).'%')
                     ->first();
             }
         } catch (\Throwable $e) {
@@ -180,7 +181,7 @@ class DashboardController extends Controller
                         default => ($unit === 'paud' && (strtoupper((string) ($c->sub_unit ?? '')) === 'DAYCARE')) ? 'Daycare' : 'Reguler',
                     };
 
-                    $formattedClassName = \App\Models\Student::formatClassroomName($c, $unit);
+                    $formattedClassName = Student::formatClassroomName($c, $unit);
 
                     // Cari employee_id wali kelas dari classrooms.homeroom_teacher_id atau homeroom_assignments
                     $empId = $c->homeroom_teacher_id ?? null;
@@ -205,7 +206,7 @@ class DashboardController extends Controller
                                 $contacts[] = [
                                     'id' => $emp->id,
                                     'name' => $teacherName,
-                                    'role' => ($typeLabel === 'Daycare' ? 'Pendidik Pengasuh ' : 'Wali Kelas ') . $formattedClassName,
+                                    'role' => ($typeLabel === 'Daycare' ? 'Pendidik Pengasuh ' : 'Wali Kelas ').$formattedClassName,
                                     'phone' => $emp->phone ?: null,
                                     'wa_url' => $this->formatWhatsappUrl($emp->phone),
                                 ];
@@ -249,7 +250,7 @@ class DashboardController extends Controller
             if ($activeAy) {
                 $academicYearName = $activeAy->name ?: $academicYearName;
                 if (! empty($activeAy->semester)) {
-                    $semesterLabel = 'Semester ' . ucfirst(strtolower((string) $activeAy->semester));
+                    $semesterLabel = 'Semester '.ucfirst(strtolower((string) $activeAy->semester));
                 }
             }
 
@@ -257,7 +258,8 @@ class DashboardController extends Controller
             if ($activeSem && ! empty($activeSem->name)) {
                 $semesterLabel = $activeSem->name;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         return [$academicYearName, $semesterLabel];
     }
@@ -269,7 +271,7 @@ class DashboardController extends Controller
     {
         // Resolusi foto dari unit DB atau student lokal (mendukung lintas storage unit/portal)
         $rawPhoto = $unitStudent?->student_photo_url ?? ($unitStudent?->photo_url ?? ($unitStudent?->student_photo ?? $student?->photo_url));
-        $photoUrl = \App\Models\Student::resolveMediaUrl($rawPhoto ? (string) $rawPhoto : null, $unit);
+        $photoUrl = Student::resolveMediaUrl($rawPhoto ? (string) $rawPhoto : null, $unit);
 
         // Hitung persentase kelengkapan Buku Induk (9 indikator pokok)
         $dossierChecklist = [
@@ -287,7 +289,7 @@ class DashboardController extends Controller
         $totalChecklist = count($dossierChecklist);
         $completenessPercent = (int) round(($filledCount / $totalChecklist) * 100);
 
-        $normalizedStatus = $student?->status ?: \App\Models\Student::normalizeUnitStatus($unitStudent?->status ?? 'aktif');
+        $normalizedStatus = $student?->status ?: Student::normalizeUnitStatus($unitStudent?->status ?? 'aktif');
 
         return [
             'name' => $unitStudent?->full_name ?? $student?->name ?? 'Ananda',
@@ -322,11 +324,11 @@ class DashboardController extends Controller
 
         try {
             $pickup = DigitalPickup::where(function ($q) use ($student) {
-                    if (! empty($student->nis)) {
-                        $q->where('nis', $student->nis);
-                    }
-                    $q->orWhere('student_id', $student->id);
-                })
+                if (! empty($student->nis)) {
+                    $q->where('nis', $student->nis);
+                }
+                $q->orWhere('student_id', $student->id);
+            })
                 ->whereDate('pickup_date', now()->toDateString())
                 ->whereIn('status', ['pending', 'called', 'completed'])
                 ->latest()
@@ -343,9 +345,9 @@ class DashboardController extends Controller
                 'method_label' => $pickup->method_label,
                 'picker_name' => $pickup->picker_name,
                 'pickup_time_limit' => $pickup->pickup_time_limit,
-                'called_at' => $pickup->called_at?->format('H:i') . ' WIB',
+                'called_at' => $pickup->called_at?->format('H:i').' WIB',
                 'call_count' => $pickup->call_count,
-                'completed_at' => $pickup->completed_at?->format('H:i') . ' WIB',
+                'completed_at' => $pickup->completed_at?->format('H:i').' WIB',
             ];
         } catch (\Throwable $e) {
             return null;
@@ -367,7 +369,7 @@ class DashboardController extends Controller
                 ->where('student_id', $unitStudent->id)
                 ->where(function ($q) use ($today) {
                     $q->where('end_date', '>=', $today)
-                      ->orWhere('status', 'pending');
+                        ->orWhere('status', 'pending');
                 })
                 ->orderByDesc('created_at')
                 ->first();
@@ -517,7 +519,7 @@ class DashboardController extends Controller
                     'status' => 'pending',
                     'status_label' => 'Belum Diabsen Hari Ini',
                     'recorded_by' => $teacherName ?: 'Wali Kelas',
-                    'note' => 'Terakhir tercatat: ' . Carbon::parse($rawLatestAtt->date)->translatedFormat('d M Y') . ' (' . $lastStatusLabel . ')',
+                    'note' => 'Terakhir tercatat: '.Carbon::parse($rawLatestAtt->date)->translatedFormat('d M Y').' ('.$lastStatusLabel.')',
                 ];
             }
 
@@ -566,13 +568,14 @@ class DashboardController extends Controller
 
             return [
                 'last_check' => Carbon::parse($rawDdtk->date)->translatedFormat('d F Y'),
-                'height' => $heightNum > 0 ? rtrim(rtrim((string) $rawDdtk->height, '0'), '.') . ' cm' : '-',
-                'weight' => $weightNum > 0 ? rtrim(rtrim((string) $rawDdtk->weight, '0'), '.') . ' kg' : '-',
-                'head_circumference' => ! empty($rawDdtk->head_circumference) ? rtrim(rtrim((string) $rawDdtk->head_circumference, '0'), '.') . ' cm' : null,
+                'height' => $heightNum > 0 ? rtrim(rtrim((string) $rawDdtk->height, '0'), '.').' cm' : '-',
+                'weight' => $weightNum > 0 ? rtrim(rtrim((string) $rawDdtk->weight, '0'), '.').' kg' : '-',
+                'head_circumference' => ! empty($rawDdtk->head_circumference) ? rtrim(rtrim((string) $rawDdtk->head_circumference, '0'), '.').' cm' : null,
                 'notes' => $rawDdtk->notes ?? $rawDdtk->physical_notes ?? 'Tercatat di rekam tumbuh kembang PAUD',
             ];
         } catch (\Throwable $e) {
             report($e);
+
             return null;
         }
     }
@@ -689,7 +692,8 @@ class DashboardController extends Controller
                         ->count();
                     $readyCount += ($reportCardsCount + ($relCount > 0 ? 1 : 0));
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         return [
@@ -697,7 +701,7 @@ class DashboardController extends Controller
             'semester_label' => $semesterLabel,
             'ready_count' => $readyCount,
             'is_available' => $readyCount > 0,
-            'status_label' => $readyCount > 0 ? $readyCount . ' Rapor Tersedia' : 'Menunggu Penerbitan',
+            'status_label' => $readyCount > 0 ? $readyCount.' Rapor Tersedia' : 'Menunggu Penerbitan',
         ];
     }
 
@@ -720,11 +724,11 @@ class DashboardController extends Controller
                 ->where('is_active', 1)
                 ->where(function ($q) {
                     $q->whereNull('publish_date')
-                      ->orWhere('publish_date', '<=', now());
+                        ->orWhere('publish_date', '<=', now());
                 })
                 ->where(function ($q) {
                     $q->whereNull('expiry_date')
-                      ->orWhere('expiry_date', '>=', now()->toDateString());
+                        ->orWhere('expiry_date', '>=', now()->toDateString());
                 })
                 ->orderByDesc('is_pinned')
                 ->orderByDesc('publish_date')
@@ -735,12 +739,14 @@ class DashboardController extends Controller
                         return true;
                     }
                     $targetIds = array_map('intval', json_decode((string) ($item->target_classroom_ids ?? '[]'), true) ?: []);
+
                     return ! empty(array_intersect($studentClassroomIds, $targetIds));
                 })
                 ->take(3);
 
             return $rawAnnouncements->values()->map(function ($pa) {
                 $dt = $pa->publish_date ? Carbon::parse($pa->publish_date) : Carbon::parse($pa->created_at);
+
                 return [
                     'id' => $pa->id,
                     'title' => $pa->title,
@@ -782,7 +788,7 @@ class DashboardController extends Controller
     /**
      * Mengambil riwayat kelas & jenjang pendidikan dari student_classroom_histories lintas unit (KB -> TK -> SD -> SMP).
      */
-    protected function resolveAcademicTimeline(?\App\Models\Student $student): array
+    protected function resolveAcademicTimeline(?Student $student): array
     {
         if (! $student) {
             return [];
@@ -798,7 +804,7 @@ class DashboardController extends Controller
             }
 
             try {
-                $dbConn = \App\Models\UnitDatabaseConnection::where('unit_key', $unit)->first();
+                $dbConn = UnitDatabaseConnection::where('unit_key', $unit)->first();
                 if ($dbConn) {
                     $dbConn->applyRuntimeConfig();
                 }
@@ -836,7 +842,7 @@ class DashboardController extends Controller
 
                     $clsRow = $h->classroom_id ? $unitClassrooms->get($h->classroom_id) : null;
                     $formattedCls = $clsRow
-                        ? \App\Models\Student::formatClassroomName($clsRow, $unit)
+                        ? Student::formatClassroomName($clsRow, $unit)
                         : ($h->classroom_name ?: $enroll->classroom);
 
                     $timeline[] = [
@@ -855,7 +861,7 @@ class DashboardController extends Controller
                         'status_label' => $statusLabel,
                         'start_date' => $h->start_date ? Carbon::parse($h->start_date)->translatedFormat('d M Y') : null,
                         'end_date' => $h->end_date ? Carbon::parse($h->end_date)->translatedFormat('d M Y') : null,
-                        'sort_key' => ($h->start_date ?: '0000-00-00') . '_' . str_pad((string) $h->id, 8, '0', STR_PAD_LEFT),
+                        'sort_key' => ($h->start_date ?: '0000-00-00').'_'.str_pad((string) $h->id, 8, '0', STR_PAD_LEFT),
                         'notes' => $h->notes,
                     ];
                 }
@@ -874,10 +880,10 @@ class DashboardController extends Controller
      */
     protected function formatEmployeeName(object $emp): string
     {
-        $prefix = ! empty($emp->front_title) ? trim($emp->front_title) . ' ' : '';
-        $suffix = ! empty($emp->back_title) ? ', ' . trim($emp->back_title) : '';
+        $prefix = ! empty($emp->front_title) ? trim($emp->front_title).' ' : '';
+        $suffix = ! empty($emp->back_title) ? ', '.trim($emp->back_title) : '';
 
-        return trim($prefix . trim((string) ($emp->name ?? '')) . $suffix);
+        return trim($prefix.trim((string) ($emp->name ?? '')).$suffix);
     }
 
     /**
@@ -895,11 +901,11 @@ class DashboardController extends Controller
         }
 
         if (str_starts_with($digits, '0')) {
-            $digits = '62' . substr($digits, 1);
+            $digits = '62'.substr($digits, 1);
         } elseif (str_starts_with($digits, '8')) {
-            $digits = '62' . $digits;
+            $digits = '62'.$digits;
         }
 
-        return 'https://wa.me/' . $digits;
+        return 'https://wa.me/'.$digits;
     }
 }

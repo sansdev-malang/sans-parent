@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsurePortalFeatureEnabled;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -24,8 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
-            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-            'portal.feature' => \App\Http\Middleware\EnsurePortalFeatureEnabled::class,
+            'admin' => EnsureUserIsAdmin::class,
+            'portal.feature' => EnsurePortalFeatureEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

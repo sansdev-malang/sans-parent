@@ -175,18 +175,18 @@ class Student extends Model
     {
         $cleanNik = preg_replace('/\D/', '', (string) $nik);
         if (strlen($cleanNik) >= 12) {
-            return 'nik_' . $cleanNik;
+            return 'nik_'.$cleanNik;
         }
 
         $cleanNisn = preg_replace('/\D/', '', (string) $nisn);
         if (strlen($cleanNisn) >= 8) {
-            return 'nisn_' . $cleanNisn;
+            return 'nisn_'.$cleanNisn;
         }
 
         $normName = strtolower(trim(preg_replace('/\s+/', ' ', $name)));
         $dob = $birthDate ? substr((string) $birthDate, 0, 10) : '';
 
-        return 'child_' . sha1($normName . '|' . $dob);
+        return 'child_'.sha1($normName.'|'.$dob);
     }
 
     public function isActive(): bool
@@ -358,7 +358,7 @@ class Student extends Model
         }
 
         if (Storage::disk('public')->exists($rel)) {
-            return '/storage/' . $rel;
+            return '/storage/'.$rel;
         }
 
         $unit = strtolower(trim($unit));
@@ -369,7 +369,7 @@ class Student extends Model
             }
         }
 
-        return '/storage/' . $rel;
+        return '/storage/'.$rel;
     }
 
     /**
@@ -388,7 +388,7 @@ class Student extends Model
                 return;
             }
 
-            $destPath = $unitPublicRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($relativePath, '/'));
+            $destPath = $unitPublicRoot.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, ltrim($relativePath, '/'));
             $destDir = dirname($destPath);
             if (! is_dir($destDir)) {
                 @mkdir($destDir, 0775, true);

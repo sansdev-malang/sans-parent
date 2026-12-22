@@ -8,7 +8,6 @@ use App\Models\SchoolUnit;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class PortalSettingController extends Controller
@@ -46,7 +45,7 @@ class PortalSettingController extends Controller
             $availableUnits = [
                 [
                     'value' => $selectedUnit,
-                    'label' => $matchedUnit?->name ?: strtoupper($selectedUnit) . ' Anak Saleh',
+                    'label' => $matchedUnit?->name ?: strtoupper($selectedUnit).' Anak Saleh',
                     'short_name' => $matchedUnit?->short_name ?: strtoupper($selectedUnit),
                     'badge' => $matchedUnit?->level ?: 'Unit Anda',
                 ],
@@ -108,6 +107,6 @@ class PortalSettingController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Pengaturan portal untuk unit ' . strtoupper($unit) . ' berhasil disimpan.');
+        return back()->with('success', 'Pengaturan portal untuk unit '.strtoupper($unit).' berhasil disimpan.');
     }
 }

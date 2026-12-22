@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
@@ -10,7 +11,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
@@ -73,7 +73,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             // 1. Cek apakah kredensial yang dimasukkan adalah NIS atau NISN Siswa (case-insensitive)
             $cleanLogin = strtolower($login);
-            $student = \App\Models\Student::whereRaw('LOWER(nis) = ?', [$cleanLogin])
+            $student = Student::whereRaw('LOWER(nis) = ?', [$cleanLogin])
                 ->orWhereRaw('LOWER(nisn) = ?', [$cleanLogin])
                 ->first();
 
@@ -134,7 +134,7 @@ class FortifyServiceProvider extends ServiceProvider
 
                         // Tautkan saudara kandung jika memiliki No. KK atau No. HP orang tua yang sama
                         if ($student->no_kk || $student->parent_phone) {
-                            $siblings = \App\Models\Student::where('id', '!=', $student->id)
+                            $siblings = Student::where('id', '!=', $student->id)
                                 ->where(function ($q) use ($student) {
                                     if ($student->no_kk) {
                                         $q->where('no_kk', $student->no_kk);

@@ -84,55 +84,93 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const page = usePage<{ auth: Auth }>();
-const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent);
+const activeStudent = computed<Student | null>(
+    () => page.props.auth?.activeStudent,
+);
 </script>
 
 <template>
     <Head title="Tumbuh Kembang" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="w-full flex-1 space-y-5 p-4 font-sans sm:p-6 lg:p-8">
         <!-- Header Halaman (Kompak & Rapi) -->
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between pb-4 border-b border-border/60 gap-3">
+        <div
+            class="flex flex-col justify-between gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end"
+        >
             <div class="space-y-0.5">
-                <p class="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+                <p
+                    class="text-[11px] font-medium tracking-wider text-muted-foreground uppercase"
+                >
                     Kesehatan & Antropometri SDIDTK Siswa
                 </p>
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                <h1
+                    class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
                     Tumbuh Kembang
                 </h1>
                 <p class="text-xs text-muted-foreground">
-                    <strong class="font-semibold text-foreground">{{ activeStudent?.name }}</strong>
-                    &bull; {{ activeStudent?.classroom }} &bull; Rekam antropometri standar WHO & Kemenkes
+                    <strong class="font-semibold text-foreground">{{
+                        activeStudent?.name
+                    }}</strong>
+                    &bull; {{ activeStudent?.classroom }} &bull; Rekam
+                    antropometri standar WHO & Kemenkes
                 </p>
             </div>
 
-            <div v-if="isPaud && latest" class="text-left sm:text-right text-xs text-muted-foreground">
+            <div
+                v-if="isPaud && latest"
+                class="text-left text-xs text-muted-foreground sm:text-right"
+            >
                 <p class="text-[10px]">Pemeriksaan Terakhir</p>
-                <p class="font-semibold text-foreground text-xs sm:text-sm">{{ latest.check_date }}</p>
+                <p class="text-xs font-semibold text-foreground sm:text-sm">
+                    {{ latest.check_date }}
+                </p>
             </div>
         </div>
 
         <!-- State Khusus Non-PAUD (DDTK hanya untuk jenjang PAUD) -->
         <div v-if="!isPaud" class="py-8">
-            <div class="max-w-2xl mx-auto rounded-2xl border border-border/70 bg-card p-6 sm:p-8 text-center space-y-4 shadow-xs">
-                <div class="mx-auto w-12 h-12 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-600">
-                    <HeartPulse class="w-6 h-6" />
+            <div
+                class="mx-auto max-w-2xl space-y-4 rounded-2xl border border-border/70 bg-card p-6 text-center shadow-xs sm:p-8"
+            >
+                <div
+                    class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600"
+                >
+                    <HeartPulse class="h-6 w-6" />
                 </div>
                 <div class="space-y-1.5">
-                    <h3 class="text-base font-bold text-foreground">Layanan DDTK Hanya Berlaku untuk Jenjang PAUD</h3>
-                    <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
-                        Program Deteksi Dini Tumbuh Kembang (DDTK) dan antropometri balita diperuntukkan khusus bagi siswa pada jenjang PAUD. Untuk jenjang SD dan SMP, capaian belajar dapat dipantau melalui fitur <strong>Evaluasi CBT</strong> dan <strong>Rapor Digital</strong>.
+                    <h3 class="text-base font-bold text-foreground">
+                        Layanan DDTK Hanya Berlaku untuk Jenjang PAUD
+                    </h3>
+                    <p
+                        class="mx-auto max-w-lg text-xs leading-relaxed text-muted-foreground"
+                    >
+                        Program Deteksi Dini Tumbuh Kembang (DDTK) dan
+                        antropometri balita diperuntukkan khusus bagi siswa pada
+                        jenjang PAUD. Untuk jenjang SD dan SMP, capaian belajar
+                        dapat dipantau melalui fitur
+                        <strong>Evaluasi CBT</strong> dan
+                        <strong>Rapor Digital</strong>.
                     </p>
                 </div>
-                <div class="pt-2 flex flex-wrap justify-center items-center gap-2.5">
+                <div
+                    class="flex flex-wrap items-center justify-center gap-2.5 pt-2"
+                >
                     <Link href="/academics/cbt">
-                        <Button size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 cursor-pointer">
+                        <Button
+                            size="sm"
+                            class="h-9 cursor-pointer gap-1.5 rounded-xl text-xs font-semibold"
+                        >
                             <FileSpreadsheet class="h-4 w-4" />
                             <span>Lihat Nilai CBT & Asesmen</span>
                         </Button>
                     </Link>
                     <Link href="/reports">
-                        <Button variant="outline" size="sm" class="rounded-xl h-9 text-xs font-semibold gap-1.5 cursor-pointer">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="h-9 cursor-pointer gap-1.5 rounded-xl text-xs font-semibold"
+                        >
                             <GraduationCap class="h-4 w-4" />
                             <span>Lihat Dokumen Rapor</span>
                         </Button>
@@ -142,14 +180,25 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
         </div>
 
         <div v-else-if="!hasData || !latest" class="py-8">
-            <div class="max-w-2xl mx-auto rounded-2xl border border-border/70 bg-card p-6 sm:p-8 text-center space-y-3 shadow-xs">
-                <div class="mx-auto w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
-                    <HeartPulse class="w-6 h-6" />
+            <div
+                class="mx-auto max-w-2xl space-y-3 rounded-2xl border border-border/70 bg-card p-6 text-center shadow-xs sm:p-8"
+            >
+                <div
+                    class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground"
+                >
+                    <HeartPulse class="h-6 w-6" />
                 </div>
                 <div class="space-y-1">
-                    <h3 class="text-base font-bold text-foreground">Belum Ada Data Pengukuran DDTK / SDIDTK</h3>
-                    <p class="text-xs text-muted-foreground leading-relaxed max-w-lg mx-auto">
-                        Data tinggi badan, berat badan, lingkar kepala, dan hasil skrining kesehatan akan tampil otomatis di sini setelah dicatat oleh wali kelas atau tim pendamping PAUD pada database unit.
+                    <h3 class="text-base font-bold text-foreground">
+                        Belum Ada Data Pengukuran DDTK / SDIDTK
+                    </h3>
+                    <p
+                        class="mx-auto max-w-lg text-xs leading-relaxed text-muted-foreground"
+                    >
+                        Data tinggi badan, berat badan, lingkar kepala, dan
+                        hasil skrining kesehatan akan tampil otomatis di sini
+                        setelah dicatat oleh wali kelas atau tim pendamping PAUD
+                        pada database unit.
                     </p>
                 </div>
             </div>
@@ -157,137 +206,263 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
 
         <div v-else class="space-y-5">
             <!-- 6 Stat Metric Cards: TB, BB, LiKa, LiLA, IMT, Status Gizi -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
+            <div
+                class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-6"
+            >
                 <!-- 1. Tinggi Badan -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Tinggi Badan</span>
                         <TrendingUp class="h-3 w-3 text-cyan-600" />
                     </div>
                     <div>
-                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono">{{ latest.height }}</span>
-                        <span class="text-[10px] text-muted-foreground font-normal ml-0.5">cm</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">{{ latest.stunting_status }}</p>
+                        <span
+                            class="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl"
+                            >{{ latest.height }}</span
+                        >
+                        <span
+                            class="ml-0.5 text-[10px] font-normal text-muted-foreground"
+                            >cm</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            {{ latest.stunting_status }}
+                        </p>
                     </div>
                 </div>
 
                 <!-- 2. Berat Badan -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Berat Badan</span>
                         <Scale class="h-3 w-3 text-blue-600" />
                     </div>
                     <div>
-                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono">{{ latest.weight }}</span>
-                        <span class="text-[10px] text-muted-foreground font-normal ml-0.5">kg</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">{{ latest.who_percentile }}</p>
+                        <span
+                            class="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl"
+                            >{{ latest.weight }}</span
+                        >
+                        <span
+                            class="ml-0.5 text-[10px] font-normal text-muted-foreground"
+                            >kg</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            {{ latest.who_percentile }}
+                        </p>
                     </div>
                 </div>
 
                 <!-- 3. Lingkar Kepala (LiKa) -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Lingkar Kepala</span>
                         <Brain class="h-3 w-3 text-purple-600" />
                     </div>
                     <div>
-                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono">{{ latest.head_circumference ?? '-' }}</span>
-                        <span class="text-[10px] text-muted-foreground font-normal ml-0.5">cm</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">{{ latest.head_status }}</p>
+                        <span
+                            class="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl"
+                            >{{ latest.head_circumference ?? '-' }}</span
+                        >
+                        <span
+                            class="ml-0.5 text-[10px] font-normal text-muted-foreground"
+                            >cm</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            {{ latest.head_status }}
+                        </p>
                     </div>
                 </div>
 
                 <!-- 4. Lingkar Lengan (LiLA) -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Lingkar Lengan</span>
                         <HeartPulse class="h-3 w-3 text-rose-600" />
                     </div>
                     <div>
-                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono">{{ latest.arm_circumference ?? '-' }}</span>
-                        <span class="text-[10px] text-muted-foreground font-normal ml-0.5">cm</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">{{ latest.arm_status }}</p>
+                        <span
+                            class="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl"
+                            >{{ latest.arm_circumference ?? '-' }}</span
+                        >
+                        <span
+                            class="ml-0.5 text-[10px] font-normal text-muted-foreground"
+                            >cm</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            {{ latest.arm_status }}
+                        </p>
                     </div>
                 </div>
 
                 <!-- 5. Indeks Massa Tubuh (IMT) -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>IMT / BMI</span>
                         <Activity class="h-3 w-3 text-amber-600" />
                     </div>
                     <div>
-                        <span class="text-lg sm:text-xl font-bold tracking-tight text-foreground font-mono">{{ latest.bmi }}</span>
-                        <span class="text-[10px] text-muted-foreground font-normal ml-0.5">kg/m²</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">Proporsi seimbang</p>
+                        <span
+                            class="font-mono text-lg font-bold tracking-tight text-foreground sm:text-xl"
+                            >{{ latest.bmi }}</span
+                        >
+                        <span
+                            class="ml-0.5 text-[10px] font-normal text-muted-foreground"
+                            >kg/m²</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            Proporsi seimbang
+                        </p>
                     </div>
                 </div>
 
                 <!-- 6. Status Gizi WHO -->
-                <div class="rounded-xl border border-border/70 p-3.5 bg-card/70 backdrop-blur-sm space-y-1 shadow-xs">
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
+                <div
+                    class="space-y-1 rounded-xl border border-border/70 bg-card/70 p-3.5 shadow-xs backdrop-blur-sm"
+                >
+                    <div
+                        class="flex items-center justify-between text-[11px] font-medium text-muted-foreground"
+                    >
                         <span>Status Gizi</span>
-                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        <span
+                            class="h-2 w-2 rounded-full bg-emerald-500"
+                        ></span>
                     </div>
                     <div>
-                        <span class="text-sm sm:text-base font-bold tracking-tight text-foreground block truncate">{{ latest.nutritional_status }}</span>
-                        <p class="text-[10px] text-muted-foreground mt-0.5 truncate">Standar Kemenkes RI</p>
+                        <span
+                            class="block truncate text-sm font-bold tracking-tight text-foreground sm:text-base"
+                            >{{ latest.nutritional_status }}</span
+                        >
+                        <p
+                            class="mt-0.5 truncate text-[10px] text-muted-foreground"
+                        >
+                            Standar Kemenkes RI
+                        </p>
                     </div>
                 </div>
             </div>
 
             <!-- Multi-Column Layout (Desktop 7:5, Mobile 1-Column) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
                 <!-- Kolom Kiri: Riwayat Penimbangan & Skrining (lg:col-span-7) -->
-                <div class="lg:col-span-7 space-y-5">
+                <div class="space-y-5 lg:col-span-7">
                     <!-- Riwayat Penimbangan Berkala -->
-                    <div class="rounded-xl border border-border/70 bg-card overflow-hidden shadow-xs">
-                        <div class="p-4 sm:p-5 border-b border-border/60">
-                            <h2 class="text-sm sm:text-base font-bold text-foreground">Tren Pertumbuhan Berkala</h2>
-                            <p class="text-[11px] text-muted-foreground mt-0.5">
-                                Rekam penimbangan antropometri berkala dari sistem SIM PAUD Anak Saleh
+                    <div
+                        class="overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs"
+                    >
+                        <div class="border-b border-border/60 p-4 sm:p-5">
+                            <h2
+                                class="text-sm font-bold text-foreground sm:text-base"
+                            >
+                                Tren Pertumbuhan Berkala
+                            </h2>
+                            <p class="mt-0.5 text-[11px] text-muted-foreground">
+                                Rekam penimbangan antropometri berkala dari
+                                sistem SIM PAUD Anak Saleh
                             </p>
                         </div>
 
                         <!-- Desktop Table View -->
-                        <div class="hidden sm:block overflow-x-auto">
+                        <div class="hidden overflow-x-auto sm:block">
                             <table class="w-full text-left text-xs">
                                 <thead>
-                                    <tr class="border-b border-border/60 bg-muted/30 text-muted-foreground font-semibold text-[11px]">
-                                        <th class="py-2.5 px-3 sm:px-4">Periode</th>
-                                        <th class="py-2.5 px-3">TB (cm)</th>
-                                        <th class="py-2.5 px-3">BB (kg)</th>
-                                        <th class="py-2.5 px-3">LiKa (cm)</th>
-                                        <th class="py-2.5 px-3">LiLA (cm)</th>
-                                        <th class="py-2.5 px-3">IMT</th>
-                                        <th class="py-2.5 px-3 sm:px-4">Status Gizi</th>
+                                    <tr
+                                        class="border-b border-border/60 bg-muted/30 text-[11px] font-semibold text-muted-foreground"
+                                    >
+                                        <th class="px-3 py-2.5 sm:px-4">
+                                            Periode
+                                        </th>
+                                        <th class="px-3 py-2.5">TB (cm)</th>
+                                        <th class="px-3 py-2.5">BB (kg)</th>
+                                        <th class="px-3 py-2.5">LiKa (cm)</th>
+                                        <th class="px-3 py-2.5">LiLA (cm)</th>
+                                        <th class="px-3 py-2.5">IMT</th>
+                                        <th class="px-3 py-2.5 sm:px-4">
+                                            Status Gizi
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-border/50 text-foreground font-mono">
+                                <tbody
+                                    class="divide-y divide-border/50 font-mono text-foreground"
+                                >
                                     <tr
                                         v-for="(row, idx) in history"
                                         :key="idx"
-                                        class="hover:bg-muted/20 transition-colors"
+                                        class="transition-colors hover:bg-muted/20"
                                     >
-                                        <td class="py-3 px-3 sm:px-4 font-sans font-medium text-foreground whitespace-nowrap text-xs">
+                                        <td
+                                            class="px-3 py-3 font-sans text-xs font-medium whitespace-nowrap text-foreground sm:px-4"
+                                        >
                                             {{ row.period }}
                                         </td>
-                                        <td class="py-3 px-3 whitespace-nowrap text-xs">
+                                        <td
+                                            class="px-3 py-3 text-xs whitespace-nowrap"
+                                        >
                                             {{ row.height.toFixed(1) }}
                                         </td>
-                                        <td class="py-3 px-3 whitespace-nowrap text-xs">
+                                        <td
+                                            class="px-3 py-3 text-xs whitespace-nowrap"
+                                        >
                                             {{ row.weight.toFixed(1) }}
                                         </td>
-                                        <td class="py-3 px-3 whitespace-nowrap text-xs text-muted-foreground">
-                                            {{ row.head_circumference ? row.head_circumference.toFixed(1) : '-' }}
+                                        <td
+                                            class="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground"
+                                        >
+                                            {{
+                                                row.head_circumference
+                                                    ? row.head_circumference.toFixed(
+                                                          1,
+                                                      )
+                                                    : '-'
+                                            }}
                                         </td>
-                                        <td class="py-3 px-3 whitespace-nowrap text-xs text-muted-foreground">
-                                            {{ row.arm_circumference ? row.arm_circumference.toFixed(1) : '-' }}
+                                        <td
+                                            class="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground"
+                                        >
+                                            {{
+                                                row.arm_circumference
+                                                    ? row.arm_circumference.toFixed(
+                                                          1,
+                                                      )
+                                                    : '-'
+                                            }}
                                         </td>
-                                        <td class="py-3 px-3 whitespace-nowrap text-muted-foreground text-xs">
+                                        <td
+                                            class="px-3 py-3 text-xs whitespace-nowrap text-muted-foreground"
+                                        >
                                             {{ row.bmi.toFixed(1) }}
                                         </td>
-                                        <td class="py-3 px-3 sm:px-4 font-sans text-xs whitespace-nowrap text-emerald-600 dark:text-emerald-400 font-medium">
+                                        <td
+                                            class="px-3 py-3 font-sans text-xs font-medium whitespace-nowrap text-emerald-600 sm:px-4 dark:text-emerald-400"
+                                        >
                                             {{ row.status }}
                                         </td>
                                     </tr>
@@ -296,38 +471,89 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                         </div>
 
                         <!-- Mobile Card View -->
-                        <div class="sm:hidden divide-y divide-border/50">
+                        <div class="divide-y divide-border/50 sm:hidden">
                             <div
                                 v-for="(row, idx) in history"
                                 :key="`mob-ddtk-${idx}`"
-                                class="p-4 space-y-2.5"
+                                class="space-y-2.5 p-4"
                             >
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-bold text-foreground">{{ row.period }}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                <div
+                                    class="flex items-center justify-between gap-2"
+                                >
+                                    <span
+                                        class="text-xs font-bold text-foreground"
+                                        >{{ row.period }}</span
+                                    >
+                                    <span
+                                        class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
+                                    >
                                         {{ row.status }}
                                     </span>
                                 </div>
-                                <div class="grid grid-cols-5 gap-1.5 rounded-xl bg-muted/30 border border-border/50 p-2.5 text-center font-mono">
+                                <div
+                                    class="grid grid-cols-5 gap-1.5 rounded-xl border border-border/50 bg-muted/30 p-2.5 text-center font-mono"
+                                >
                                     <div>
-                                        <span class="block font-sans text-[9.5px] text-muted-foreground">TB</span>
-                                        <strong class="text-xs text-foreground">{{ row.height.toFixed(1) }}</strong>
+                                        <span
+                                            class="block font-sans text-[9.5px] text-muted-foreground"
+                                            >TB</span
+                                        >
+                                        <strong
+                                            class="text-xs text-foreground"
+                                            >{{ row.height.toFixed(1) }}</strong
+                                        >
                                     </div>
                                     <div>
-                                        <span class="block font-sans text-[9.5px] text-muted-foreground">BB</span>
-                                        <strong class="text-xs text-foreground">{{ row.weight.toFixed(1) }}</strong>
+                                        <span
+                                            class="block font-sans text-[9.5px] text-muted-foreground"
+                                            >BB</span
+                                        >
+                                        <strong
+                                            class="text-xs text-foreground"
+                                            >{{ row.weight.toFixed(1) }}</strong
+                                        >
                                     </div>
                                     <div>
-                                        <span class="block font-sans text-[9.5px] text-muted-foreground">LiKa</span>
-                                        <strong class="text-xs text-muted-foreground">{{ row.head_circumference ? row.head_circumference.toFixed(1) : '-' }}</strong>
+                                        <span
+                                            class="block font-sans text-[9.5px] text-muted-foreground"
+                                            >LiKa</span
+                                        >
+                                        <strong
+                                            class="text-xs text-muted-foreground"
+                                            >{{
+                                                row.head_circumference
+                                                    ? row.head_circumference.toFixed(
+                                                          1,
+                                                      )
+                                                    : '-'
+                                            }}</strong
+                                        >
                                     </div>
                                     <div>
-                                        <span class="block font-sans text-[9.5px] text-muted-foreground">LiLA</span>
-                                        <strong class="text-xs text-muted-foreground">{{ row.arm_circumference ? row.arm_circumference.toFixed(1) : '-' }}</strong>
+                                        <span
+                                            class="block font-sans text-[9.5px] text-muted-foreground"
+                                            >LiLA</span
+                                        >
+                                        <strong
+                                            class="text-xs text-muted-foreground"
+                                            >{{
+                                                row.arm_circumference
+                                                    ? row.arm_circumference.toFixed(
+                                                          1,
+                                                      )
+                                                    : '-'
+                                            }}</strong
+                                        >
                                     </div>
                                     <div>
-                                        <span class="block font-sans text-[9.5px] text-muted-foreground">IMT</span>
-                                        <strong class="text-xs text-muted-foreground">{{ row.bmi.toFixed(1) }}</strong>
+                                        <span
+                                            class="block font-sans text-[9.5px] text-muted-foreground"
+                                            >IMT</span
+                                        >
+                                        <strong
+                                            class="text-xs text-muted-foreground"
+                                            >{{ row.bmi.toFixed(1) }}</strong
+                                        >
                                     </div>
                                 </div>
                             </div>
@@ -335,84 +561,182 @@ const activeStudent = computed<Student | null>(() => page.props.auth?.activeStud
                     </div>
 
                     <!-- Skrining Fisik, Panca Indera & KPSP -->
-                    <div class="rounded-xl border border-border/70 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
-                        <div class="pb-2.5 border-b border-border/50">
-                            <h2 class="text-sm sm:text-base font-bold text-foreground">Skrining Fisik & Perkembangan (SDIDTK)</h2>
-                            <p class="text-[11px] text-muted-foreground mt-0.5">Pemeriksaan fisik panca indera dan deteksi dini tumbuh kembang</p>
+                    <div
+                        class="space-y-3 rounded-xl border border-border/70 bg-card p-4 shadow-xs sm:p-5"
+                    >
+                        <div class="border-b border-border/50 pb-2.5">
+                            <h2
+                                class="text-sm font-bold text-foreground sm:text-base"
+                            >
+                                Skrining Fisik & Perkembangan (SDIDTK)
+                            </h2>
+                            <p class="mt-0.5 text-[11px] text-muted-foreground">
+                                Pemeriksaan fisik panca indera dan deteksi dini
+                                tumbuh kembang
+                            </p>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                            <div class="p-3 rounded-lg border border-border/50 bg-background/50 space-y-1">
-                                <div class="flex items-center gap-1.5 text-muted-foreground text-xs">
+                        <div
+                            class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+                        >
+                            <div
+                                class="space-y-1 rounded-lg border border-border/50 bg-background/50 p-3"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                                >
                                     <Eye class="h-3.5 w-3.5 text-cyan-600" />
-                                    <span class="font-medium text-foreground text-[11px]">Penglihatan</span>
+                                    <span
+                                        class="text-[11px] font-medium text-foreground"
+                                        >Penglihatan</span
+                                    >
                                 </div>
-                                <p class="text-[11px] text-foreground font-semibold leading-snug">{{ latest.vision }}</p>
+                                <p
+                                    class="text-[11px] leading-snug font-semibold text-foreground"
+                                >
+                                    {{ latest.vision }}
+                                </p>
                             </div>
 
-                            <div class="p-3 rounded-lg border border-border/50 bg-background/50 space-y-1">
-                                <div class="flex items-center gap-1.5 text-muted-foreground text-xs">
+                            <div
+                                class="space-y-1 rounded-lg border border-border/50 bg-background/50 p-3"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                                >
                                     <Smile class="h-3.5 w-3.5 text-amber-600" />
-                                    <span class="font-medium text-foreground text-[11px]">Gigi & Mulut</span>
+                                    <span
+                                        class="text-[11px] font-medium text-foreground"
+                                        >Gigi & Mulut</span
+                                    >
                                 </div>
-                                <p class="text-[11px] text-foreground font-semibold leading-snug">{{ latest.dental }}</p>
+                                <p
+                                    class="text-[11px] leading-snug font-semibold text-foreground"
+                                >
+                                    {{ latest.dental }}
+                                </p>
                             </div>
 
-                            <div class="p-3 rounded-lg border border-border/50 bg-background/50 space-y-1">
-                                <div class="flex items-center gap-1.5 text-muted-foreground text-xs">
-                                    <Volume2 class="h-3.5 w-3.5 text-blue-600" />
-                                    <span class="font-medium text-foreground text-[11px]">Telinga</span>
+                            <div
+                                class="space-y-1 rounded-lg border border-border/50 bg-background/50 p-3"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                                >
+                                    <Volume2
+                                        class="h-3.5 w-3.5 text-blue-600"
+                                    />
+                                    <span
+                                        class="text-[11px] font-medium text-foreground"
+                                        >Telinga</span
+                                    >
                                 </div>
-                                <p class="text-[11px] text-foreground font-semibold leading-snug">{{ latest.ears }}</p>
+                                <p
+                                    class="text-[11px] leading-snug font-semibold text-foreground"
+                                >
+                                    {{ latest.ears }}
+                                </p>
                             </div>
 
-                            <div class="p-3 rounded-lg border border-border/50 bg-background/50 space-y-1">
-                                <div class="flex items-center gap-1.5 text-muted-foreground text-xs">
-                                    <Sparkles class="h-3.5 w-3.5 text-emerald-600" />
-                                    <span class="font-medium text-foreground text-[11px]">KPSP Perkembangan</span>
+                            <div
+                                class="space-y-1 rounded-lg border border-border/50 bg-background/50 p-3"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 text-xs text-muted-foreground"
+                                >
+                                    <Sparkles
+                                        class="h-3.5 w-3.5 text-emerald-600"
+                                    />
+                                    <span
+                                        class="text-[11px] font-medium text-foreground"
+                                        >KPSP Perkembangan</span
+                                    >
                                 </div>
-                                <p class="text-[11px] text-foreground font-semibold leading-snug truncate">{{ latest.kpsp }}</p>
+                                <p
+                                    class="truncate text-[11px] leading-snug font-semibold text-foreground"
+                                >
+                                    {{ latest.kpsp }}
+                                </p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Kolom Kanan: Evaluasi Wali Kelas & Tim SDIDTK (lg:col-span-5) -->
-                <div class="lg:col-span-5 space-y-4">
-                    <div class="rounded-xl border border-border/70 bg-card p-4 sm:p-5 space-y-3.5 shadow-xs">
-                        <div class="flex items-start gap-2.5 pb-3 border-b border-border/50">
-                            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 shrink-0 mt-0.5">
+                <div class="space-y-4 lg:col-span-5">
+                    <div
+                        class="space-y-3.5 rounded-xl border border-border/70 bg-card p-4 shadow-xs sm:p-5"
+                    >
+                        <div
+                            class="flex items-start gap-2.5 border-b border-border/50 pb-3"
+                        >
+                            <div
+                                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600"
+                            >
                                 <UserCheck class="h-4 w-4" />
                             </div>
                             <div class="space-y-0.5">
-                                <h2 class="text-sm sm:text-base font-bold text-foreground">Evaluasi Tumbuh Kembang (SDIDTK)</h2>
-                                <p class="text-xs font-semibold text-foreground/90">{{ latest.recorder_name }}</p>
-                                <p class="text-[10px] text-muted-foreground">{{ latest.recorder_role }}</p>
+                                <h2
+                                    class="text-sm font-bold text-foreground sm:text-base"
+                                >
+                                    Evaluasi Tumbuh Kembang (SDIDTK)
+                                </h2>
+                                <p
+                                    class="text-xs font-semibold text-foreground/90"
+                                >
+                                    {{ latest.recorder_name }}
+                                </p>
+                                <p class="text-[10px] text-muted-foreground">
+                                    {{ latest.recorder_role }}
+                                </p>
                             </div>
                         </div>
 
                         <!-- Badge Sumber Medis Resmi -->
-                        <div class="flex items-center gap-2 p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-800 dark:text-cyan-300">
-                            <Stethoscope class="h-4 w-4 shrink-0 text-cyan-600" />
-                            <p class="text-[11px] font-medium leading-snug">
-                                Data & rekomendasi berdasarkan skrining berkala <strong>{{ latest.medical_source }}</strong>.
+                        <div
+                            class="flex items-center gap-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 p-2.5 text-cyan-800 dark:text-cyan-300"
+                        >
+                            <Stethoscope
+                                class="h-4 w-4 shrink-0 text-cyan-600"
+                            />
+                            <p class="text-[11px] leading-snug font-medium">
+                                Data & rekomendasi berdasarkan skrining berkala
+                                <strong>{{ latest.medical_source }}</strong
+                                >.
                             </p>
                         </div>
 
                         <!-- Catatan Evaluasi -->
-                        <div class="p-3.5 rounded-lg bg-muted/30 border-l-2 border-primary text-xs text-foreground/90 space-y-1.5">
-                            <p class="font-semibold text-foreground text-[10px] uppercase tracking-wider">Catatan Pendidik / Wali Kelas:</p>
-                            <p class="leading-relaxed text-[11px]">{{ latest.doctor_note }}</p>
+                        <div
+                            class="space-y-1.5 rounded-lg border-l-2 border-primary bg-muted/30 p-3.5 text-xs text-foreground/90"
+                        >
+                            <p
+                                class="text-[10px] font-semibold tracking-wider text-foreground uppercase"
+                            >
+                                Catatan Pendidik / Wali Kelas:
+                            </p>
+                            <p class="text-[11px] leading-relaxed">
+                                {{ latest.doctor_note }}
+                            </p>
                         </div>
                     </div>
 
-                    <div class="rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground space-y-1.5">
-                        <h3 class="font-semibold text-foreground text-[11px] flex items-center gap-1.5">
+                    <div
+                        class="space-y-1.5 rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground"
+                    >
+                        <h3
+                            class="flex items-center gap-1.5 text-[11px] font-semibold text-foreground"
+                        >
                             <Info class="h-3.5 w-3.5 text-primary" />
                             <span>Standar Antropometri WHO & Kemenkes RI</span>
                         </h3>
-                        <p class="leading-relaxed text-[11px]">
-                            Pencatatan antropometri dan skrining SDIDTK (Stimulasi, Deteksi, dan Intervensi Dini Tumbuh Kembang) ini dilaksanakan secara berkala oleh Wali Kelas dan Tim Pendamping PAUD bekerja sama dengan Tenaga Medis Puskesmas setempat untuk memastikan tumbuh kembang optimal siswa.
+                        <p class="text-[11px] leading-relaxed">
+                            Pencatatan antropometri dan skrining SDIDTK
+                            (Stimulasi, Deteksi, dan Intervensi Dini Tumbuh
+                            Kembang) ini dilaksanakan secara berkala oleh Wali
+                            Kelas dan Tim Pendamping PAUD bekerja sama dengan
+                            Tenaga Medis Puskesmas setempat untuk memastikan
+                            tumbuh kembang optimal siswa.
                         </p>
                     </div>
                 </div>

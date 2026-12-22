@@ -207,7 +207,8 @@ class ParentSyncService
 
                 $validName = function ($val) {
                     $t = trim((string) $val);
-                    return ($t !== '' && $t !== '-' && $t !== '--' && !preg_match('/^[\.\-\s]+$/', $t));
+
+                    return $t !== '' && $t !== '-' && $t !== '--' && ! preg_match('/^[\.\-\s]+$/', $t);
                 };
 
                 if ($validName($fatherName)) {
@@ -279,13 +280,13 @@ class ParentSyncService
                 // Tentukan Family Key unik untuk mengelompokkan saudara kandung lintas jenjang
                 $familyKey = null;
                 if (! empty($noKk) && strlen($noKk) >= 10) {
-                    $familyKey = 'kk_' . $noKk;
+                    $familyKey = 'kk_'.$noKk;
                 } elseif (! empty($phone) && strlen($phone) >= 8) {
-                    $familyKey = 'phone_' . $phone;
+                    $familyKey = 'phone_'.$phone;
                 } elseif (! empty($email)) {
-                    $familyKey = 'email_' . strtolower($email);
+                    $familyKey = 'email_'.strtolower($email);
                 } else {
-                    $familyKey = 'nis_' . $localStudent->nis;
+                    $familyKey = 'nis_'.$localStudent->nis;
                 }
 
                 if (! isset($familyGroups[$familyKey])) {
@@ -305,7 +306,7 @@ class ParentSyncService
             }
         } catch (\Throwable $e) {
             $result['errors'] = $e->getMessage();
-            Log::error("Error syncing unit {$unit}: " . $e->getMessage());
+            Log::error("Error syncing unit {$unit}: ".$e->getMessage());
         }
 
         return $result;
@@ -364,7 +365,7 @@ class ParentSyncService
                                 'nickname' => $st->nickname ?: null,
                                 'gender' => strtoupper(trim((string) ($st->gender ?? 'L'))),
                                 'classroom' => $classroomName,
-                        'classrooms' => $resolvedClassrooms,
+                                'classrooms' => $resolvedClassrooms,
                                 'academic_year' => $st->academic_year ?? '2026/2027',
                                 'birth_date' => $st->birth_date ?: null,
                                 'birth_place' => $st->birth_place ?: null,
@@ -442,7 +443,7 @@ class ParentSyncService
 
         // Ubah 62... jadi 08...
         if (str_starts_with($cleaned, '62')) {
-            $cleaned = '0' . substr($cleaned, 2);
+            $cleaned = '0'.substr($cleaned, 2);
         }
 
         return $cleaned;

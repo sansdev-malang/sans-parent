@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
@@ -117,7 +118,7 @@ test('validation error messages are localized in indonesian', function () {
 });
 
 test('parents can authenticate using student NIS and student birth date (dmY)', function () {
-    $student = \App\Models\Student::factory()->create([
+    $student = Student::factory()->create([
         'nis' => '20269999',
         'birth_date' => '2016-08-17',
     ]);
@@ -143,11 +144,11 @@ test('logging in with child NIS sets that specific child as active for multi-chi
         'email_verified_at' => now(),
     ]);
 
-    $child1 = \App\Models\Student::factory()->create([
+    $child1 = Student::factory()->create([
         'nis' => 'NIS001',
         'birth_date' => '2015-01-01',
     ]);
-    $child2 = \App\Models\Student::factory()->create([
+    $child2 = Student::factory()->create([
         'nis' => 'NIS002',
         'birth_date' => '2018-05-20',
     ]);
@@ -166,7 +167,7 @@ test('logging in with child NIS sets that specific child as active for multi-chi
 });
 
 test('logging in with NIS auto creates parent account on the fly if not exists', function () {
-    $student = \App\Models\Student::factory()->create([
+    $student = Student::factory()->create([
         'nis' => 'NIS_NEW',
         'name' => 'Fulan bin Fulan',
         'parent_name' => 'Bapak Fulan',
@@ -227,7 +228,7 @@ test('admin impersonating a student can access parent dashboard', function () {
     $admin = User::factory()->create([
         'role' => 'super_admin',
     ]);
-    $student = \App\Models\Student::factory()->create();
+    $student = Student::factory()->create();
 
     $response = $this->actingAs($admin)
         ->withSession(['impersonating_student_id' => $student->id])

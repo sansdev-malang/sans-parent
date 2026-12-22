@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\UnitDatabaseConnection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class DatabaseConnectionController extends Controller

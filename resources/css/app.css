@@ -234,38 +234,64 @@ html.dark #mobile-page-content .bg-card {
     background-color: #161c19;
     border-color: rgba(255, 255, 255, 0.14);
 }
-html.dark #mobile-page-content [class*="dark:bg-zinc-900"],
-html.dark #mobile-page-content [class*="dark:bg-slate-900"] {
+html.dark #mobile-page-content [class*='dark:bg-zinc-900'],
+html.dark #mobile-page-content [class*='dark:bg-slate-900'] {
     background-color: #161c19 !important;
 }
-html.dark #mobile-page-content [class*="dark:bg-zinc-950"],
-html.dark #mobile-page-content [class*="dark:bg-slate-950"] {
+html.dark #mobile-page-content [class*='dark:bg-zinc-950'],
+html.dark #mobile-page-content [class*='dark:bg-slate-950'] {
     background-color: #0d1210 !important;
 }
-html.dark #mobile-page-content [class*="dark:border-zinc-800"],
-html.dark #mobile-page-content [class*="dark:border-slate-800"] {
+html.dark #mobile-page-content [class*='dark:border-zinc-800'],
+html.dark #mobile-page-content [class*='dark:border-slate-800'] {
     border-color: rgba(255, 255, 255, 0.15) !important;
 }
-html.dark #mobile-page-content [class*="dark:border-zinc-700"],
-html.dark #mobile-page-content [class*="dark:border-slate-700"] {
+html.dark #mobile-page-content [class*='dark:border-zinc-700'],
+html.dark #mobile-page-content [class*='dark:border-slate-700'] {
     border-color: rgba(255, 255, 255, 0.22) !important;
 }
-html.dark #mobile-page-content [class~="border-slate-100"]:not([class*="dark:border-"]),
-html.dark #mobile-page-content [class~="border-slate-200"]:not([class*="dark:border-"]),
-html.dark #mobile-page-content [class~="border-slate-300"]:not([class*="dark:border-"]) {
+html.dark
+    #mobile-page-content
+    [class~='border-slate-100']:not([class*='dark:border-']),
+html.dark
+    #mobile-page-content
+    [class~='border-slate-200']:not([class*='dark:border-']),
+html.dark
+    #mobile-page-content
+    [class~='border-slate-300']:not([class*='dark:border-']) {
     border-color: rgba(255, 255, 255, 0.15) !important;
 }
-html.dark #mobile-page-content [class*="dark:divide-zinc-800"] > :not([hidden]) ~ :not([hidden]),
-html.dark #mobile-page-content [class*="dark:divide-slate-800"] > :not([hidden]) ~ :not([hidden]),
-html.dark #mobile-page-content [class*="dark:divide-zinc-700"] > :not([hidden]) ~ :not([hidden]),
-html.dark #mobile-page-content [class*="dark:divide-slate-700"] > :not([hidden]) ~ :not([hidden]) {
+html.dark
+    #mobile-page-content
+    [class*='dark:divide-zinc-800']
+    > :not([hidden])
+    ~ :not([hidden]),
+html.dark
+    #mobile-page-content
+    [class*='dark:divide-slate-800']
+    > :not([hidden])
+    ~ :not([hidden]),
+html.dark
+    #mobile-page-content
+    [class*='dark:divide-zinc-700']
+    > :not([hidden])
+    ~ :not([hidden]),
+html.dark
+    #mobile-page-content
+    [class*='dark:divide-slate-700']
+    > :not([hidden])
+    ~ :not([hidden]) {
     border-color: rgba(255, 255, 255, 0.12) !important;
 }
-html.dark #mobile-page-content section[class*="rounded-"][class*="border"],
-html.dark #mobile-page-content div[class*="rounded-3xl"][class*="border"],
-html.dark #mobile-page-content div[class*="rounded-2xl"][class*="border"][class*="dark:bg-"],
-html.dark #mobile-page-content a[class*="rounded-"][class*="border"] {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+html.dark #mobile-page-content section[class*='rounded-'][class*='border'],
+html.dark #mobile-page-content div[class*='rounded-3xl'][class*='border'],
+html.dark
+    #mobile-page-content
+    div[class*='rounded-2xl'][class*='border'][class*='dark:bg-'],
+html.dark #mobile-page-content a[class*='rounded-'][class*='border'] {
+    box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 html.dark nav.saans-bottom-nav {
     border-top-color: rgba(255, 255, 255, 0.14) !important;

@@ -8,10 +8,10 @@ use App\Models\SystemSetting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class StudentDossierController extends Controller
@@ -48,7 +48,7 @@ class StudentDossierController extends Controller
 
             if (! $unitStudent && ! empty($student->name)) {
                 $unitStudent = DB::connection($unit)->table('students')
-                    ->where('full_name', 'like', '%' . $student->name . '%')
+                    ->where('full_name', 'like', '%'.$student->name.'%')
                     ->first();
             }
 
@@ -177,7 +177,7 @@ class StudentDossierController extends Controller
             $unitCols = Schema::connection($unit)->getColumnListing('students');
             $unitColSet = array_flip($unitCols);
 
-            $rawUpdate = array_filter($validated, fn($val) => $val !== null);
+            $rawUpdate = array_filter($validated, fn ($val) => $val !== null);
             $unitUpdate = [];
 
             $aliases = [
@@ -199,12 +199,14 @@ class StudentDossierController extends Controller
             foreach ($rawUpdate as $field => $value) {
                 if (isset($unitColSet[$field])) {
                     $unitUpdate[$field] = $value;
+
                     continue;
                 }
 
                 $altField = $aliases[$field] ?? null;
                 if ($altField && isset($unitColSet[$altField])) {
                     $unitUpdate[$altField] = $value;
+
                     continue;
                 }
 
@@ -242,18 +244,34 @@ class StudentDossierController extends Controller
 
             // 2. Sinkronkan juga field terkait di tabel students lokal sans-parent
             $localSyncData = [];
-            if (isset($validated['nickname'])) $localSyncData['nickname'] = $validated['nickname'];
-            if (isset($validated['nik'])) $localSyncData['nik'] = $validated['nik'];
-            if (isset($validated['nisn'])) $localSyncData['nisn'] = $validated['nisn'];
-            if (isset($validated['no_kk'])) $localSyncData['no_kk'] = $validated['no_kk'];
-            if (isset($validated['gender'])) $localSyncData['gender'] = $validated['gender'];
-            if (isset($validated['birth_place'])) $localSyncData['birth_place'] = $validated['birth_place'];
-            if (isset($validated['birth_date'])) $localSyncData['birth_date'] = $validated['birth_date'];
-            if (isset($validated['student_photo_url'])) $localSyncData['photo_url'] = $validated['student_photo_url'];
-            if (!empty($validated['father_name']) || !empty($validated['mother_name'])) {
+            if (isset($validated['nickname'])) {
+                $localSyncData['nickname'] = $validated['nickname'];
+            }
+            if (isset($validated['nik'])) {
+                $localSyncData['nik'] = $validated['nik'];
+            }
+            if (isset($validated['nisn'])) {
+                $localSyncData['nisn'] = $validated['nisn'];
+            }
+            if (isset($validated['no_kk'])) {
+                $localSyncData['no_kk'] = $validated['no_kk'];
+            }
+            if (isset($validated['gender'])) {
+                $localSyncData['gender'] = $validated['gender'];
+            }
+            if (isset($validated['birth_place'])) {
+                $localSyncData['birth_place'] = $validated['birth_place'];
+            }
+            if (isset($validated['birth_date'])) {
+                $localSyncData['birth_date'] = $validated['birth_date'];
+            }
+            if (isset($validated['student_photo_url'])) {
+                $localSyncData['photo_url'] = $validated['student_photo_url'];
+            }
+            if (! empty($validated['father_name']) || ! empty($validated['mother_name'])) {
                 $localSyncData['parent_name'] = $validated['father_name'] ?: ($validated['mother_name'] ?? $student->parent_name);
             }
-            if (!empty($validated['father_phone']) || !empty($validated['mother_phone'])) {
+            if (! empty($validated['father_phone']) || ! empty($validated['mother_phone'])) {
                 $localSyncData['parent_phone'] = $validated['father_phone'] ?: ($validated['mother_phone'] ?? $student->parent_phone);
             }
 
@@ -262,14 +280,15 @@ class StudentDossierController extends Controller
             $newBirthDate = $localSyncData['birth_date'] ?? $student->birth_date?->format('Y-m-d');
             $localSyncData['person_key'] = Student::buildPersonKey($newNik, $newNisn, (string) $student->name, $newBirthDate);
 
-            if (!empty($localSyncData)) {
+            if (! empty($localSyncData)) {
                 $student->update($localSyncData);
             }
 
             return back()->with('success', 'Data Buku Induk Siswa berhasil diperbarui dan disinkronkan ke SIM sekolah.');
         } catch (\Throwable $e) {
             report($e);
-            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+
+            return back()->with('error', 'Gagal memperbarui data: '.$e->getMessage());
         }
     }
 
@@ -321,11 +340,11 @@ class StudentDossierController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Gagal mengunggah foto siswa: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengunggah foto siswa: '.$e->getMessage());
         }
     }
 
-    private function storeAndSyncStudentPhoto(\Illuminate\Http\UploadedFile $file, Student $student, string $unit): string
+    private function storeAndSyncStudentPhoto(UploadedFile $file, Student $student, string $unit): string
     {
         $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $student->nis);
         $safeExt = strtolower((string) $file->extension());
@@ -333,12 +352,12 @@ class StudentDossierController extends Controller
             $safeExt = 'jpg';
         }
 
-        $filename = 'photo_' . $safeNis . '_' . time() . '.' . $safeExt;
+        $filename = 'photo_'.$safeNis.'_'.time().'.'.$safeExt;
         $path = $file->storeAs('students/photos', $filename, 'public');
 
         Student::mirrorFileToUnitStorage($unit, $path, Storage::disk('public')->path($path));
 
-        return '/storage/' . $path;
+        return '/storage/'.$path;
     }
 
     /**
@@ -441,21 +460,24 @@ class StudentDossierController extends Controller
         if (! empty($st?->birth_date)) {
             try {
                 $birthDateFormatted = Carbon::parse($st->birth_date)->translatedFormat('d F Y');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $fatherBirthFormatted = '-';
         if (! empty($st?->father_birth_date)) {
             try {
                 $fatherBirthFormatted = Carbon::parse($st->father_birth_date)->translatedFormat('d F Y');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $motherBirthFormatted = '-';
         if (! empty($st?->mother_birth_date)) {
             try {
                 $motherBirthFormatted = Carbon::parse($st->mother_birth_date)->translatedFormat('d F Y');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $classroomFullName = $classroom
@@ -499,9 +521,9 @@ class StudentDossierController extends Controller
 
             // Fisik & Kesehatan
             'blood_type' => $st?->blood_type ?? '-',
-            'weight' => $st?->weight ? $st->weight . ' kg' : '-',
+            'weight' => $st?->weight ? $st->weight.' kg' : '-',
             'weight_num' => $st?->weight ?? '',
-            'height' => $st?->height ? $st->height . ' cm' : '-',
+            'height' => $st?->height ? $st->height.' cm' : '-',
             'height_num' => $st?->height ?? '',
             'skin_color' => $st?->skin_color ?? '-',
             'hair_type' => $st?->hair_type ?? '-',

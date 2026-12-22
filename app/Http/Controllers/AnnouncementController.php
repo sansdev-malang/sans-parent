@@ -6,7 +6,6 @@ use App\Models\SchoolUnit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class AnnouncementController extends Controller
@@ -30,7 +29,7 @@ class AnnouncementController extends Controller
             }
             if (! $unitStudent && ! empty($student?->name)) {
                 $unitStudent = DB::connection($unit)->table('students')
-                    ->where('full_name', 'like', '%' . trim($student->name) . '%')
+                    ->where('full_name', 'like', '%'.trim($student->name).'%')
                     ->first();
             }
             if ($unitStudent) {
@@ -83,6 +82,7 @@ class AnnouncementController extends Controller
                 }
                 $targetIds = json_decode((string) ($item->target_classroom_ids ?? '[]'), true) ?: [];
                 $targetIds = array_map('intval', $targetIds);
+
                 return ! empty(array_intersect($studentClassroomIds, $targetIds));
             });
 
@@ -94,7 +94,7 @@ class AnnouncementController extends Controller
                     $targetIds = array_map('intval', json_decode((string) ($item->target_classroom_ids ?? '[]'), true) ?: []);
                     $matchedIds = array_intersect($studentClassroomIds, $targetIds);
                     $names = array_filter(array_map(fn ($id) => $classroomNames[$id] ?? null, $matchedIds));
-                    $targetLabel = ! empty($names) ? 'Khusus Kelas ' . implode(', ', $names) : 'Khusus Rombel';
+                    $targetLabel = ! empty($names) ? 'Khusus Kelas '.implode(', ', $names) : 'Khusus Rombel';
                 }
 
                 return [
@@ -108,8 +108,8 @@ class AnnouncementController extends Controller
                     'day' => $dt->format('d'),
                     'month' => $dt->translatedFormat('M'),
                     'year' => $dt->format('Y'),
-                    'time' => $dt->format('H.i') . ' WIB',
-                    'location' => 'Unit ' . strtoupper($unit) . ' Anak Saleh',
+                    'time' => $dt->format('H.i').' WIB',
+                    'location' => 'Unit '.strtoupper($unit).' Anak Saleh',
                     'description' => trim(strip_tags((string) $item->content)),
                     'has_attachment' => ! empty($item->attachment),
                     'attachment_name' => ! empty($item->attachment) ? basename($item->attachment) : null,
@@ -125,10 +125,10 @@ class AnnouncementController extends Controller
         if (! empty($schoolUnit?->phone)) {
             $digits = preg_replace('/[^0-9]/', '', $schoolUnit->phone);
             if (str_starts_with($digits, '0')) {
-                $digits = '62' . substr($digits, 1);
+                $digits = '62'.substr($digits, 1);
             }
             if (strlen($digits) >= 8) {
-                $waUrl = 'https://wa.me/' . $digits . '?text=' . urlencode('Halo Tata Usaha ' . ($schoolUnit->name ?? 'Sekolah Anak Saleh') . ', saya ingin menanyakan informasi pengumuman wali murid.');
+                $waUrl = 'https://wa.me/'.$digits.'?text='.urlencode('Halo Tata Usaha '.($schoolUnit->name ?? 'Sekolah Anak Saleh').', saya ingin menanyakan informasi pengumuman wali murid.');
             }
         }
 
@@ -137,13 +137,14 @@ class AnnouncementController extends Controller
             try {
                 $periodName = DB::connection($unit)->table('academic_years')->where('is_active', 1)->value('name')
                     ?? DB::connection($unit)->table('academic_years')->orderByDesc('start_date')->value('name');
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         $summary = [
             'upcoming_events' => count($announcements),
             'active_circulars' => count(array_filter($announcements, fn ($a) => $a['has_attachment'])),
-            'academic_period' => $periodName ? 'Tahun Ajaran ' . $periodName : 'Tahun Ajaran Aktif',
+            'academic_period' => $periodName ? 'Tahun Ajaran '.$periodName : 'Tahun Ajaran Aktif',
         ];
 
         return mobile_inertia('Announcements/Index', [
@@ -167,12 +168,12 @@ class AnnouncementController extends Controller
             abort(404, 'Lampiran tidak ditemukan.');
         }
 
-        $unitPath = base_path("../sans-{$unit}/storage/app/public/" . ltrim($item->attachment, '/'));
+        $unitPath = base_path("../sans-{$unit}/storage/app/public/".ltrim($item->attachment, '/'));
         if (file_exists($unitPath)) {
             return response()->download($unitPath, basename($item->attachment));
         }
 
-        $localPath = storage_path('app/public/' . ltrim($item->attachment, '/'));
+        $localPath = storage_path('app/public/'.ltrim($item->attachment, '/'));
         if (file_exists($localPath)) {
             return response()->download($localPath, basename($item->attachment));
         }

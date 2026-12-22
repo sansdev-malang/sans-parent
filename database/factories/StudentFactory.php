@@ -6,7 +6,7 @@ use App\Models\Student;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Student>
+ * @extends Factory<Student>
  */
 class StudentFactory extends Factory
 {
@@ -41,7 +41,7 @@ class StudentFactory extends Factory
             'birth_place' => 'Malang',
             'status' => 'active',
             'parent_name' => fake()->name(),
-            'parent_phone' => '08' . fake()->numerify('##########'),
+            'parent_phone' => '08'.fake()->numerify('##########'),
             'parent_email' => fake()->safeEmail(),
         ];
     }

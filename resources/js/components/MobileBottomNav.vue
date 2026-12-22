@@ -38,7 +38,12 @@ const handleMobileLogout = () => {
 };
 
 const page = usePage();
-const appName = computed(() => (page.props as any).systemSettings?.app_name || (page.props as any).name || 'Portal Wali Murid');
+const appName = computed(
+    () =>
+        (page.props as any).systemSettings?.app_name ||
+        (page.props as any).name ||
+        'Portal Wali Murid',
+);
 const { openAiChat } = useAiAssistant();
 const isMenuSheetOpen = ref(false);
 
@@ -50,13 +55,31 @@ const handleOpenAi = () => {
 const currentPath = computed(() => page.url);
 const user = computed(() => (page.props.auth as any)?.user);
 const activeStudent = computed(() => (page.props.auth as any)?.activeStudent);
-const isSuperAdmin = computed(() => Boolean((page.props.auth as any)?.isSuperAdmin) || user.value?.role === 'super_admin');
-const isAdmin = computed(() => Boolean((page.props.auth as any)?.isAdmin) || ['super_admin', 'admin'].includes(user.value?.role || ''));
-const isImpersonating = computed(() => Boolean((page.props.auth as any)?.isImpersonating));
+const isSuperAdmin = computed(
+    () =>
+        Boolean((page.props.auth as any)?.isSuperAdmin) ||
+        user.value?.role === 'super_admin',
+);
+const isAdmin = computed(
+    () =>
+        Boolean((page.props.auth as any)?.isAdmin) ||
+        ['super_admin', 'admin'].includes(user.value?.role || ''),
+);
+const isImpersonating = computed(() =>
+    Boolean((page.props.auth as any)?.isImpersonating),
+);
 const isAdminMode = computed(() => isAdmin.value && !isImpersonating.value);
-const userUnit = computed(() => ((page.props.auth as any)?.userUnit || user.value?.unit || '').toUpperCase());
+const userUnit = computed(() =>
+    (
+        (page.props.auth as any)?.userUnit ||
+        user.value?.unit ||
+        ''
+    ).toUpperCase(),
+);
 const isAlumni = computed(() => Boolean((page.props.auth as any)?.isAlumni));
-const portalFeatures = computed<Record<string, boolean> | null>(() => (page.props.auth as any)?.portalFeatures || null);
+const portalFeatures = computed<Record<string, boolean> | null>(
+    () => (page.props.auth as any)?.portalFeatures || null,
+);
 const dailyOperationalKeys = new Set(['pickup', 'permits', 'canteen']);
 const isFeatureActive = (key: string) => {
     if (isAlumni.value && dailyOperationalKeys.has(key)) return false;
@@ -278,7 +301,9 @@ const adminMenuItems = computed(() => {
     ];
 });
 
-const drawerMenuItems = computed(() => (isAdminMode.value ? adminMenuItems.value : extraMenuItems.value));
+const drawerMenuItems = computed(() =>
+    isAdminMode.value ? adminMenuItems.value : extraMenuItems.value,
+);
 
 const adminMenuCategories = computed(() => {
     if (isSuperAdmin.value) {
@@ -286,21 +311,71 @@ const adminMenuCategories = computed(() => {
             {
                 title: 'KONTROL PORTAL & SISWA',
                 items: [
-                    { title: 'Dashboard', href: '/admin/dashboard', icon: LayoutGrid, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20' },
-                    { title: 'Siswa & Wali', href: '/admin/students', icon: Users, color: 'text-teal-600 dark:text-teal-400 bg-teal-500/15 dark:bg-teal-500/20' },
-                    { title: 'Modul Portal', href: '/admin/settings', icon: Sliders, color: 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-500/20' },
-                    { title: 'Broadcast', href: '/admin/announcements', icon: Megaphone, color: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20' },
+                    {
+                        title: 'Dashboard',
+                        href: '/admin/dashboard',
+                        icon: LayoutGrid,
+                        color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20',
+                    },
+                    {
+                        title: 'Siswa & Wali',
+                        href: '/admin/students',
+                        icon: Users,
+                        color: 'text-teal-600 dark:text-teal-400 bg-teal-500/15 dark:bg-teal-500/20',
+                    },
+                    {
+                        title: 'Modul Portal',
+                        href: '/admin/settings',
+                        icon: Sliders,
+                        color: 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-500/20',
+                    },
+                    {
+                        title: 'Broadcast',
+                        href: '/admin/announcements',
+                        icon: Megaphone,
+                        color: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20',
+                    },
                 ],
             },
             {
                 title: 'SISTEM & KONFIGURASI',
                 items: [
-                    { title: 'Branding', href: '/admin/system-settings', icon: Palette, color: 'text-pink-600 dark:text-pink-400 bg-pink-500/15 dark:bg-pink-500/20' },
-                    { title: 'Unit Sekolah', href: '/admin/school-units', icon: Building2, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20' },
-                    { title: 'Database', href: '/admin/database-connections', icon: Database, color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/15 dark:bg-cyan-500/20' },
-                    { title: 'Hak Akses', href: '/admin/users', icon: ShieldCheck, color: 'text-purple-600 dark:text-purple-400 bg-purple-500/15 dark:bg-purple-500/20' },
-                    { title: 'Helpdesk', href: '/admin/helpdesk-contacts', icon: PhoneCall, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20' },
-                    { title: 'Akun Saya', href: '/settings/profile', icon: User, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/15 dark:bg-slate-500/20' },
+                    {
+                        title: 'Branding',
+                        href: '/admin/system-settings',
+                        icon: Palette,
+                        color: 'text-pink-600 dark:text-pink-400 bg-pink-500/15 dark:bg-pink-500/20',
+                    },
+                    {
+                        title: 'Unit Sekolah',
+                        href: '/admin/school-units',
+                        icon: Building2,
+                        color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20',
+                    },
+                    {
+                        title: 'Database',
+                        href: '/admin/database-connections',
+                        icon: Database,
+                        color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/15 dark:bg-cyan-500/20',
+                    },
+                    {
+                        title: 'Hak Akses',
+                        href: '/admin/users',
+                        icon: ShieldCheck,
+                        color: 'text-purple-600 dark:text-purple-400 bg-purple-500/15 dark:bg-purple-500/20',
+                    },
+                    {
+                        title: 'Helpdesk',
+                        href: '/admin/helpdesk-contacts',
+                        icon: PhoneCall,
+                        color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20',
+                    },
+                    {
+                        title: 'Akun Saya',
+                        href: '/settings/profile',
+                        icon: User,
+                        color: 'text-slate-600 dark:text-slate-300 bg-slate-500/15 dark:bg-slate-500/20',
+                    },
                 ],
             },
         ];
@@ -311,17 +386,47 @@ const adminMenuCategories = computed(() => {
         {
             title: `LAYANAN PORTAL ${unitLabel}`,
             items: [
-                { title: 'Dashboard', href: '/admin/dashboard', icon: LayoutGrid, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20' },
-                { title: 'Siswa & Wali', href: '/admin/students', icon: Users, color: 'text-teal-600 dark:text-teal-400 bg-teal-500/15 dark:bg-teal-500/20' },
-                { title: 'Modul Portal', href: '/admin/settings', icon: Sliders, color: 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-500/20' },
-                { title: 'Broadcast', href: '/admin/announcements', icon: Megaphone, color: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20' },
+                {
+                    title: 'Dashboard',
+                    href: '/admin/dashboard',
+                    icon: LayoutGrid,
+                    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20',
+                },
+                {
+                    title: 'Siswa & Wali',
+                    href: '/admin/students',
+                    icon: Users,
+                    color: 'text-teal-600 dark:text-teal-400 bg-teal-500/15 dark:bg-teal-500/20',
+                },
+                {
+                    title: 'Modul Portal',
+                    href: '/admin/settings',
+                    icon: Sliders,
+                    color: 'text-blue-600 dark:text-blue-400 bg-blue-500/15 dark:bg-blue-500/20',
+                },
+                {
+                    title: 'Broadcast',
+                    href: '/admin/announcements',
+                    icon: Megaphone,
+                    color: 'text-amber-600 dark:text-amber-400 bg-amber-500/15 dark:bg-amber-500/20',
+                },
             ],
         },
         {
             title: 'KONTAK & PENGATURAN AKUN',
             items: [
-                { title: 'Helpdesk', href: '/admin/helpdesk-contacts', icon: PhoneCall, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20' },
-                { title: 'Akun Saya', href: '/settings/profile', icon: User, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/15 dark:bg-slate-500/20' },
+                {
+                    title: 'Helpdesk',
+                    href: '/admin/helpdesk-contacts',
+                    icon: PhoneCall,
+                    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20',
+                },
+                {
+                    title: 'Akun Saya',
+                    href: '/settings/profile',
+                    icon: User,
+                    color: 'text-slate-600 dark:text-slate-300 bg-slate-500/15 dark:bg-slate-500/20',
+                },
             ],
         },
     ];
@@ -355,81 +460,156 @@ const triggerPwaInstall = () => {
     <!-- Native App Bottom Navigation Bar -->
     <nav
         aria-label="Navigasi Bawah Layar Mobile"
-        class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/95 dark:bg-card/95 backdrop-blur-xl border-t border-border/80 px-2 flex items-center justify-between shadow-2xl transition-all h-16 pb-[calc(env(safe-area-inset-bottom,0px)+0.25rem)]"
+        class="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-between border-t border-border/80 bg-background/95 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.25rem)] shadow-2xl backdrop-blur-xl transition-all md:hidden dark:bg-card/95"
     >
         <!-- Navigasi Bawah Khusus Superadmin & Admin Unit -->
         <template v-if="isAdminMode">
             <Link
                 href="/admin/dashboard"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/admin/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/admin/dashboard')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/admin/dashboard') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/admin/dashboard')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <Home class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/admin/dashboard') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <Home
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/admin/dashboard')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Dashboard</span>
             </Link>
 
             <Link
                 href="/admin/students"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/admin/students') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/admin/students')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/admin/students') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/admin/students')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <Users class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/admin/students') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <Users
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/admin/students')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Siswa &amp; Wali</span>
             </Link>
 
             <Link
                 href="/admin/announcements"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/admin/announcements') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/admin/announcements')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/admin/announcements') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/admin/announcements')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <Megaphone class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/admin/announcements') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <Megaphone
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/admin/announcements')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Info</span>
             </Link>
 
             <Link
                 href="/admin/settings"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/admin/settings') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/admin/settings')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/admin/settings') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/admin/settings')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <Sliders class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/admin/settings') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <Sliders
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/admin/settings')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Modul</span>
             </Link>
 
             <button
                 type="button"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
-                :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 cursor-pointer flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isMenuSheetOpen
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="isMenuSheetOpen = !isMenuSheetOpen"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isMenuSheetOpen ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isMenuSheetOpen
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <LayoutGrid class="w-4.5 h-4.5 transition-transform" :class="[isMenuSheetOpen ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <LayoutGrid
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isMenuSheetOpen
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Menu</span>
             </button>
@@ -440,15 +620,30 @@ const triggerPwaInstall = () => {
             <!-- 1. Beranda -->
             <Link
                 href="/dashboard"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/dashboard') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/dashboard')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/dashboard') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/dashboard')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <Home class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/dashboard') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <Home
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/dashboard')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Beranda</span>
             </Link>
@@ -457,15 +652,30 @@ const triggerPwaInstall = () => {
             <Link
                 v-if="isFeatureActive('attendance')"
                 href="/attendance"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/attendance') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/attendance')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/attendance') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/attendance')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <CalendarCheck class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/attendance') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <CalendarCheck
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/attendance')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Presensi</span>
             </Link>
@@ -474,35 +684,58 @@ const triggerPwaInstall = () => {
             <Link
                 v-if="isFeatureActive('pickup')"
                 href="/pickup"
-                class="flex flex-col items-center justify-center flex-1 py-0.5 px-1 transition-all group -mt-5"
+                class="group -mt-5 flex flex-1 flex-col items-center justify-center px-1 py-0.5 transition-all"
                 @click="closeMenu"
             >
                 <div
-                    class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-90 border-2 border-background ring-4"
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-background shadow-lg ring-4 transition-all active:scale-90"
                     :class="[
                         isTabActive('/pickup')
                             ? 'bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white shadow-emerald-500/40 ring-emerald-500/30'
-                            : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105'
+                            : 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-emerald-950/20 ring-emerald-500/10 hover:scale-105',
                     ]"
                 >
-                    <Car class="w-6 h-6 stroke-[2.2]" />
+                    <Car class="h-6 w-6 stroke-[2.2]" />
                 </div>
-                <span class="text-[9.5px] font-bold mt-0.5 leading-tight" :class="[isTabActive('/pickup') ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground']">Digital Pickup</span>
+                <span
+                    class="mt-0.5 text-[9.5px] leading-tight font-bold"
+                    :class="[
+                        isTabActive('/pickup')
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-foreground',
+                    ]"
+                    >Digital Pickup</span
+                >
             </Link>
 
             <!-- 3B. Fallback Buku Induk saat Pickup tidak aktif (mis. Mode Alumni / Arsip) -->
             <Link
                 v-else-if="isFeatureActive('dossier')"
                 href="/student/dossier"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/student/dossier') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/student/dossier')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/student/dossier') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/student/dossier')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <FileText class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/student/dossier') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <FileText
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/student/dossier')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Buku Induk</span>
             </Link>
@@ -511,15 +744,30 @@ const triggerPwaInstall = () => {
             <Link
                 v-if="isFeatureActive('reports')"
                 href="/reports"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group"
-                :class="[isTabActive('/reports') ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isTabActive('/reports')
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="closeMenu"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isTabActive('/reports') ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isTabActive('/reports')
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <GraduationCap class="w-4.5 h-4.5 transition-transform" :class="[isTabActive('/reports') ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <GraduationCap
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isTabActive('/reports')
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Rapor</span>
             </Link>
@@ -527,15 +775,30 @@ const triggerPwaInstall = () => {
             <!-- 5. Menu Lainnya (Buka Bottom Sheet) -->
             <button
                 type="button"
-                class="flex flex-col items-center justify-center flex-1 py-1 px-1 text-[10px] font-medium transition-all group cursor-pointer"
-                :class="[isMenuSheetOpen ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-muted-foreground hover:text-foreground']"
+                class="group flex flex-1 cursor-pointer flex-col items-center justify-center px-1 py-1 text-[10px] font-medium transition-all"
+                :class="[
+                    isMenuSheetOpen
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground hover:text-foreground',
+                ]"
                 @click="isMenuSheetOpen = !isMenuSheetOpen"
             >
                 <div
-                    class="flex items-center justify-center w-11 h-7 rounded-full mb-0.5 transition-colors"
-                    :class="[isMenuSheetOpen ? 'bg-emerald-500/15 dark:bg-emerald-400/15' : '']"
+                    class="mb-0.5 flex h-7 w-11 items-center justify-center rounded-full transition-colors"
+                    :class="[
+                        isMenuSheetOpen
+                            ? 'bg-emerald-500/15 dark:bg-emerald-400/15'
+                            : '',
+                    ]"
                 >
-                    <LayoutGrid class="w-4.5 h-4.5 transition-transform" :class="[isMenuSheetOpen ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]']" />
+                    <LayoutGrid
+                        class="h-4.5 w-4.5 transition-transform"
+                        :class="[
+                            isMenuSheetOpen
+                                ? 'scale-105 stroke-[2.25]'
+                                : 'stroke-[1.75]',
+                        ]"
+                    />
                 </div>
                 <span>Menu</span>
             </button>
@@ -547,186 +810,292 @@ const triggerPwaInstall = () => {
         <div
             v-if="isMenuSheetOpen"
             data-modal-backdrop="true"
-            class="md:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            class="fixed inset-0 z-50 flex animate-in flex-col justify-end overscroll-contain bg-black/60 backdrop-blur-xs duration-200 fade-in md:hidden"
             @click.self="closeMenu"
         >
-        <div class="bg-card border-t border-border rounded-t-3xl shadow-2xl p-4 sm:p-5 max-h-[85dvh] overflow-y-auto space-y-3.5 animate-in slide-in-from-bottom duration-250 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]">
-            <!-- Sheet Drag Handle -->
-            <div class="w-10 h-1 bg-muted-foreground/35 rounded-full mx-auto -mt-1"></div>
-
-            <!-- Sheet Header -->
-            <div class="flex items-center justify-between pt-1 pb-2 border-b border-border/70">
-                <div>
-                    <h3 class="text-sm font-bold text-foreground">
-                        {{ isAdminMode ? `Menu Admin ${isSuperAdmin ? 'Yayasan' : userUnit}` : `Menu ${appName}` }}
-                    </h3>
-                    <p class="text-xs text-muted-foreground">
-                        {{ isAdminMode ? 'Akses cepat pengelolaan sistem & portal unit' : 'Akses seluruh modul pendidikan Sekolah Anak Saleh' }}
-                    </p>
-                </div>
-                <button
-                    type="button"
-                    aria-label="Tutup menu"
-                    class="p-1.5 rounded-xl bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition"
-                    @click="closeMenu"
-                >
-                    <X class="w-5 h-5" />
-                </button>
-            </div>
-
-            <!-- Ringkasan Akun / Siswa Aktif -->
-            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-border/80 bg-muted/30 dark:bg-muted/25">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-sm flex items-center justify-center shrink-0 border border-emerald-500/25">
-                        {{ (isAdminMode ? user?.name : (activeStudent?.name || user?.name || 'W')).slice(0, 2).toUpperCase() }}
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-foreground truncate">
-                            {{ isAdminMode ? (user?.name || 'Administrator') : (activeStudent?.name || user?.name || 'Wali Murid') }}
-                        </div>
-                        <div class="text-[11px] text-muted-foreground truncate">
-                            <template v-if="isAdminMode">
-                                {{ isSuperAdmin ? 'Superadmin Yayasan' : `Admin Unit ${userUnit}` }} • {{ user?.email }}
-                            </template>
-                            <template v-else-if="activeStudent">
-                                {{ (activeStudent.unit || '').toUpperCase() }} {{ activeStudent.classroom ? `• ${activeStudent.classroom}` : '' }}
-                            </template>
-                            <template v-else>
-                                {{ user?.email || 'Akun Wali Murid' }}
-                            </template>
-                        </div>
-                    </div>
-                </div>
-                <span
-                    v-if="isImpersonating"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0"
-                >
-                    Simulasi
-                </span>
-            </div>
-
-            <!-- Featured Helpdesk Layanan in Mobile Sheet (Wali Murid) -->
-            <button
-                v-if="!isAdminMode"
-                type="button"
-                @click="handleOpenAi"
-                class="w-full flex items-center justify-between p-3 rounded-2xl border border-emerald-500/30 bg-linear-to-r from-emerald-500/15 via-teal-500/10 to-emerald-500/5 hover:bg-muted/50 active:scale-[0.99] transition-all cursor-pointer text-left shadow-xs"
+            <div
+                class="max-h-[85dvh] animate-in space-y-3.5 overflow-y-auto rounded-t-3xl border-t border-border bg-card p-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] shadow-2xl duration-250 slide-in-from-bottom sm:p-5"
             >
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-600 text-white shadow-xs">
-                        <Headphones class="w-5 h-5" />
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-xs font-bold text-foreground">Helpdesk Layanan Sekolah</span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">Online</span>
-                        </div>
-                        <div class="text-[11px] text-muted-foreground truncate">Bantuan presensi, rapor, jemputan &amp; kendala portal</div>
-                    </div>
-                </div>
-                <Sparkles class="w-4 h-4 text-emerald-500 shrink-0" />
-            </button>
-
-            <!-- Menu Grid / List -->
-            <div v-if="isAdminMode" class="space-y-3 pt-0.5">
+                <!-- Sheet Drag Handle -->
                 <div
-                    v-for="cat in adminMenuCategories"
-                    :key="cat.title"
-                    class="rounded-2xl border border-border/75 bg-muted/20 dark:bg-muted/15 p-3 space-y-2.5"
-                >
-                    <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-muted-foreground px-0.5">
-                        {{ cat.title }}
-                    </div>
-                    <div class="grid grid-cols-4 gap-2">
-                        <Link
-                            v-for="item in cat.items"
-                            :key="item.href"
-                            :href="item.href"
-                            class="flex flex-col items-center justify-start gap-1.5 py-2 px-1 rounded-xl transition-all active:scale-95 text-center"
-                            :class="[
-                                isTabActive(item.href)
-                                    ? 'bg-emerald-500/12 dark:bg-emerald-500/18 ring-1 ring-emerald-500/40'
-                                    : 'hover:bg-muted/50'
-                            ]"
-                            @click="closeMenu"
-                        >
-                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" :class="item.color">
-                                <component :is="item.icon" class="w-5 h-5" />
-                            </div>
-                            <span class="text-[10.5px] font-semibold text-foreground leading-tight line-clamp-2">
-                                {{ item.title }}
-                            </span>
-                        </Link>
-                    </div>
-                </div>
-            </div>
+                    class="mx-auto -mt-1 h-1 w-10 rounded-full bg-muted-foreground/35"
+                ></div>
 
-            <div v-else class="grid grid-cols-1 gap-2 pt-0.5">
-                <Link
-                    v-for="item in drawerMenuItems"
-                    :key="item.href"
-                    :href="item.href"
-                    class="flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer active:scale-[0.99]"
-                    :class="[
-                        isTabActive(item.href)
-                            ? 'border-emerald-500/45 bg-emerald-500/10 dark:bg-emerald-500/15 shadow-xs'
-                            : 'border-border/75 bg-muted/20 hover:bg-muted/50'
-                    ]"
-                    @click="closeMenu"
+                <!-- Sheet Header -->
+                <div
+                    class="flex items-center justify-between border-b border-border/70 pt-1 pb-2"
                 >
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" :class="item.color">
-                            <component :is="item.icon" class="w-4.5 h-4.5" />
+                    <div>
+                        <h3 class="text-sm font-bold text-foreground">
+                            {{
+                                isAdminMode
+                                    ? `Menu Admin ${isSuperAdmin ? 'Yayasan' : userUnit}`
+                                    : `Menu ${appName}`
+                            }}
+                        </h3>
+                        <p class="text-xs text-muted-foreground">
+                            {{
+                                isAdminMode
+                                    ? 'Akses cepat pengelolaan sistem & portal unit'
+                                    : 'Akses seluruh modul pendidikan Sekolah Anak Saleh'
+                            }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        aria-label="Tutup menu"
+                        class="cursor-pointer rounded-xl bg-muted/50 p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        @click="closeMenu"
+                    >
+                        <X class="h-5 w-5" />
+                    </button>
+                </div>
+
+                <!-- Ringkasan Akun / Siswa Aktif -->
+                <div
+                    class="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/30 p-3 dark:bg-muted/25"
+                >
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-600/15 text-sm font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                        >
+                            {{
+                                (isAdminMode
+                                    ? user?.name
+                                    : activeStudent?.name || user?.name || 'W'
+                                )
+                                    .slice(0, 2)
+                                    .toUpperCase()
+                            }}
                         </div>
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-foreground truncate">{{ item.title }}</div>
-                            <div class="text-[11px] text-muted-foreground truncate">{{ item.description }}</div>
+                            <div
+                                class="truncate text-xs font-bold text-foreground"
+                            >
+                                {{
+                                    isAdminMode
+                                        ? user?.name || 'Administrator'
+                                        : activeStudent?.name ||
+                                          user?.name ||
+                                          'Wali Murid'
+                                }}
+                            </div>
+                            <div
+                                class="truncate text-[11px] text-muted-foreground"
+                            >
+                                <template v-if="isAdminMode">
+                                    {{
+                                        isSuperAdmin
+                                            ? 'Superadmin Yayasan'
+                                            : `Admin Unit ${userUnit}`
+                                    }}
+                                    • {{ user?.email }}
+                                </template>
+                                <template v-else-if="activeStudent">
+                                    {{
+                                        (activeStudent.unit || '').toUpperCase()
+                                    }}
+                                    {{
+                                        activeStudent.classroom
+                                            ? `• ${activeStudent.classroom}`
+                                            : ''
+                                    }}
+                                </template>
+                                <template v-else>
+                                    {{ user?.email || 'Akun Wali Murid' }}
+                                </template>
+                            </div>
                         </div>
                     </div>
-                    <ChevronRight class="w-4 h-4 text-muted-foreground/70 shrink-0" />
-                </Link>
-            </div>
+                    <span
+                        v-if="isImpersonating"
+                        class="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300"
+                    >
+                        Simulasi
+                    </span>
+                </div>
 
-            <div class="space-y-2 pt-0.5">
-
+                <!-- Featured Helpdesk Layanan in Mobile Sheet (Wali Murid) -->
                 <button
-                    v-if="!isStandalonePwa"
+                    v-if="!isAdminMode"
                     type="button"
-                    @click="triggerPwaInstall"
-                    class="w-full flex items-center justify-between p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/8 dark:bg-emerald-500/12 hover:bg-emerald-500/15 active:scale-[0.99] transition-all cursor-pointer text-left mt-1"
+                    @click="handleOpenAi"
+                    class="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-emerald-500/30 bg-linear-to-r from-emerald-500/15 via-teal-500/10 to-emerald-500/5 p-3 text-left shadow-xs transition-all hover:bg-muted/50 active:scale-[0.99]"
                 >
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-500/20">
-                            <Smartphone class="w-4.5 h-4.5" />
+                        <div
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs"
+                        >
+                            <Headphones class="h-5 w-5" />
                         </div>
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Pasang Aplikasi di HP</div>
-                            <div class="text-[11px] text-muted-foreground truncate">Install ke layar utama untuk akses cepat</div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-foreground"
+                                    >Helpdesk Layanan Sekolah</span
+                                >
+                                <span
+                                    class="py-0.2 rounded-full bg-emerald-500/20 px-1.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300"
+                                    >Online</span
+                                >
+                            </div>
+                            <div
+                                class="truncate text-[11px] text-muted-foreground"
+                            >
+                                Bantuan presensi, rapor, jemputan &amp; kendala
+                                portal
+                            </div>
                         </div>
                     </div>
-                    <ChevronRight class="w-4 h-4 text-emerald-500 shrink-0" />
+                    <Sparkles class="h-4 w-4 shrink-0 text-emerald-500" />
                 </button>
 
-                <Link
-                    :href="logout()"
-                    method="post"
-                    as="button"
-                    @click="handleMobileLogout"
-                    class="w-full flex items-center justify-between p-3 rounded-2xl border border-rose-500/30 bg-rose-500/8 dark:bg-rose-500/12 hover:bg-rose-500/15 active:scale-[0.99] transition-all cursor-pointer text-left mt-1"
-                >
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400 bg-rose-500/15 dark:bg-rose-500/20">
-                            <LogOut class="w-4.5 h-4.5" />
+                <!-- Menu Grid / List -->
+                <div v-if="isAdminMode" class="space-y-3 pt-0.5">
+                    <div
+                        v-for="cat in adminMenuCategories"
+                        :key="cat.title"
+                        class="space-y-2.5 rounded-2xl border border-border/75 bg-muted/20 p-3 dark:bg-muted/15"
+                    >
+                        <div
+                            class="px-0.5 text-[10.5px] font-extrabold tracking-wider text-muted-foreground uppercase"
+                        >
+                            {{ cat.title }}
                         </div>
-                        <div class="min-w-0">
-                            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">Keluar Akun</div>
-                            <div class="text-[11px] text-muted-foreground truncate">Akhiri sesi portal di perangkat ini</div>
+                        <div class="grid grid-cols-4 gap-2">
+                            <Link
+                                v-for="item in cat.items"
+                                :key="item.href"
+                                :href="item.href"
+                                class="flex flex-col items-center justify-start gap-1.5 rounded-xl px-1 py-2 text-center transition-all active:scale-95"
+                                :class="[
+                                    isTabActive(item.href)
+                                        ? 'bg-emerald-500/12 ring-1 ring-emerald-500/40 dark:bg-emerald-500/18'
+                                        : 'hover:bg-muted/50',
+                                ]"
+                                @click="closeMenu"
+                            >
+                                <div
+                                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                                    :class="item.color"
+                                >
+                                    <component
+                                        :is="item.icon"
+                                        class="h-5 w-5"
+                                    />
+                                </div>
+                                <span
+                                    class="line-clamp-2 text-[10.5px] leading-tight font-semibold text-foreground"
+                                >
+                                    {{ item.title }}
+                                </span>
+                            </Link>
                         </div>
                     </div>
-                    <ChevronRight class="w-4 h-4 text-rose-400 shrink-0" />
-                </Link>
+                </div>
+
+                <div v-else class="grid grid-cols-1 gap-2 pt-0.5">
+                    <Link
+                        v-for="item in drawerMenuItems"
+                        :key="item.href"
+                        :href="item.href"
+                        class="flex cursor-pointer items-center justify-between rounded-2xl border p-3 transition-all active:scale-[0.99]"
+                        :class="[
+                            isTabActive(item.href)
+                                ? 'border-emerald-500/45 bg-emerald-500/10 shadow-xs dark:bg-emerald-500/15'
+                                : 'border-border/75 bg-muted/20 hover:bg-muted/50',
+                        ]"
+                        @click="closeMenu"
+                    >
+                        <div class="flex min-w-0 items-center gap-3">
+                            <div
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                                :class="item.color"
+                            >
+                                <component
+                                    :is="item.icon"
+                                    class="h-4.5 w-4.5"
+                                />
+                            </div>
+                            <div class="min-w-0">
+                                <div
+                                    class="truncate text-xs font-bold text-foreground"
+                                >
+                                    {{ item.title }}
+                                </div>
+                                <div
+                                    class="truncate text-[11px] text-muted-foreground"
+                                >
+                                    {{ item.description }}
+                                </div>
+                            </div>
+                        </div>
+                        <ChevronRight
+                            class="h-4 w-4 shrink-0 text-muted-foreground/70"
+                        />
+                    </Link>
+                </div>
+
+                <div class="space-y-2 pt-0.5">
+                    <button
+                        v-if="!isStandalonePwa"
+                        type="button"
+                        @click="triggerPwaInstall"
+                        class="mt-1 flex w-full cursor-pointer items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-3 text-left transition-all hover:bg-emerald-500/15 active:scale-[0.99] dark:bg-emerald-500/12"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                            >
+                                <Smartphone class="h-4.5 w-4.5" />
+                            </div>
+                            <div class="min-w-0">
+                                <div
+                                    class="text-xs font-bold text-emerald-700 dark:text-emerald-300"
+                                >
+                                    Pasang Aplikasi di HP
+                                </div>
+                                <div
+                                    class="truncate text-[11px] text-muted-foreground"
+                                >
+                                    Install ke layar utama untuk akses cepat
+                                </div>
+                            </div>
+                        </div>
+                        <ChevronRight
+                            class="h-4 w-4 shrink-0 text-emerald-500"
+                        />
+                    </button>
+
+                    <Link
+                        :href="logout()"
+                        method="post"
+                        as="button"
+                        @click="handleMobileLogout"
+                        class="mt-1 flex w-full cursor-pointer items-center justify-between rounded-2xl border border-rose-500/30 bg-rose-500/8 p-3 text-left transition-all hover:bg-rose-500/15 active:scale-[0.99] dark:bg-rose-500/12"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400"
+                            >
+                                <LogOut class="h-4.5 w-4.5" />
+                            </div>
+                            <div class="min-w-0">
+                                <div
+                                    class="text-xs font-bold text-rose-600 dark:text-rose-400"
+                                >
+                                    Keluar Akun
+                                </div>
+                                <div
+                                    class="truncate text-[11px] text-muted-foreground"
+                                >
+                                    Akhiri sesi portal di perangkat ini
+                                </div>
+                            </div>
+                        </div>
+                        <ChevronRight class="h-4 w-4 shrink-0 text-rose-400" />
+                    </Link>
+                </div>
             </div>
-        </div>
         </div>
     </Teleport>
 </template>

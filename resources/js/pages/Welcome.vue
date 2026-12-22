@@ -27,15 +27,22 @@ defineProps<{
 const page = usePage();
 const settings = computed(() => (page.props as any).systemSettings || {});
 const schoolUnits = computed(() => (page.props as any).schoolUnits || []);
-const helpdeskContacts = computed<HelpdeskContactItem[]>(() => (page.props as any).helpdeskContacts || []);
+const helpdeskContacts = computed<HelpdeskContactItem[]>(
+    () => (page.props as any).helpdeskContacts || [],
+);
 
 const loginHelpdeskContacts = computed(() => {
-    const selected = helpdeskContacts.value.filter((c) => c.show_on_login && c.is_active && c.whatsapp);
+    const selected = helpdeskContacts.value.filter(
+        (c) => c.show_on_login && c.is_active && c.whatsapp,
+    );
     if (selected.length > 0) {
         return selected.map((c) => ({
             id: c.id,
             label: `${c.name}: ${c.whatsapp}`,
-            href: buildWhatsappUrl(c.whatsapp, `Halo ${c.name}, saya butuh bantuan terkait akun Portal Wali Murid.`),
+            href: buildWhatsappUrl(
+                c.whatsapp,
+                `Halo ${c.name}, saya butuh bantuan terkait akun Portal Wali Murid.`,
+            ),
         }));
     }
 
@@ -55,7 +62,10 @@ const loginHelpdeskContacts = computed(() => {
     return [];
 });
 
-const gradientMap: Record<string, { classes: string; glow1: string; glow2: string }> = {
+const gradientMap: Record<
+    string,
+    { classes: string; glow1: string; glow2: string }
+> = {
     emerald: {
         classes: 'from-emerald-950 via-teal-900 to-slate-950',
         glow1: 'bg-emerald-500',
@@ -111,7 +121,9 @@ const isStandalonePwa = computed(() => {
 
 const pwaIconUrl = computed(() => {
     const raw = settings.value.app_favicon || settings.value.app_logo || '';
-    const ver = encodeURIComponent(String(settings.value.updated_at || raw || '1'));
+    const ver = encodeURIComponent(
+        String(settings.value.updated_at || raw || '1'),
+    );
     return `/pwa-icon/192?v=${ver}`;
 });
 
@@ -140,42 +152,76 @@ const submit = () => {
 <template>
     <Head title="Masuk" />
 
-    <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground font-sans selection:bg-foreground selection:text-background">
+    <div
+        class="grid min-h-screen w-full grid-cols-1 bg-background font-sans text-foreground selection:bg-foreground selection:text-background lg:grid-cols-12"
+    >
         <!-- Sisi Kiri: Visual Branding & Ekosistem SAANS (Desktop / Layar Lebar) -->
-        <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 lg:p-16 relative overflow-hidden bg-slate-950 text-white">
+        <div
+            class="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:col-span-6 lg:flex lg:p-16 xl:col-span-7"
+        >
             <!-- Dynamic Background: Video / Gambar / Gradient -->
             <!-- 1. Video Background (Looping, Muted & Autoplay) -->
             <video
-                v-if="settings.login_bg_type === 'video' && settings.login_bg_video"
+                v-if="
+                    settings.login_bg_type === 'video' &&
+                    settings.login_bg_video
+                "
                 :src="settings.login_bg_video"
                 autoplay
                 loop
                 muted
                 playsinline
-                class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                class="pointer-events-none absolute inset-0 h-full w-full object-cover"
             ></video>
 
             <!-- 2. Image Background (Wallpaper Kampus) -->
             <img
-                v-else-if="settings.login_bg_type === 'image' && settings.login_bg_image"
+                v-else-if="
+                    settings.login_bg_type === 'image' &&
+                    settings.login_bg_image
+                "
                 :src="settings.login_bg_image"
                 alt="Background Sekolah"
-                class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                class="pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
 
             <!-- 3. Gradient Elegan Dinamis -->
-            <div v-else :class="['absolute inset-0 bg-gradient-to-br pointer-events-none', activeGradient.classes]"></div>
+            <div
+                v-else
+                :class="[
+                    'pointer-events-none absolute inset-0 bg-gradient-to-br',
+                    activeGradient.classes,
+                ]"
+            ></div>
 
             <!-- Ambient Glow Pattern (Sesuai Pilihan Warna Gradient) -->
-            <div v-if="!settings.login_bg_type || settings.login_bg_type === 'gradient'" class="absolute inset-0 pointer-events-none opacity-35">
-                <div :class="['absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[120px]', activeGradient.glow1]"></div>
-                <div :class="['absolute -bottom-24 -right-24 w-96 h-96 rounded-full blur-[120px]', activeGradient.glow2]"></div>
+            <div
+                v-if="
+                    !settings.login_bg_type ||
+                    settings.login_bg_type === 'gradient'
+                "
+                class="pointer-events-none absolute inset-0 opacity-35"
+            >
+                <div
+                    :class="[
+                        'absolute -top-24 -left-24 h-96 w-96 rounded-full blur-[120px]',
+                        activeGradient.glow1,
+                    ]"
+                ></div>
+                <div
+                    :class="[
+                        'absolute -right-24 -bottom-24 h-96 w-96 rounded-full blur-[120px]',
+                        activeGradient.glow2,
+                    ]"
+                ></div>
             </div>
 
             <!-- Dark Overlay Dimmer Dinamis (Sesuai Slider Super Admin) -->
             <div
-                class="absolute inset-0 bg-slate-950 pointer-events-none transition-opacity duration-200"
-                :style="{ opacity: (settings.login_bg_overlay_opacity ?? 60) / 100 }"
+                class="pointer-events-none absolute inset-0 bg-slate-950 transition-opacity duration-200"
+                :style="{
+                    opacity: (settings.login_bg_overlay_opacity ?? 60) / 100,
+                }"
             ></div>
 
             <!-- Top Brand (Logo Bersih Alami Tanpa Kotak Badge) -->
@@ -184,46 +230,75 @@ const submit = () => {
                     v-if="settings.login_logo || settings.app_logo"
                     :src="settings.login_logo || settings.app_logo"
                     :alt="settings.app_name"
-                    class="h-12 lg:h-14 w-auto max-w-[190px] object-contain drop-shadow-md select-none shrink-0"
+                    class="h-12 w-auto max-w-[190px] shrink-0 object-contain drop-shadow-md select-none lg:h-14"
                 />
-                <div v-else class="text-2xl font-black tracking-wider text-emerald-400 drop-shadow-sm shrink-0">
+                <div
+                    v-else
+                    class="shrink-0 text-2xl font-black tracking-wider text-emerald-400 drop-shadow-sm"
+                >
                     {{ settings.app_logo_text || 'SAANS' }}
                 </div>
                 <div class="border-l border-white/25 pl-4">
-                    <span class="text-lg font-extrabold tracking-tight text-white block drop-shadow-sm leading-tight">
+                    <span
+                        class="block text-lg leading-tight font-extrabold tracking-tight text-white drop-shadow-sm"
+                    >
                         {{ settings.app_name || 'SAANS Parent Portal' }}
                     </span>
-                    <span class="text-xs text-emerald-200/90 font-medium block mt-0.5">
-                        {{ settings.foundation_name || 'Yayasan Pendidikan Anak Saleh Malang' }}
+                    <span
+                        class="mt-0.5 block text-xs font-medium text-emerald-200/90"
+                    >
+                        {{
+                            settings.foundation_name ||
+                            'Yayasan Pendidikan Anak Saleh Malang'
+                        }}
                     </span>
                 </div>
             </div>
 
             <!-- Center Content (Tipografi Elegan Tanpa Pill Clutter) -->
-            <div class="relative z-10 space-y-8 my-auto max-w-lg">
+            <div class="relative z-10 my-auto max-w-lg space-y-8">
                 <div class="space-y-4">
-                    <h1 class="text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.18] text-white drop-shadow-md">
-                        {{ settings.login_hero_title || 'Mendampingi tumbuh kembang & prestasi ananda.' }}
+                    <h1
+                        class="text-4xl leading-[1.18] font-extrabold tracking-tight text-white drop-shadow-md xl:text-5xl"
+                    >
+                        {{
+                            settings.login_hero_title ||
+                            'Mendampingi tumbuh kembang & prestasi ananda.'
+                        }}
                     </h1>
-                    <p class="text-base text-slate-200/90 font-normal leading-relaxed drop-shadow-sm">
-                        {{ settings.login_hero_subtitle || settings.app_tagline || 'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.' }}
+                    <p
+                        class="text-base leading-relaxed font-normal text-slate-200/90 drop-shadow-sm"
+                    >
+                        {{
+                            settings.login_hero_subtitle ||
+                            settings.app_tagline ||
+                            'Satu pintu terintegrasi untuk memantau presensi harian, materi pembelajaran kelas, rekam kesehatan DDTK, hingga rapor digital resmi sekolah.'
+                        }}
                     </p>
                 </div>
 
                 <!-- Units Grid Cards (Kotak Badge / Pill Elegan Dinamis) -->
-                <div class="pt-6 border-t border-white/15 space-y-3">
-                    <p class="text-[11px] text-emerald-300 font-semibold tracking-wider uppercase">
+                <div class="space-y-3 border-t border-white/15 pt-6">
+                    <p
+                        class="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase"
+                    >
                         Jenjang Pendidikan Terpadu:
                     </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
                         <div
                             v-for="u in schoolUnits"
                             :key="u.slug"
-                            class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-md shadow-xs transition-colors"
+                            class="rounded-xl border border-white/15 bg-white/10 p-3 shadow-xs backdrop-blur-md transition-colors hover:bg-white/15"
                         >
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 block mb-1.5"></span>
-                            <p class="font-bold text-white text-sm">{{ u.short_name || u.name }}</p>
-                            <p class="text-[11px] text-slate-300 truncate">{{ u.level || u.name }}</p>
+                            <span
+                                class="mb-1.5 block h-1.5 w-1.5 rounded-full bg-emerald-400"
+                            ></span>
+                            <p class="text-sm font-bold text-white">
+                                {{ u.short_name || u.name }}
+                            </p>
+                            <p class="truncate text-[11px] text-slate-300">
+                                {{ u.level || u.name }}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -232,78 +307,135 @@ const submit = () => {
             <!-- Bottom Left Info -->
             <div
                 v-if="settings.foundation_legal || settings.foundation_address"
-                class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-300/80 border-t border-white/15 pt-6 gap-2"
+                class="relative z-10 flex flex-col items-start justify-between gap-2 border-t border-white/15 pt-6 text-xs text-slate-300/80 sm:flex-row sm:items-center"
             >
-                <span class="font-medium">{{ settings.foundation_legal || '' }}</span>
-                <span v-if="settings.foundation_address" class="truncate">{{ settings.foundation_address }}</span>
+                <span class="font-medium">{{
+                    settings.foundation_legal || ''
+                }}</span>
+                <span v-if="settings.foundation_address" class="truncate">{{
+                    settings.foundation_address
+                }}</span>
             </div>
         </div>
 
         <!-- Sisi Kanan: Formulir Login Modern (Split Screen Desktop & Mobile) -->
-        <div class="lg:col-span-6 xl:col-span-5 flex flex-col justify-between relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-background to-emerald-50/40 dark:from-background dark:via-background dark:to-emerald-950/15 min-h-dvh lg:min-h-0">
+        <div
+            class="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-gradient-to-b from-slate-50/70 via-background to-emerald-50/40 lg:col-span-6 lg:min-h-0 xl:col-span-5 dark:from-background dark:via-background dark:to-emerald-950/15"
+        >
             <!-- Latar Belakang Emboss & Watermark SAANS / Logo Sekolah -->
-            <div class="pointer-events-none select-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+            <div
+                class="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
+                aria-hidden="true"
+            >
                 <!-- Soft Ambient Radial Tint -->
-                <div class="absolute -top-28 -right-28 w-80 h-80 rounded-full bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] blur-3xl"></div>
-                <div class="absolute -bottom-32 -left-24 w-80 h-80 rounded-full bg-teal-500/[0.06] dark:bg-teal-500/[0.07] blur-3xl"></div>
+                <div
+                    class="absolute -top-28 -right-28 h-80 w-80 rounded-full bg-emerald-500/[0.06] blur-3xl dark:bg-emerald-500/[0.08]"
+                ></div>
+                <div
+                    class="absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-teal-500/[0.06] blur-3xl dark:bg-teal-500/[0.07]"
+                ></div>
 
                 <!-- Fine Dot Grid Texture -->
                 <div
                     class="absolute inset-0 opacity-[0.35] dark:opacity-[0.14]"
-                    style="background-image: radial-gradient(circle, rgba(16, 185, 129, 0.14) 1px, transparent 1px); background-size: 24px 24px;"
+                    style="
+                        background-image: radial-gradient(
+                            circle,
+                            rgba(16, 185, 129, 0.14) 1px,
+                            transparent 1px
+                        );
+                        background-size: 24px 24px;
+                    "
                 ></div>
 
                 <!-- Large Watermark Logo (dari Branding / Sidebar) di Sudut Kanan Bawah -->
-                <div class="absolute -right-12 -bottom-12 sm:-right-10 sm:-bottom-10 w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center opacity-[0.055] dark:opacity-[0.065] -rotate-12">
+                <div
+                    class="absolute -right-12 -bottom-12 flex h-72 w-72 -rotate-12 items-center justify-center opacity-[0.055] sm:-right-10 sm:-bottom-10 sm:h-80 sm:w-80 dark:opacity-[0.065]"
+                >
                     <img
-                        v-if="settings.app_favicon || settings.app_logo || settings.login_logo"
-                        :src="settings.app_favicon || settings.app_logo || settings.login_logo"
+                        v-if="
+                            settings.app_favicon ||
+                            settings.app_logo ||
+                            settings.login_logo
+                        "
+                        :src="
+                            settings.app_favicon ||
+                            settings.app_logo ||
+                            settings.login_logo
+                        "
                         alt=""
-                        class="w-full h-full object-contain grayscale contrast-125"
+                        class="h-full w-full object-contain contrast-125 grayscale"
                     />
                     <div
                         v-else
-                        class="w-60 h-60 rounded-[3rem] border-[6px] border-emerald-700/60 dark:border-emerald-300/60 flex items-center justify-center text-7xl font-black tracking-tighter text-emerald-800 dark:text-emerald-200"
+                        class="flex h-60 w-60 items-center justify-center rounded-[3rem] border-[6px] border-emerald-700/60 text-7xl font-black tracking-tighter text-emerald-800 dark:border-emerald-300/60 dark:text-emerald-200"
                     >
-                        {{ (settings.app_logo_text || settings.app_short_name || 'SA').substring(0, 2).toUpperCase() }}
+                        {{
+                            (
+                                settings.app_logo_text ||
+                                settings.app_short_name ||
+                                'SA'
+                            )
+                                .substring(0, 2)
+                                .toUpperCase()
+                        }}
                     </div>
                 </div>
 
                 <!-- Diagonal Emboss Typography "SAANS" -->
-                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-6 -rotate-12 opacity-100">
+                <div
+                    class="absolute inset-x-0 top-1/2 flex -translate-y-1/2 -rotate-12 flex-col items-center justify-center gap-6 opacity-100"
+                >
                     <span
-                        class="text-[5.5rem] sm:text-[6.5rem] font-black tracking-[0.22em] leading-none text-slate-900/[0.032] dark:text-white/[0.035] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)] dark:drop-shadow-none"
+                        class="text-[5.5rem] leading-none font-black tracking-[0.22em] text-slate-900/[0.032] drop-shadow-[0_1px_0_rgba(255,255,255,0.85)] sm:text-[6.5rem] dark:text-white/[0.035] dark:drop-shadow-none"
                     >
-                        {{ settings.app_logo_text || settings.app_short_name || 'SAANS' }}
+                        {{
+                            settings.app_logo_text ||
+                            settings.app_short_name ||
+                            'SAANS'
+                        }}
                     </span>
                 </div>
             </div>
             <!-- Top Right Theme Toggle (Khusus Desktop / Layar Lebar) -->
-            <div class="relative z-10 hidden lg:flex items-center justify-end p-8 lg:p-12 pb-0 w-full">
+            <div
+                class="relative z-10 hidden w-full items-center justify-end p-8 pb-0 lg:flex lg:p-12"
+            >
                 <ThemeToggle />
             </div>
 
             <!-- Login Box Container: Desain Desktop & Mode Desktop -->
-            <div class="relative z-10 w-full max-w-md mx-auto my-auto px-5 sm:px-6 py-8 sm:py-10 space-y-6">
+            <div
+                class="relative z-10 mx-auto my-auto w-full max-w-md space-y-6 px-5 py-8 sm:px-6 sm:py-10"
+            >
                 <!-- Session Status Flash Alert -->
                 <div
                     v-if="status"
-                    class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-400 font-semibold text-center shadow-xs"
+                    class="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3.5 text-center text-xs font-semibold text-emerald-700 shadow-xs dark:text-emerald-400"
                 >
                     {{ status }}
                 </div>
 
                 <!-- Form Header Desktop -->
                 <div class="space-y-1.5 text-left">
-                    <div class="flex items-center justify-between gap-2 lg:hidden pb-2">
-                        <span class="text-sm font-extrabold text-foreground">{{ settings.app_name || 'SAANS Parent' }}</span>
+                    <div
+                        class="flex items-center justify-between gap-2 pb-2 lg:hidden"
+                    >
+                        <span class="text-sm font-extrabold text-foreground">{{
+                            settings.app_name || 'SAANS Parent'
+                        }}</span>
                         <ThemeToggle />
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                    <h2
+                        class="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl"
+                    >
                         Masuk ke Akun
                     </h2>
-                    <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        Akses satu pintu untuk wali murid Sekolah Alam Anak Saleh.
+                    <p
+                        class="text-xs leading-relaxed text-muted-foreground sm:text-sm"
+                    >
+                        Akses satu pintu untuk wali murid Sekolah Alam Anak
+                        Saleh.
                     </p>
                 </div>
 
@@ -311,11 +443,16 @@ const submit = () => {
                 <form @submit.prevent="submit" class="space-y-4">
                     <!-- NIS / NISN / Email Input -->
                     <div class="space-y-1.5">
-                        <Label for="email" class="text-xs font-semibold text-foreground">
+                        <Label
+                            for="email"
+                            class="text-xs font-semibold text-foreground"
+                        >
                             NIS / NISN atau Email
                         </Label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground/70">
+                            <div
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground/70"
+                            >
                                 <UserCheck class="size-4" />
                             </div>
                             <Input
@@ -325,7 +462,7 @@ const submit = () => {
                                 required
                                 autofocus
                                 placeholder="Masukkan NIS / NISN atau email"
-                                class="h-12 pl-10 pr-4 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
+                                class="h-12 rounded-xl border-border/80 bg-card pr-4 pl-10 text-sm font-medium shadow-2xs transition-all focus-visible:ring-2 focus-visible:ring-primary"
                             />
                         </div>
                         <InputError :message="form.errors.email" />
@@ -333,11 +470,16 @@ const submit = () => {
 
                     <!-- Password Input with Show/Hide Toggle -->
                     <div class="space-y-1.5">
-                        <Label for="password" class="text-xs font-semibold text-foreground">
+                        <Label
+                            for="password"
+                            class="text-xs font-semibold text-foreground"
+                        >
                             Kata Sandi
                         </Label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground/70">
+                            <div
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground/70"
+                            >
                                 <Lock class="size-4" />
                             </div>
                             <Input
@@ -346,14 +488,18 @@ const submit = () => {
                                 v-model="form.password"
                                 required
                                 placeholder="Masukkan kata sandi"
-                                class="h-12 pl-10 pr-11 rounded-xl bg-card border-border/80 text-sm font-medium focus-visible:ring-2 focus-visible:ring-primary shadow-2xs transition-all"
+                                class="h-12 rounded-xl border-border/80 bg-card pr-11 pl-10 text-sm font-medium shadow-2xs transition-all focus-visible:ring-2 focus-visible:ring-primary"
                             />
                             <button
                                 type="button"
                                 @click="showPassword = !showPassword"
-                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                                class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-muted-foreground transition-colors hover:text-foreground"
                                 tabindex="-1"
-                                :title="showPassword ? 'Sembunyikan sandi' : 'Tampilkan sandi'"
+                                :title="
+                                    showPassword
+                                        ? 'Sembunyikan sandi'
+                                        : 'Tampilkan sandi'
+                                "
                             >
                                 <EyeOff v-if="showPassword" class="size-4" />
                                 <Eye v-else class="size-4" />
@@ -365,7 +511,10 @@ const submit = () => {
                     <!-- Remember Me Checkbox -->
                     <div class="flex items-center space-x-2.5 pt-0.5">
                         <Checkbox id="remember" v-model="form.remember" />
-                        <Label for="remember" class="text-xs text-muted-foreground cursor-pointer font-medium select-none">
+                        <Label
+                            for="remember"
+                            class="cursor-pointer text-xs font-medium text-muted-foreground select-none"
+                        >
                             Ingat saya di perangkat ini
                         </Label>
                     </div>
@@ -373,13 +522,15 @@ const submit = () => {
                     <!-- High-Impact Submit Button -->
                     <Button
                         type="submit"
-                        class="w-full h-12 rounded-xl text-sm font-bold bg-primary text-primary-foreground shadow-md hover:shadow-lg hover:brightness-105 active:scale-[0.99] transition-all flex items-center justify-center gap-2 group cursor-pointer"
+                        class="group flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-md transition-all hover:shadow-lg hover:brightness-105 active:scale-[0.99]"
                         :disabled="form.processing"
                     >
                         <Spinner v-if="form.processing" />
                         <template v-else>
                             <span>Masuk Sekarang</span>
-                            <ArrowRight class="size-4 group-hover:translate-x-1 transition-transform" />
+                            <ArrowRight
+                                class="size-4 transition-transform group-hover:translate-x-1"
+                            />
                         </template>
                     </Button>
                 </form>
@@ -387,19 +538,23 @@ const submit = () => {
                 <!-- Kartu Install Aplikasi (Play Store Style - Mobile Browser Only) -->
                 <div
                     v-if="!isStandalonePwa"
-                    class="flex lg:hidden items-center justify-between gap-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20"
+                    class="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-3 lg:hidden"
                 >
-                    <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="flex min-w-0 items-center gap-2.5">
                         <img
                             :src="pwaIconUrl"
                             :alt="settings.app_name || 'SAANS Parent'"
-                            class="w-9 h-9 rounded-xl object-contain bg-white border border-border/70 p-1 shrink-0"
+                            class="h-9 w-9 shrink-0 rounded-xl border border-border/70 bg-white object-contain p-1"
                         />
                         <div class="min-w-0">
-                            <p class="text-xs font-extrabold text-foreground truncate">
+                            <p
+                                class="truncate text-xs font-extrabold text-foreground"
+                            >
                                 Pasang {{ settings.app_name || 'SAANS Parent' }}
                             </p>
-                            <p class="text-[10.5px] text-muted-foreground truncate">
+                            <p
+                                class="truncate text-[10.5px] text-muted-foreground"
+                            >
                                 Akses lebih cepat dari layar utama HP
                             </p>
                         </div>
@@ -408,28 +563,35 @@ const submit = () => {
                         type="button"
                         size="sm"
                         @click="triggerPwaInstall"
-                        class="h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+                        class="h-8 shrink-0 cursor-pointer rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
                     >
-                        <Download class="size-3.5 mr-1" />
+                        <Download class="mr-1 size-3.5" />
                         <span>Install</span>
                     </Button>
                 </div>
 
                 <!-- Bantuan Layanan & WhatsApp Helpdesk -->
-                <div v-if="loginHelpdeskContacts.length > 0" class="pt-4 border-t border-border/60 text-center space-y-2.5">
+                <div
+                    v-if="loginHelpdeskContacts.length > 0"
+                    class="space-y-2.5 border-t border-border/60 pt-4 text-center"
+                >
                     <p class="text-xs text-muted-foreground">
                         Butuh bantuan akses akun?
                     </p>
-                    <div class="flex flex-wrap items-center justify-center gap-2">
+                    <div
+                        class="flex flex-wrap items-center justify-center gap-2"
+                    >
                         <a
                             v-for="contact in loginHelpdeskContacts"
                             :key="contact.id"
                             :href="contact.href || '#'"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors"
+                            class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-400"
                         >
-                            <MessageCircle class="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <MessageCircle
+                                class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            />
                             <span>{{ contact.label }}</span>
                         </a>
                     </div>
@@ -437,12 +599,19 @@ const submit = () => {
             </div>
 
             <!-- Footer Bawah Sisi Kanan -->
-            <div class="relative z-10 text-center text-[11px] text-muted-foreground p-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-1.5">
-                <div>{{ settings.copyright_text || '© 2026 Yayasan Pendidikan Anak Saleh Malang' }}</div>
+            <div
+                class="relative z-10 space-y-1.5 p-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-[11px] text-muted-foreground"
+            >
+                <div>
+                    {{
+                        settings.copyright_text ||
+                        '© 2026 Yayasan Pendidikan Anak Saleh Malang'
+                    }}
+                </div>
                 <div>
                     <a
                         href="/ui-mode/mobile"
-                        class="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        class="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
                     >
                         Mode Mobile
                     </a>

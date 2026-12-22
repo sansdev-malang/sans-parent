@@ -42,9 +42,17 @@ import type { Auth } from '@/types';
 
 const page = usePage<{ auth: Auth }>();
 const user = computed(() => page.props.auth?.user);
-const isSuperAdmin = computed(() => page.props.auth?.isSuperAdmin || user.value?.role === 'super_admin');
-const isAdmin = computed(() => page.props.auth?.isAdmin || ['super_admin', 'admin'].includes(user.value?.role || ''));
-const isImpersonating = computed(() => Boolean(page.props.auth?.isImpersonating));
+const isSuperAdmin = computed(
+    () => page.props.auth?.isSuperAdmin || user.value?.role === 'super_admin',
+);
+const isAdmin = computed(
+    () =>
+        page.props.auth?.isAdmin ||
+        ['super_admin', 'admin'].includes(user.value?.role || ''),
+);
+const isImpersonating = computed(() =>
+    Boolean(page.props.auth?.isImpersonating),
+);
 const isAlumni = computed(() => Boolean(page.props.auth?.isAlumni));
 const userUnit = computed(() => page.props.auth?.userUnit || user.value?.unit);
 const activeStudent = computed(() => page.props.auth?.activeStudent);
@@ -187,7 +195,8 @@ const navGroups = computed<NavGroup[]>(() => {
     }
 
     // 3. Jika Wali Murid Reguler atau Admin sedang Impersonate (Kontekstual per Modul Aktif & Unit)
-    const isPaudUnit = (activeStudent.value?.unit || '').toLowerCase() === 'paud';
+    const isPaudUnit =
+        (activeStudent.value?.unit || '').toLowerCase() === 'paud';
 
     const primaryItems = [
         {
@@ -296,8 +305,12 @@ const navGroups = computed<NavGroup[]>(() => {
 
     return [
         { label: 'Utama & Kehadiran', items: primaryItems },
-        ...(academicItems.length > 0 ? [{ label: 'Akademik & Perkembangan', items: academicItems }] : []),
-        ...(serviceItems.length > 0 ? [{ label: 'Layanan Siswa', items: serviceItems }] : []),
+        ...(academicItems.length > 0
+            ? [{ label: 'Akademik & Perkembangan', items: academicItems }]
+            : []),
+        ...(serviceItems.length > 0
+            ? [{ label: 'Layanan Siswa', items: serviceItems }]
+            : []),
     ];
 });
 </script>
@@ -308,8 +321,18 @@ const navGroups = computed<NavGroup[]>(() => {
         <SidebarHeader class="p-3 pb-2">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child class="h-auto p-1.5 hover:bg-muted/50 rounded-2xl transition-colors">
-                        <Link :href="isAdmin && !isImpersonating ? '/admin/dashboard' : dashboard()">
+                    <SidebarMenuButton
+                        size="lg"
+                        as-child
+                        class="h-auto rounded-2xl p-1.5 transition-colors hover:bg-muted/50"
+                    >
+                        <Link
+                            :href="
+                                isAdmin && !isImpersonating
+                                    ? '/admin/dashboard'
+                                    : dashboard()
+                            "
+                        >
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

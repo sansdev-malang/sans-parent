@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\PortalAnnouncement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class AnnouncementController extends Controller
@@ -61,7 +60,7 @@ class AnnouncementController extends Controller
         // Validasi otoritas unit
         if (! $user->isSuperAdmin()) {
             if ($targetUnit !== strtolower($user->unit)) {
-                abort(403, "Admin Unit hanya dapat mempublikasikan pengumuman untuk unit " . strtoupper($user->unit) . ".");
+                abort(403, 'Admin Unit hanya dapat mempublikasikan pengumuman untuk unit '.strtoupper($user->unit).'.');
             }
         }
 

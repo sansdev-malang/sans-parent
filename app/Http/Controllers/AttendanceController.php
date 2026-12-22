@@ -59,7 +59,7 @@ class AttendanceController extends Controller
             foreach ($rawYears as $ay) {
                 $academicYears[] = [
                     'id' => (int) $ay->id,
-                    'name' => $ay->name . (isset($ay->semester) ? ' - ' . ucfirst((string) $ay->semester) : ''),
+                    'name' => $ay->name.(isset($ay->semester) ? ' - '.ucfirst((string) $ay->semester) : ''),
                     'is_active' => (bool) ($ay->is_active ?? false),
                 ];
             }
@@ -100,7 +100,7 @@ class AttendanceController extends Controller
                 if ($selectedAcademicYearId) {
                     $monthQuery->where(function ($q) use ($selectedAcademicYearId) {
                         $q->where('academic_year_id', $selectedAcademicYearId)
-                          ->orWhereNull('academic_year_id');
+                            ->orWhereNull('academic_year_id');
                     });
                 }
 
@@ -171,7 +171,7 @@ class AttendanceController extends Controller
                 if ($selectedAcademicYearId) {
                     $recordsQuery->where(function ($q) use ($selectedAcademicYearId) {
                         $q->where('student_attendances.academic_year_id', $selectedAcademicYearId)
-                          ->orWhereNull('student_attendances.academic_year_id');
+                            ->orWhereNull('student_attendances.academic_year_id');
                     });
                 }
 
@@ -299,7 +299,7 @@ class AttendanceController extends Controller
                 if ($selectedAcademicYearId) {
                     $recapQuery->where(function ($q) use ($selectedAcademicYearId) {
                         $q->where('academic_year_id', $selectedAcademicYearId)
-                          ->orWhereNull('academic_year_id');
+                            ->orWhereNull('academic_year_id');
                     });
                 }
 
@@ -443,9 +443,9 @@ class AttendanceController extends Controller
             return null;
         }
 
-        $prefix = ! empty($frontTitle) ? trim($frontTitle) . ' ' : '';
-        $suffix = ! empty($backTitle) ? ', ' . trim($backTitle) : '';
+        $prefix = ! empty($frontTitle) ? trim($frontTitle).' ' : '';
+        $suffix = ! empty($backTitle) ? ', '.trim($backTitle) : '';
 
-        return trim($prefix . trim($name) . $suffix) ?: null;
+        return trim($prefix.trim($name).$suffix) ?: null;
     }
 }

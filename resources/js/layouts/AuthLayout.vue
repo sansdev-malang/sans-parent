@@ -16,8 +16,15 @@ const isMobileUi = computed(() => (page.props as any).uiMode === 'mobile');
 <template>
     <MobileAuthLayout v-if="isMobileUi">
         <div v-if="title" class="pb-1">
-            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">{{ title }}</h2>
-            <p v-if="description" class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">{{ description }}</p>
+            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">
+                {{ title }}
+            </h2>
+            <p
+                v-if="description"
+                class="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400"
+            >
+                {{ description }}
+            </p>
         </div>
         <slot />
     </MobileAuthLayout>

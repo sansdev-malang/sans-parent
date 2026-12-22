@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\PortalAnnouncement;
 use App\Models\PortalSetting;
 use App\Models\SchoolUnit;
-use App\Models\Student;
 use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;

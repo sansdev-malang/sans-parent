@@ -56,7 +56,11 @@ defineProps<Props>();
                 Profil & Pengaturan
             </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="!isStandalonePwa" @click="triggerPwaInstall" class="cursor-pointer text-emerald-700 dark:text-emerald-300">
+        <DropdownMenuItem
+            v-if="!isStandalonePwa"
+            @click="triggerPwaInstall"
+            class="cursor-pointer text-emerald-700 dark:text-emerald-300"
+        >
             <Smartphone class="mr-2 h-4 w-4" />
             Pasang Aplikasi
         </DropdownMenuItem>

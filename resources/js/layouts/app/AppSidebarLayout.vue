@@ -26,7 +26,9 @@ withDefaults(defineProps<Props>(), {
 const page = usePage<{ auth: Auth }>();
 const { isNavigating, targetUrl } = usePageTransition();
 
-const isImpersonating = computed(() => Boolean(page.props.auth?.isImpersonating));
+const isImpersonating = computed(() =>
+    Boolean(page.props.auth?.isImpersonating),
+);
 const activeStudent = computed(() => page.props.auth?.activeStudent);
 const impersonatedParent = computed(() => page.props.auth?.impersonatedParent);
 const isStoppingImpersonate = ref(false);
@@ -76,33 +78,50 @@ watch(
 <template>
     <AppShell variant="sidebar">
         <AppSidebar />
-        <AppContent variant="sidebar" class="min-w-0 overflow-x-clip pb-20 md:pb-6">
+        <AppContent
+            variant="sidebar"
+            class="min-w-0 overflow-x-clip pb-20 md:pb-6"
+        >
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
 
             <!-- Banner Mode Impersonate Admin -> Wali Murid -->
             <div
                 v-if="isImpersonating && activeStudent"
-                class="bg-amber-500/12 border-b border-amber-500/30 px-3.5 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                class="flex flex-col justify-between gap-2.5 border-b border-amber-500/30 bg-amber-500/12 px-3.5 py-2.5 sm:flex-row sm:items-center sm:px-6"
             >
-                <div class="flex items-start sm:items-center gap-2.5 min-w-0">
-                    <div class="size-7 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                <div class="flex min-w-0 items-start gap-2.5 sm:items-center">
+                    <div
+                        class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 sm:mt-0 dark:text-amber-300"
+                    >
                         <Eye class="size-4" />
                     </div>
-                    <div class="text-xs min-w-0">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-200 font-extrabold text-[10px] uppercase tracking-wide">
+                    <div class="min-w-0 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span
+                                class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-amber-800 uppercase dark:text-amber-200"
+                            >
                                 Mode Impersonate
                             </span>
-                            <span class="font-bold text-foreground truncate">
+                            <span class="truncate font-bold text-foreground">
                                 {{ activeStudent.name }}
                             </span>
                             <span class="text-muted-foreground">
-                                (NIS: {{ activeStudent.nis }} &bull; {{ activeStudent.unit?.toUpperCase() }} &bull; {{ activeStudent.classroom }})
+                                (NIS: {{ activeStudent.nis }} &bull;
+                                {{ activeStudent.unit?.toUpperCase() }} &bull;
+                                {{ activeStudent.classroom }})
                             </span>
                         </div>
-                        <div v-if="impersonatedParent" class="text-[11px] text-muted-foreground truncate mt-0.5">
-                            Akun Wali: <strong class="text-foreground/90">{{ impersonatedParent.name }}</strong>
-                            <span v-if="impersonatedParent.phone"> &bull; {{ impersonatedParent.phone }}</span>
+                        <div
+                            v-if="impersonatedParent"
+                            class="mt-0.5 truncate text-[11px] text-muted-foreground"
+                        >
+                            Akun Wali:
+                            <strong class="text-foreground/90">{{
+                                impersonatedParent.name
+                            }}</strong>
+                            <span v-if="impersonatedParent.phone">
+                                &bull; {{ impersonatedParent.phone }}</span
+                            >
                         </div>
                     </div>
                 </div>
@@ -113,10 +132,14 @@ watch(
                     variant="outline"
                     :disabled="isStoppingImpersonate"
                     @click="stopImpersonate"
-                    class="h-8 px-3 rounded-xl border-amber-500/40 bg-background hover:bg-amber-500/15 text-amber-800 dark:text-amber-200 font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto"
+                    class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl border-amber-500/40 bg-background px-3 text-xs font-bold text-amber-800 hover:bg-amber-500/15 sm:self-auto dark:text-amber-200"
                 >
                     <LogOut class="size-3.5" />
-                    <span>{{ isStoppingImpersonate ? 'Keluar...' : 'Keluar ke Panel Admin' }}</span>
+                    <span>{{
+                        isStoppingImpersonate
+                            ? 'Keluar...'
+                            : 'Keluar ke Panel Admin'
+                    }}</span>
                 </Button>
             </div>
 
@@ -124,7 +147,7 @@ watch(
             <AdaptivePageSkeleton v-if="isNavigating" :target-url="targetUrl" />
 
             <!-- Konten halaman asli (disembunyikan saat skeleton aktif, fade in halus saat selesai) -->
-            <div v-show="!isNavigating" class="animate-in fade-in duration-150">
+            <div v-show="!isNavigating" class="animate-in duration-150 fade-in">
                 <slot />
             </div>
         </AppContent>

@@ -41,22 +41,35 @@ interface ChatMessage {
 }
 
 const page = usePage<{ auth: Auth }>();
-const { isAiChatOpen, openAiChat, closeAiChat, toggleAiChat } = useAiAssistant();
+const { isAiChatOpen, openAiChat, closeAiChat, toggleAiChat } =
+    useAiAssistant();
 
-const activeStudent = computed<Student | null>(() => page.props.auth?.activeStudent || null);
+const activeStudent = computed<Student | null>(
+    () => page.props.auth?.activeStudent || null,
+);
 const userName = computed(() => page.props.auth?.user?.name || 'Wali Murid');
 const settings = computed(() => (page.props as any).systemSettings || {});
-const helpdeskContacts = computed<HelpdeskContactItem[]>(() => (page.props as any).helpdeskContacts || []);
+const helpdeskContacts = computed<HelpdeskContactItem[]>(
+    () => (page.props as any).helpdeskContacts || [],
+);
 
 const activeWhatsappContact = computed(() => {
     const unit = (activeStudent.value?.unit || '').toLowerCase();
-    const list = helpdeskContacts.value.filter((c) => c.is_active && c.whatsapp);
-    const unitContact = list.find((c) => c.unit === unit) || list.find((c) => c.unit === 'all') || list[0];
+    const list = helpdeskContacts.value.filter(
+        (c) => c.is_active && c.whatsapp,
+    );
+    const unitContact =
+        list.find((c) => c.unit === unit) ||
+        list.find((c) => c.unit === 'all') ||
+        list[0];
     if (unitContact) {
         return {
             name: unitContact.name,
             phone: unitContact.whatsapp,
-            hours: unitContact.service_hours || settings.value.helpdesk_hours || 'Senin - Jumat, 07.00 - 15.30 WIB',
+            hours:
+                unitContact.service_hours ||
+                settings.value.helpdesk_hours ||
+                'Senin - Jumat, 07.00 - 15.30 WIB',
             url: buildWhatsappUrl(
                 unitContact.whatsapp,
                 `Halo ${unitContact.name}, saya butuh bantuan terkait portal wali murid.`,
@@ -68,7 +81,9 @@ const activeWhatsappContact = computed(() => {
         return {
             name: 'Helpdesk Layanan Sekolah',
             phone: settings.value.helpdesk_whatsapp,
-            hours: settings.value.helpdesk_hours || 'Senin - Jumat, 07.00 - 15.30 WIB',
+            hours:
+                settings.value.helpdesk_hours ||
+                'Senin - Jumat, 07.00 - 15.30 WIB',
             url: buildWhatsappUrl(
                 settings.value.helpdesk_whatsapp,
                 'Halo Admin Sekolah Anak Saleh, saya butuh bantuan terkait portal wali murid.',
@@ -85,12 +100,17 @@ const isTyping = ref(false);
 const chatContainer = ref<HTMLElement | null>(null);
 
 const getTimeString = () => {
-    return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    return new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 };
 
 const getInitialGreeting = (): ChatMessage => {
-    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'siswa';
-    const unitName = activeStudent.value?.unit_label || 'Sekolah Alam Anak Saleh';
+    const studentName =
+        activeStudent.value?.nickname || activeStudent.value?.name || 'siswa';
+    const unitName =
+        activeStudent.value?.unit_label || 'Sekolah Alam Anak Saleh';
 
     return {
         id: 'init-1',
@@ -127,7 +147,7 @@ const quickSuggestions = [
     {
         label: 'Tips hafalan tahfidz',
         icon: BookOpen,
-        prompt: 'Bagaimana tips mendampingi ananda menghafal Al-Qur\'an di rumah?',
+        prompt: "Bagaimana tips mendampingi ananda menghafal Al-Qur'an di rumah?",
     },
     {
         label: 'Chat WhatsApp CS',
@@ -151,15 +171,25 @@ const resetChat = () => {
 };
 
 // Response logic based on student and school context
-const generateBotResponse = (query: string): { text: string; links?: ChatLink[]; isWhatsApp?: boolean } => {
+const generateBotResponse = (
+    query: string,
+): { text: string; links?: ChatLink[]; isWhatsApp?: boolean } => {
     const lower = query.toLowerCase();
-    const studentName = activeStudent.value?.nickname || activeStudent.value?.name || 'ananda';
+    const studentName =
+        activeStudent.value?.nickname || activeStudent.value?.name || 'ananda';
     const classroom = activeStudent.value?.classroom || 'Kelas';
     const unit = activeStudent.value?.unit_label || 'Sekolah Alam Anak Saleh';
     const waContact = activeWhatsappContact.value;
 
     // 1. WhatsApp Escalation
-    if (lower.includes('whatsapp') || lower.includes('wa') || lower.includes('staf') || lower.includes('petugas') || lower.includes('admin langsung') || lower.includes('hubungkan')) {
+    if (
+        lower.includes('whatsapp') ||
+        lower.includes('wa') ||
+        lower.includes('staf') ||
+        lower.includes('petugas') ||
+        lower.includes('admin langsung') ||
+        lower.includes('hubungkan')
+    ) {
         if (!waContact?.url) {
             return {
                 text: 'Nomor WhatsApp helpdesk belum dikonfigurasi oleh admin. Silakan hubungi kantor Tata Usaha sekolah secara langsung.',
@@ -169,95 +199,126 @@ const generateBotResponse = (query: string): { text: string; links?: ChatLink[];
 
         return {
             text: `Tentu Ayah/Bunda! Jika membutuhkan penanganan khusus atau ingin berkonsultasi langsung dengan **${waContact.name}**, silakan klik tombol WhatsApp di bawah ini:\n\n• **Nomor WhatsApp**: ${waContact.phone}\n• **Jam Layanan**: ${waContact.hours}`,
-            links: [
-                { label: `Chat ${waContact.name}`, href: waContact.url },
-            ],
+            links: [{ label: `Chat ${waContact.name}`, href: waContact.url }],
             isWhatsApp: true,
         };
     }
 
     // 2. Presensi / Kehadiran
-    if (lower.includes('presensi') || lower.includes('absen') || lower.includes('kehadiran') || lower.includes('datang')) {
+    if (
+        lower.includes('presensi') ||
+        lower.includes('absen') ||
+        lower.includes('kehadiran') ||
+        lower.includes('datang')
+    ) {
         return {
             text: `Untuk melihat data kehadiran riil ananda **${studentName}** di ${classroom} (${unit}) sesuai catatan wali kelas, silakan buka menu **Presensi & Kehadiran**.`,
-            links: [
-                { label: 'Lihat Presensi Lengkap', href: '/attendance' },
-            ],
+            links: [{ label: 'Lihat Presensi Lengkap', href: '/attendance' }],
         };
     }
 
     // 3. Rapor Digital
-    if (lower.includes('rapor') || lower.includes('unduh') || lower.includes('pdf') || lower.includes('nilai')) {
+    if (
+        lower.includes('rapor') ||
+        lower.includes('unduh') ||
+        lower.includes('pdf') ||
+        lower.includes('nilai')
+    ) {
         return {
             text: `Dokumen e-Rapor resmi ananda **${studentName}** dapat dilihat dan diunduh di menu **Rapor Digital** apabila sudah diverifikasi serta diterbitkan oleh unit sekolah.`,
-            links: [
-                { label: 'Buka Rapor Digital', href: '/reports' },
-            ],
+            links: [{ label: 'Buka Rapor Digital', href: '/reports' }],
         };
     }
 
     // 4. SPP / Keuangan
-    if (lower.includes('spp') || lower.includes('tagihan') || lower.includes('bayar') || lower.includes('keuangan') || lower.includes('bsi') || lower.includes('qris')) {
+    if (
+        lower.includes('spp') ||
+        lower.includes('tagihan') ||
+        lower.includes('bayar') ||
+        lower.includes('keuangan') ||
+        lower.includes('bsi') ||
+        lower.includes('qris')
+    ) {
         return {
             text: `Informasi administrasi keuangan ananda **${studentName}** tersedia di menu **Tagihan & SPP**, atau Ayah/Bunda dapat menghubungi tim Tata Usaha / Keuangan unit ${unit}.`,
-            links: [
-                { label: 'Buka Menu Keuangan', href: '/finance' },
-            ],
+            links: [{ label: 'Buka Menu Keuangan', href: '/finance' }],
         };
     }
 
     // 5. Smart Pick-up Pass Penjemputan
-    if (lower.includes('jemput') || lower.includes('smart pass') || lower.includes('gerbang') || lower.includes('qr') || lower.includes('delegasi')) {
+    if (
+        lower.includes('jemput') ||
+        lower.includes('smart pass') ||
+        lower.includes('gerbang') ||
+        lower.includes('qr') ||
+        lower.includes('delegasi')
+    ) {
         return {
-            text: `Sistem Keamanan Gerbang **Smart Pick-up Pass** ananda **${studentName}**:\n\n` +
-                  `1. Tunjukkan kode QR dinamis di aplikasi ke scanner pos gerbang.\n` +
-                  `2. Nama ananda otomatis diumumkan lewat pengeras suara kelas & TV lobi.\n` +
-                  `3. Jika berhalangan, daftarkan nama & foto penjemput pengganti di menu Kartu Jemputan demi keamanan ananda.`,
-            links: [
-                { label: 'Buka Smart Pass & Delegasi', href: '/pickup' },
-            ],
+            text:
+                `Sistem Keamanan Gerbang **Smart Pick-up Pass** ananda **${studentName}**:\n\n` +
+                `1. Tunjukkan kode QR dinamis di aplikasi ke scanner pos gerbang.\n` +
+                `2. Nama ananda otomatis diumumkan lewat pengeras suara kelas & TV lobi.\n` +
+                `3. Jika berhalangan, daftarkan nama & foto penjemput pengganti di menu Kartu Jemputan demi keamanan ananda.`,
+            links: [{ label: 'Buka Smart Pass & Delegasi', href: '/pickup' }],
         };
     }
 
     // 6. Surat Izin Sakit / Keperluan
-    if (lower.includes('izin') || lower.includes('sakit') || lower.includes('surat dokter') || lower.includes('tidak masuk')) {
+    if (
+        lower.includes('izin') ||
+        lower.includes('sakit') ||
+        lower.includes('surat dokter') ||
+        lower.includes('tidak masuk')
+    ) {
         return {
-            text: `Jika ananda **${studentName}** berhalangan hadir ke sekolah:\n\n` +
-                  `1. Buka menu **Surat Izin Digital** di portal ini.\n` +
-                  `2. Pilih kategori (Sakit / Izin Keluarga / Lomba).\n` +
-                  `3. Tentukan tanggal dan unggah foto surat keterangan jika sakit > 2 hari.\n` +
-                  `4. Pengajuan otomatis terkirim ke Wali Kelas ${classroom} dan terdata resmi di presensi sekolah.`,
-            links: [
-                { label: 'Ajukan Surat Izin Digital', href: '/permits' },
-            ],
+            text:
+                `Jika ananda **${studentName}** berhalangan hadir ke sekolah:\n\n` +
+                `1. Buka menu **Surat Izin Digital** di portal ini.\n` +
+                `2. Pilih kategori (Sakit / Izin Keluarga / Lomba).\n` +
+                `3. Tentukan tanggal dan unggah foto surat keterangan jika sakit > 2 hari.\n` +
+                `4. Pengajuan otomatis terkirim ke Wali Kelas ${classroom} dan terdata resmi di presensi sekolah.`,
+            links: [{ label: 'Ajukan Surat Izin Digital', href: '/permits' }],
         };
     }
 
     // 7. DDTK Tumbuh Kembang
-    if (lower.includes('ddtk') || lower.includes('tinggi') || lower.includes('berat') || lower.includes('tumbuh') || lower.includes('gizi')) {
+    if (
+        lower.includes('ddtk') ||
+        lower.includes('tinggi') ||
+        lower.includes('berat') ||
+        lower.includes('tumbuh') ||
+        lower.includes('gizi')
+    ) {
         return {
             text: `Data pemeriksaan berkala DDTK ananda **${studentName}** dari database unit PAUD tersedia lengkap pada menu **Tumbuh Kembang**.`,
-            links: [
-                { label: 'Lihat Data DDTK Lengkap', href: '/growth/ddtk' },
-            ],
+            links: [{ label: 'Lihat Data DDTK Lengkap', href: '/growth/ddtk' }],
         };
     }
 
     // 8. Jurnal Belajar
-    if (lower.includes('jurnal') || lower.includes('belajar') || lower.includes('kegiatan') || lower.includes('tugas')) {
+    if (
+        lower.includes('jurnal') ||
+        lower.includes('belajar') ||
+        lower.includes('kegiatan') ||
+        lower.includes('tugas')
+    ) {
         return {
             text: `Catatan aktivitas belajar ananda **${studentName}** di kelas ${classroom} tersimpan sesuai input guru pada menu **Jurnal Belajar** (PAUD) atau **Nilai CBT** (SD/SMP).`,
             links: [
-                { label: 'Buka Jurnal Belajar Kelas', href: '/academics/journal' },
+                {
+                    label: 'Buka Jurnal Belajar Kelas',
+                    href: '/academics/journal',
+                },
             ],
         };
     }
 
     // Default Response
     return {
-        text: `Terima kasih atas pertanyaannya Ayah/Bunda **${userName.value}**.\n\n` +
-              `Terkait *"**${query}**"*, Ayah/Bunda dapat mengecek langsung melalui menu navigasi di portal (Presensi, Surat Izin, Penjemputan, Jurnal/Nilai, atau Rapor).\n\n` +
-              `Jika membutuhkan bantuan lebih lanjut, tim Helpdesk Layanan ${unit} siap melayani.`,
+        text:
+            `Terima kasih atas pertanyaannya Ayah/Bunda **${userName.value}**.\n\n` +
+            `Terkait *"**${query}**"*, Ayah/Bunda dapat mengecek langsung melalui menu navigasi di portal (Presensi, Surat Izin, Penjemputan, Jurnal/Nilai, atau Rapor).\n\n` +
+            `Jika membutuhkan bantuan lebih lanjut, tim Helpdesk Layanan ${unit} siap melayani.`,
         links: waContact?.url
             ? [{ label: `Chat ${waContact.name}`, href: waContact.url }]
             : undefined,
@@ -316,21 +377,27 @@ watch(isAiChatOpen, (isOpen) => {
     <!-- 1. KONDISI TERTUTUP: FLOATING BUBBLE BUTTON "Helpdesk" -->
     <div
         v-if="!isAiChatOpen"
-        class="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end select-none pointer-events-none"
+        class="pointer-events-none fixed right-4 bottom-20 z-40 flex flex-col items-end select-none sm:right-6 sm:bottom-6"
     >
         <!-- Floating Trigger Helpdesk (Hanya Ikon Melayang Tanpa Badge Kotak) -->
         <button
             type="button"
             @click="handleOpenChat"
-            class="pointer-events-auto group relative flex items-center justify-center size-11 rounded-full bg-card/95 hover:bg-card border border-border/80 shadow-lg text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer backdrop-blur-xs"
+            class="group pointer-events-auto relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-border/80 bg-card/95 text-emerald-600 shadow-lg backdrop-blur-xs transition-all duration-200 hover:scale-110 hover:bg-card hover:text-emerald-700 active:scale-95 dark:text-emerald-400 dark:hover:text-emerald-300"
             aria-label="Buka Live Chat Helpdesk"
             title="Pusat Bantuan & Layanan Sekolah"
         >
-            <MessageCircle class="size-5 transition-transform group-hover:scale-110" />
+            <MessageCircle
+                class="size-5 transition-transform group-hover:scale-110"
+            />
             <!-- Online Pulse Dot -->
             <span class="absolute top-0 right-0 flex size-2.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full size-2.5 bg-emerald-500"></span>
+                <span
+                    class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
+                ></span>
+                <span
+                    class="relative inline-flex size-2.5 rounded-full bg-emerald-500"
+                ></span>
             </span>
         </button>
     </div>
@@ -338,31 +405,43 @@ watch(isAiChatOpen, (isOpen) => {
     <!-- 2. KONDISI TERBUKA: FLOATING LIVE CHAT WINDOW (Ala Intercom / Crisp Chatbot) -->
     <div
         v-else
-        class="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[380px] h-[520px] sm:h-[560px] max-h-[85vh] rounded-3xl shadow-2xl border border-border/80 bg-background overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-5 duration-200"
+        class="fixed right-4 bottom-20 z-50 flex h-[520px] max-h-[85vh] w-[calc(100vw-2rem)] animate-in flex-col overflow-hidden rounded-3xl border border-border/80 bg-background shadow-2xl duration-200 slide-in-from-bottom-5 fade-in sm:right-6 sm:bottom-6 sm:h-[560px] sm:w-[380px]"
     >
         <!-- Header Live Chat -->
-        <div class="p-3.5 sm:p-4 bg-slate-950 text-white border-b border-white/10 shrink-0 flex items-center justify-between">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="size-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-xs relative">
+        <div
+            class="flex shrink-0 items-center justify-between border-b border-white/10 bg-slate-950 p-3.5 text-white sm:p-4"
+        >
+            <div class="flex min-w-0 items-center gap-2.5">
+                <div
+                    class="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs"
+                >
                     <Headphones class="size-4.5" />
-                    <span class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-slate-950"></span>
+                    <span
+                        class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-slate-950"
+                    ></span>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-1.5 leading-tight">
+                    <div
+                        class="flex items-center gap-1.5 truncate text-xs leading-tight font-bold text-white sm:text-sm"
+                    >
                         <span>Helpdesk Layanan Sekolah</span>
                     </div>
-                    <div class="text-[10px] text-emerald-300/90 flex items-center gap-1 mt-0.5">
-                        <span class="size-1.5 rounded-full bg-emerald-400"></span>
+                    <div
+                        class="mt-0.5 flex items-center gap-1 text-[10px] text-emerald-300/90"
+                    >
+                        <span
+                            class="size-1.5 rounded-full bg-emerald-400"
+                        ></span>
                         <span>Online • Bantuan & Informasi</span>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex shrink-0 items-center gap-1">
                 <button
                     type="button"
                     @click="resetChat"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    class="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
                     title="Mulai Ulang Percakapan"
                 >
                     <RotateCcw class="size-3.5" />
@@ -370,7 +449,7 @@ watch(isAiChatOpen, (isOpen) => {
                 <button
                     type="button"
                     @click="closeAiChat"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    class="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
                     title="Tutup / Kecilkan Chat"
                 >
                     <Minus class="size-4" />
@@ -379,17 +458,23 @@ watch(isAiChatOpen, (isOpen) => {
         </div>
 
         <!-- Body Percakapan Live Chat -->
-        <div ref="chatContainer" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 text-xs bg-muted/15">
+        <div
+            ref="chatContainer"
+            class="flex-1 space-y-3.5 overflow-y-auto bg-muted/15 p-3.5 text-xs"
+        >
             <!-- Bubble Messages -->
             <div
                 v-for="msg in messages"
                 :key="msg.id"
-                :class="['flex gap-2.5', msg.sender === 'user' ? 'justify-end' : 'justify-start']"
+                :class="[
+                    'flex gap-2.5',
+                    msg.sender === 'user' ? 'justify-end' : 'justify-start',
+                ]"
             >
                 <!-- Bot Avatar -->
                 <div
                     v-if="msg.sender === 'bot'"
-                    class="size-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs"
+                    class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs"
                 >
                     <Headphones class="size-3.5" />
                 </div>
@@ -397,19 +482,22 @@ watch(isAiChatOpen, (isOpen) => {
                 <!-- Message Box -->
                 <div
                     :class="[
-                        'rounded-2xl p-3 max-w-[85%] space-y-2 shadow-2xs leading-relaxed',
+                        'max-w-[85%] space-y-2 rounded-2xl p-3 leading-relaxed shadow-2xs',
                         msg.sender === 'user'
-                            ? 'bg-primary text-primary-foreground rounded-br-xs'
-                            : 'bg-card border border-border/80 text-foreground rounded-bl-xs'
+                            ? 'rounded-br-xs bg-primary text-primary-foreground'
+                            : 'rounded-bl-xs border border-border/80 bg-card text-foreground',
                     ]"
                 >
                     <!-- Text Formatting -->
-                    <div class="whitespace-pre-line text-xs font-normal">
+                    <div class="text-xs font-normal whitespace-pre-line">
                         {{ msg.text }}
                     </div>
 
                     <!-- Action Links (Jika ada rekomendasi menu) -->
-                    <div v-if="msg.links && msg.links.length > 0" class="pt-1.5 space-y-1">
+                    <div
+                        v-if="msg.links && msg.links.length > 0"
+                        class="space-y-1 pt-1.5"
+                    >
                         <template v-for="(lnk, idx) in msg.links" :key="idx">
                             <!-- External Link (misal WhatsApp) -->
                             <a
@@ -417,10 +505,12 @@ watch(isAiChatOpen, (isOpen) => {
                                 :href="lnk.href"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold text-[11px] border border-emerald-500/20 transition-colors w-full justify-between"
+                                class="inline-flex w-full items-center justify-between gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
                             >
                                 <span class="flex items-center gap-1.5">
-                                    <MessageCircle class="size-3 text-emerald-600" />
+                                    <MessageCircle
+                                        class="size-3 text-emerald-600"
+                                    />
                                     <span>{{ lnk.label }}</span>
                                 </span>
                                 <ExternalLink class="size-3" />
@@ -431,7 +521,7 @@ watch(isAiChatOpen, (isOpen) => {
                                 v-else
                                 :href="lnk.href"
                                 @click="closeAiChat"
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/15 text-primary font-semibold text-[11px] border border-primary/20 transition-colors w-full justify-between"
+                                class="inline-flex w-full items-center justify-between gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/15"
                             >
                                 <span>{{ lnk.label }}</span>
                                 <ArrowRight class="size-3" />
@@ -441,8 +531,10 @@ watch(isAiChatOpen, (isOpen) => {
 
                     <div
                         :class="[
-                            'text-[9px] text-right pt-0.5',
-                            msg.sender === 'user' ? 'text-primary-foreground/70' : 'text-muted-foreground'
+                            'pt-0.5 text-right text-[9px]',
+                            msg.sender === 'user'
+                                ? 'text-primary-foreground/70'
+                                : 'text-muted-foreground',
                         ]"
                     >
                         {{ msg.timestamp }}
@@ -451,34 +543,48 @@ watch(isAiChatOpen, (isOpen) => {
             </div>
 
             <!-- Typing Indicator Animation -->
-            <div v-if="isTyping" class="flex items-center gap-2 text-muted-foreground">
-                <div class="size-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+            <div
+                v-if="isTyping"
+                class="flex items-center gap-2 text-muted-foreground"
+            >
+                <div
+                    class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs"
+                >
                     <Headphones class="size-3.5" />
                 </div>
-                <div class="p-2.5 rounded-xl bg-card border border-border/80 flex items-center gap-1 shadow-2xs">
-                    <span class="size-1.5 rounded-full bg-emerald-500 animate-bounce"></span>
-                    <span class="size-1.5 rounded-full bg-emerald-500 animate-bounce delay-100"></span>
-                    <span class="size-1.5 rounded-full bg-emerald-500 animate-bounce delay-200"></span>
+                <div
+                    class="flex items-center gap-1 rounded-xl border border-border/80 bg-card p-2.5 shadow-2xs"
+                >
+                    <span
+                        class="size-1.5 animate-bounce rounded-full bg-emerald-500"
+                    ></span>
+                    <span
+                        class="size-1.5 animate-bounce rounded-full bg-emerald-500 delay-100"
+                    ></span>
+                    <span
+                        class="size-1.5 animate-bounce rounded-full bg-emerald-500 delay-200"
+                    ></span>
                 </div>
             </div>
-
-
         </div>
 
         <!-- Footer Input & WhatsApp Escalation -->
-        <div class="p-3 border-t border-border/80 bg-card space-y-2 shrink-0">
-            <form @submit.prevent="sendMessage()" class="flex items-center gap-1.5">
+        <div class="shrink-0 space-y-2 border-t border-border/80 bg-card p-3">
+            <form
+                @submit.prevent="sendMessage()"
+                class="flex items-center gap-1.5"
+            >
                 <input
                     type="text"
                     v-model="inputMessage"
                     placeholder="Ketik pertanyaan atau kendala..."
-                    class="flex-1 h-9 px-3 rounded-xl border border-border/80 bg-background text-xs font-medium focus:ring-1 focus:ring-primary focus:outline-none"
+                    class="h-9 flex-1 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-primary focus:outline-none"
                     :disabled="isTyping"
                 />
                 <button
                     type="submit"
                     :disabled="!inputMessage.trim() || isTyping"
-                    class="h-9 w-9 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 shadow-xs"
+                    class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                     title="Kirim Pesan"
                 >
                     <Send class="size-4" />
@@ -486,13 +592,16 @@ watch(isAiChatOpen, (isOpen) => {
             </form>
 
             <!-- Quick WhatsApp Link Escalation -->
-            <div v-if="activeWhatsappContact?.url" class="flex items-center justify-between text-[10px] text-muted-foreground px-0.5 pt-0.5 border-t border-border/40">
+            <div
+                v-if="activeWhatsappContact?.url"
+                class="flex items-center justify-between border-t border-border/40 px-0.5 pt-0.5 text-[10px] text-muted-foreground"
+            >
                 <span>Butuh bicara langsung dengan staf?</span>
                 <a
                     :href="activeWhatsappContact.url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                    class="flex items-center gap-1 font-bold text-emerald-600 hover:underline dark:text-emerald-400"
                 >
                     <MessageCircle class="size-3" />
                     <span>WhatsApp Helpdesk</span>

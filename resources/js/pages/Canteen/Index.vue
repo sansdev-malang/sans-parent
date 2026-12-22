@@ -118,21 +118,27 @@ const submitSettings = () => {
 };
 
 const remainingToday = props.cardInfo.daily_limit - props.cardInfo.today_spent;
-const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleString('id-ID');
+const remainingTodayFormatted =
+    'Rp ' + Math.max(0, remainingToday).toLocaleString('id-ID');
 </script>
 
 <template>
     <Head title="Kantin Sehat & SANS Pay" />
 
-    <div class="flex-1 space-y-5 p-4 sm:p-6 lg:p-8 w-full font-sans">
+    <div class="w-full flex-1 space-y-5 p-4 font-sans sm:p-6 lg:p-8">
         <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div
+            class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                <h1
+                    class="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
                     Kantin Sehat & Dompet Saku (SANS Pay)
                 </h1>
-                <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Pantau asupan gizi jajanan siswa di sekolah, kendalikan batas saku harian, dan catat pantangan alergi.
+                <p class="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    Pantau asupan gizi jajanan siswa di sekolah, kendalikan
+                    batas saku harian, dan catat pantangan alergi.
                 </p>
             </div>
 
@@ -140,19 +146,19 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                 <Button
                     size="sm"
                     variant="outline"
-                    class="h-9 px-3 text-xs font-medium cursor-pointer"
+                    class="h-9 cursor-pointer px-3 text-xs font-medium"
                     @click="isSettingsModalOpen = true"
                 >
-                    <Settings class="w-3.5 h-3.5 mr-1.5" />
+                    <Settings class="mr-1.5 h-3.5 w-3.5" />
                     Atur Batas & Alergi
                 </Button>
 
                 <Button
                     size="sm"
-                    class="h-9 px-3.5 text-xs font-medium cursor-pointer"
+                    class="h-9 cursor-pointer px-3.5 text-xs font-medium"
                     @click="isTopUpModalOpen = true"
                 >
-                    <Plus class="w-3.5 h-3.5 mr-1.5" />
+                    <Plus class="mr-1.5 h-3.5 w-3.5" />
                     Isi Saldo Kartu
                 </Button>
             </div>
@@ -163,58 +169,92 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
             <div
                 v-if="showDevNoticeModal"
                 data-modal-backdrop="true"
-                class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs overscroll-contain"
+                class="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
                 @click.self="showDevNoticeModal = false"
             >
-                <div class="bg-card text-card-foreground border-t sm:border border-border rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl relative animate-in slide-in-from-bottom-8 sm:fade-in sm:zoom-in-95 duration-200 max-h-[90dvh] overflow-y-auto">
-                    <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mb-3"></div>
+                <div
+                    class="relative max-h-[90dvh] w-full max-w-lg animate-in overflow-y-auto rounded-t-3xl border-t border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-card-foreground shadow-2xl duration-200 slide-in-from-bottom-8 sm:rounded-3xl sm:border sm:p-6 sm:pb-6 sm:zoom-in-95 sm:fade-in"
+                >
+                    <div
+                        class="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                    ></div>
                     <button
                         type="button"
                         @click="showDevNoticeModal = false"
-                        class="absolute top-4 right-4 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                        class="absolute top-4 right-4 cursor-pointer rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                        <X class="w-4 h-4" />
+                        <X class="h-4 w-4" />
                     </button>
 
-                    <div class="flex items-center gap-3 mb-4">
-                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                            <Store class="w-6 h-6" />
+                    <div class="mb-4 flex items-center gap-3">
+                        <div
+                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        >
+                            <Store class="h-6 w-6" />
                         </div>
                         <div>
-                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 mb-1">
-                                <Sparkles class="w-3 h-3" />
+                            <div
+                                class="mb-1 inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-amber-700 uppercase dark:text-amber-300"
+                            >
+                                <Sparkles class="h-3 w-3" />
                                 Tahap Pengembangan
                             </div>
-                            <h3 class="text-base sm:text-lg font-black text-foreground leading-tight">
+                            <h3
+                                class="text-base leading-tight font-black text-foreground sm:text-lg"
+                            >
                                 Kantin Sehat & Dompet Saku (SANS Pay)
                             </h3>
                         </div>
                     </div>
 
-                    <div class="space-y-3 text-xs text-muted-foreground leading-relaxed">
+                    <div
+                        class="space-y-3 text-xs leading-relaxed text-muted-foreground"
+                    >
                         <p>
-                            Fitur <strong>Kantin Sehat & SANS Pay</strong> saat ini sedang dalam <strong>tahap integrasi dan uji coba</strong> dengan sistem mesin kasir pintar (POS) dan kartu nirsentuh (RFID) di kantin sekolah.
+                            Fitur <strong>Kantin Sehat & SANS Pay</strong> saat
+                            ini sedang dalam
+                            <strong>tahap integrasi dan uji coba</strong> dengan
+                            sistem mesin kasir pintar (POS) dan kartu nirsentuh
+                            (RFID) di kantin sekolah.
                         </p>
-                        <div class="rounded-2xl bg-muted/60 p-3.5 border border-border/70 space-y-2">
-                            <div class="font-bold text-foreground text-xs flex items-center gap-1.5">
-                                <ShieldCheck class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <div
+                            class="space-y-2 rounded-2xl border border-border/70 bg-muted/60 p-3.5"
+                        >
+                            <div
+                                class="flex items-center gap-1.5 text-xs font-bold text-foreground"
+                            >
+                                <ShieldCheck
+                                    class="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                                />
                                 <span>Fitur yang Akan Hadir:</span>
                             </div>
-                            <ul class="list-disc list-inside space-y-1 text-[11.5px] text-muted-foreground pl-1">
-                                <li>Top up saldo saku digital siswa secara instan via VA / QRIS.</li>
-                                <li>Pembatasan jajan harian dan proteksi otomatis untuk makanan alergen siswa.</li>
-                                <li>Laporan gizi transparan: pantau menu makanan yang dibeli ananda setiap hari.</li>
+                            <ul
+                                class="list-inside list-disc space-y-1 pl-1 text-[11.5px] text-muted-foreground"
+                            >
+                                <li>
+                                    Top up saldo saku digital siswa secara
+                                    instan via VA / QRIS.
+                                </li>
+                                <li>
+                                    Pembatasan jajan harian dan proteksi
+                                    otomatis untuk makanan alergen siswa.
+                                </li>
+                                <li>
+                                    Laporan gizi transparan: pantau menu makanan
+                                    yang dibeli ananda setiap hari.
+                                </li>
                             </ul>
                         </div>
                         <p class="text-[11px] text-muted-foreground italic">
-                            *Data saldo, kartu, dan transaksi yang tampil pada halaman ini saat ini merupakan simulasi antarmuka.
+                            *Data saldo, kartu, dan transaksi yang tampil pada
+                            halaman ini saat ini merupakan simulasi antarmuka.
                         </p>
                     </div>
 
                     <div class="mt-6 flex justify-end">
                         <Button
                             type="button"
-                            class="rounded-xl px-5 h-9 text-xs font-bold cursor-pointer"
+                            class="h-9 cursor-pointer rounded-xl px-5 text-xs font-bold"
                             @click="showDevNoticeModal = false"
                         >
                             Saya Mengerti
@@ -225,20 +265,31 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
         </Teleport>
 
         <!-- BANNER PERINGATAN PENGEMBANGAN -->
-        <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div
+            class="flex flex-col justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 shadow-xs sm:flex-row sm:items-center dark:text-amber-200"
+        >
             <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-                    <Store class="w-4 h-4" />
+                <div
+                    class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                >
+                    <Store class="h-4 w-4" />
                 </div>
                 <div>
-                    <div class="font-bold text-xs flex items-center gap-2">
+                    <div class="flex items-center gap-2 text-xs font-bold">
                         <span>Fitur Tahap Integrasi & Pengembangan</span>
-                        <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wide bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        <span
+                            class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[9.5px] font-extrabold tracking-wide text-amber-700 uppercase dark:text-amber-300"
+                        >
                             Pilot Project
                         </span>
                     </div>
-                    <p class="text-[11.5px] text-amber-800/80 dark:text-amber-300/80 mt-0.5 leading-relaxed">
-                        Layanan dompet saku dan kantin sehat sedang disinkronisasikan dengan sistem kasir kantin fisik sekolah. Seluruh angka saldo dan riwayat transaksi di bawah ini masih bersifat simulasi.
+                    <p
+                        class="mt-0.5 text-[11.5px] leading-relaxed text-amber-800/80 dark:text-amber-300/80"
+                    >
+                        Layanan dompet saku dan kantin sehat sedang
+                        disinkronisasikan dengan sistem kasir kantin fisik
+                        sekolah. Seluruh angka saldo dan riwayat transaksi di
+                        bawah ini masih bersifat simulasi.
                     </p>
                 </div>
             </div>
@@ -246,7 +297,7 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                 size="sm"
                 variant="outline"
                 @click="showDevNoticeModal = true"
-                class="self-start sm:self-auto h-8 px-3 text-xs font-semibold border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/15 cursor-pointer shrink-0"
+                class="h-8 shrink-0 cursor-pointer self-start border-amber-500/40 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-500/15 sm:self-auto dark:text-amber-200"
             >
                 Pelajari Info
             </Button>
@@ -255,28 +306,38 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
         <!-- Flash Alert -->
         <div
             v-if="page.props.flash && (page.props.flash as any).success"
-            class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2.5"
+            class="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-800 dark:text-emerald-300"
         >
-            <CheckCircle2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2
+                class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            />
             <span>{{ (page.props.flash as any).success }}</span>
         </div>
 
         <!-- Grid: Smart RFID Card (Left) & Metrics / Allergy Alerts (Right) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <!-- Digital Smart Canteen Card (5 Cols) -->
-            <div class="lg:col-span-5 space-y-4">
-                <div class="rounded-2xl border border-border/80 bg-linear-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-5 shadow-md relative overflow-hidden flex flex-col justify-between h-56 sm:h-60">
+            <div class="space-y-4 lg:col-span-5">
+                <div
+                    class="relative flex h-56 flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-linear-to-br from-slate-900 via-slate-800 to-emerald-950 p-5 text-white shadow-md sm:h-60"
+                >
                     <!-- Subtle Glow -->
-                    <div class="absolute -top-12 -right-12 w-40 h-40 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                    <div
+                        class="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-emerald-500/20 blur-2xl"
+                    ></div>
 
                     <!-- Top Bar: Logo & Status -->
-                    <div class="flex items-center justify-between z-10">
+                    <div class="z-10 flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center font-bold text-xs">
+                            <div
+                                class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-xs font-bold text-slate-950"
+                            >
                                 SP
                             </div>
                             <div>
-                                <div class="text-[10px] tracking-wider uppercase font-semibold text-emerald-400">
+                                <div
+                                    class="text-[10px] font-semibold tracking-wider text-emerald-400 uppercase"
+                                >
                                     SANS Smart Canteen
                                 </div>
                                 <div class="text-xs font-bold text-white">
@@ -285,39 +346,60 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-1.5 text-[10px] font-medium bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <div
+                            class="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
+                        >
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                            ></span>
                             {{ props.cardInfo.status }}
                         </div>
                     </div>
 
                     <!-- Center: Card Number & Chip Simulation -->
                     <div class="z-10 py-1">
-                        <div class="flex items-center gap-2 mb-1.5 opacity-80">
+                        <div class="mb-1.5 flex items-center gap-2 opacity-80">
                             <!-- Simulated Smart Chip -->
-                            <div class="w-8 h-6 rounded bg-amber-400/80 border border-amber-300 flex items-center justify-center">
-                                <div class="w-5 h-3 border border-amber-600/60 rounded-xs"></div>
+                            <div
+                                class="flex h-6 w-8 items-center justify-center rounded border border-amber-300 bg-amber-400/80"
+                            >
+                                <div
+                                    class="h-3 w-5 rounded-xs border border-amber-600/60"
+                                ></div>
                             </div>
-                            <span class="text-[10px] tracking-widest text-emerald-200">CONTACTLESS NFC / RFID</span>
+                            <span
+                                class="text-[10px] tracking-widest text-emerald-200"
+                                >CONTACTLESS NFC / RFID</span
+                            >
                         </div>
-                        <div class="font-mono text-sm sm:text-base font-semibold tracking-wider text-slate-200">
+                        <div
+                            class="font-mono text-sm font-semibold tracking-wider text-slate-200 sm:text-base"
+                        >
                             {{ props.cardInfo.card_number }}
                         </div>
                     </div>
 
                     <!-- Bottom Bar: Balance & Student Name -->
-                    <div class="flex items-end justify-between z-10 pt-2 border-t border-white/10">
+                    <div
+                        class="z-10 flex items-end justify-between border-t border-white/10 pt-2"
+                    >
                         <div>
-                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">
+                            <div
+                                class="text-[10px] tracking-wider text-slate-400 uppercase"
+                            >
                                 Saldo Kartu Saku
                             </div>
-                            <div class="text-xl sm:text-2xl font-extrabold text-white">
+                            <div
+                                class="text-xl font-extrabold text-white sm:text-2xl"
+                            >
                                 {{ props.cardInfo.balance_formatted }}
                             </div>
                         </div>
 
                         <div class="text-right">
-                            <div class="text-xs font-bold text-white truncate max-w-[140px]">
+                            <div
+                                class="max-w-[140px] truncate text-xs font-bold text-white"
+                            >
                                 {{ props.student.name }}
                             </div>
                             <div class="text-[10px] text-slate-300">
@@ -328,129 +410,211 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
                 </div>
 
                 <!-- Allergy Warning Banner -->
-                <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-300 flex items-start gap-2.5">
-                    <AlertTriangle class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div
+                    class="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-300"
+                >
+                    <AlertTriangle
+                        class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                    />
                     <div class="space-y-0.5">
-                        <div class="font-bold text-amber-950 dark:text-amber-200">
+                        <div
+                            class="font-bold text-amber-950 dark:text-amber-200"
+                        >
                             Pantauan Alergi di Layar Kasir:
                         </div>
                         <div class="leading-relaxed">
-                            {{ props.cardInfo.allergies || 'Tidak ada pantangan alergi tercatat.' }}
+                            {{
+                                props.cardInfo.allergies ||
+                                'Tidak ada pantangan alergi tercatat.'
+                            }}
                         </div>
-                        <p class="text-[10px] text-amber-800/80 dark:text-amber-300/80 pt-0.5">
-                            Peringatan ini otomatis berkedip di monitor kasir kantin saat kartu siswa di-tap.
+                        <p
+                            class="pt-0.5 text-[10px] text-amber-800/80 dark:text-amber-300/80"
+                        >
+                            Peringatan ini otomatis berkedip di monitor kasir
+                            kantin saat kartu siswa di-tap.
                         </p>
                     </div>
                 </div>
             </div>
 
             <!-- Spending Analytics & Rules (7 Cols) -->
-            <div class="lg:col-span-7 space-y-4">
+            <div class="space-y-4 lg:col-span-7">
                 <!-- 3 Metric Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="rounded-xl border border-border/80 bg-card p-3.5 space-y-1">
-                        <div class="text-[11px] text-muted-foreground flex items-center justify-between">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div
+                        class="space-y-1 rounded-xl border border-border/80 bg-card p-3.5"
+                    >
+                        <div
+                            class="flex items-center justify-between text-[11px] text-muted-foreground"
+                        >
                             <span>Sisa Kuota Hari Ini</span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                            ></span>
                         </div>
-                        <div class="text-lg sm:text-xl font-bold text-foreground">
+                        <div
+                            class="text-lg font-bold text-foreground sm:text-xl"
+                        >
                             {{ remainingTodayFormatted }}
                         </div>
                         <p class="text-[10px] text-muted-foreground">
-                            Terpakai: {{ props.cardInfo.today_spent_formatted }} dari maks {{ props.cardInfo.daily_limit_formatted }}
+                            Terpakai:
+                            {{ props.cardInfo.today_spent_formatted }} dari maks
+                            {{ props.cardInfo.daily_limit_formatted }}
                         </p>
                     </div>
 
-                    <div class="rounded-xl border border-border/80 bg-card p-3.5 space-y-1">
+                    <div
+                        class="space-y-1 rounded-xl border border-border/80 bg-card p-3.5"
+                    >
                         <div class="text-[11px] text-muted-foreground">
                             Total Jajan Bulan Ini
                         </div>
-                        <div class="text-lg sm:text-xl font-bold text-foreground">
+                        <div
+                            class="text-lg font-bold text-foreground sm:text-xl"
+                        >
                             {{ props.summary.month_spent }}
                         </div>
                         <p class="text-[10px] text-muted-foreground">
-                            {{ props.summary.transaction_count }} kali jajan sehat
+                            {{ props.summary.transaction_count }} kali jajan
+                            sehat
                         </p>
                     </div>
 
-                    <div class="rounded-xl border border-border/80 bg-card p-3.5 space-y-1">
+                    <div
+                        class="space-y-1 rounded-xl border border-border/80 bg-card p-3.5"
+                    >
                         <div class="text-[11px] text-muted-foreground">
                             Rata-rata Harian
                         </div>
-                        <div class="text-lg sm:text-xl font-bold text-foreground">
+                        <div
+                            class="text-lg font-bold text-foreground sm:text-xl"
+                        >
                             {{ props.summary.avg_daily_spent }}
                         </div>
-                        <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                        <p
+                            class="text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+                        >
                             Terkendali & hemat
                         </p>
                     </div>
                 </div>
 
                 <!-- Canteen Quality Assurance Card -->
-                <div class="rounded-xl border border-border/80 bg-muted/20 p-4 text-xs space-y-2">
-                    <div class="flex items-center gap-2 text-foreground font-semibold">
-                        <Apple class="w-4 h-4 text-emerald-500" />
-                        <span>Kantin Sehat Sekolah Berstandar Halal & Thayyib</span>
+                <div
+                    class="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-4 text-xs"
+                >
+                    <div
+                        class="flex items-center gap-2 font-semibold text-foreground"
+                    >
+                        <Apple class="h-4 w-4 text-emerald-500" />
+                        <span
+                            >Kantin Sehat Sekolah Berstandar Halal &
+                            Thayyib</span
+                        >
                     </div>
-                    <p class="text-muted-foreground leading-relaxed text-[11px]">
-                        Seluruh menu yang tersedia di kantin terpadu Yayasan Anak Saleh dikurasi tanpa pengawet sintesis, tanpa pewarna tekstil, dan tanpa MSG berlebih. Anak tidak perlu membawa uang tunai fisik yang rawan hilang.
+                    <p
+                        class="text-[11px] leading-relaxed text-muted-foreground"
+                    >
+                        Seluruh menu yang tersedia di kantin terpadu Yayasan
+                        Anak Saleh dikurasi tanpa pengawet sintesis, tanpa
+                        pewarna tekstil, dan tanpa MSG berlebih. Anak tidak
+                        perlu membawa uang tunai fisik yang rawan hilang.
                     </p>
                 </div>
             </div>
         </div>
 
         <!-- Riwayat Transaksi Jajan Sehat -->
-        <div class="rounded-xl border border-border/80 bg-card overflow-hidden">
-            <div class="p-4 sm:px-5 py-3.5 border-b border-border/80 flex items-center justify-between">
+        <div class="overflow-hidden rounded-xl border border-border/80 bg-card">
+            <div
+                class="flex items-center justify-between border-b border-border/80 p-4 py-3.5 sm:px-5"
+            >
                 <div>
                     <h2 class="text-sm font-bold text-foreground">
                         Riwayat Transaksi Jajan & Top Up
                     </h2>
                     <p class="text-xs text-muted-foreground">
-                        Rincian menu yang dibeli di setiap sesi istirahat sekolah.
+                        Rincian menu yang dibeli di setiap sesi istirahat
+                        sekolah.
                     </p>
                 </div>
-                <Store class="w-4 h-4 text-muted-foreground" />
+                <Store class="h-4 w-4 text-muted-foreground" />
             </div>
 
             <!-- Desktop View: Table -->
-            <div class="hidden sm:block overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+            <div class="hidden overflow-x-auto sm:block">
+                <table class="w-full border-collapse text-left text-xs">
                     <thead>
-                        <tr class="border-b border-border/80 bg-muted/40 text-muted-foreground">
-                            <th class="py-2.5 px-4 font-semibold">Waktu & Tanggal</th>
-                            <th class="py-2.5 px-4 font-semibold">Stan / Outlet</th>
-                            <th class="py-2.5 px-4 font-semibold">Menu & Item</th>
-                            <th class="py-2.5 px-4 font-semibold">Kategori</th>
-                            <th class="py-2.5 px-4 font-semibold text-right">Nominal</th>
-                            <th class="py-2.5 px-4 font-semibold text-right">Sisa Saldo</th>
+                        <tr
+                            class="border-b border-border/80 bg-muted/40 text-muted-foreground"
+                        >
+                            <th class="px-4 py-2.5 font-semibold">
+                                Waktu & Tanggal
+                            </th>
+                            <th class="px-4 py-2.5 font-semibold">
+                                Stan / Outlet
+                            </th>
+                            <th class="px-4 py-2.5 font-semibold">
+                                Menu & Item
+                            </th>
+                            <th class="px-4 py-2.5 font-semibold">Kategori</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">
+                                Nominal
+                            </th>
+                            <th class="px-4 py-2.5 text-right font-semibold">
+                                Sisa Saldo
+                            </th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60">
                         <tr
                             v-for="tx in props.transactions"
                             :key="tx.id"
-                            class="hover:bg-muted/30 transition-colors"
+                            class="transition-colors hover:bg-muted/30"
                         >
-                            <td class="py-2.5 px-4 whitespace-nowrap text-muted-foreground">
+                            <td
+                                class="px-4 py-2.5 whitespace-nowrap text-muted-foreground"
+                            >
                                 {{ tx.datetime }}
                             </td>
-                            <td class="py-2.5 px-4 font-medium text-foreground whitespace-nowrap">
+                            <td
+                                class="px-4 py-2.5 font-medium whitespace-nowrap text-foreground"
+                            >
                                 {{ tx.outlet }}
                             </td>
-                            <td class="py-2.5 px-4 text-foreground">
+                            <td class="px-4 py-2.5 text-foreground">
                                 {{ tx.items }}
                             </td>
-                            <td class="py-2.5 px-4 whitespace-nowrap text-muted-foreground">
+                            <td
+                                class="px-4 py-2.5 whitespace-nowrap text-muted-foreground"
+                            >
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="tx.amount < 0 ? 'bg-primary' : 'bg-emerald-500'"></span>
+                                    <span
+                                        class="h-1.5 w-1.5 rounded-full"
+                                        :class="
+                                            tx.amount < 0
+                                                ? 'bg-primary'
+                                                : 'bg-emerald-500'
+                                        "
+                                    ></span>
                                     {{ tx.category }}
                                 </span>
                             </td>
-                            <td class="py-2.5 px-4 text-right font-bold whitespace-nowrap" :class="tx.amount < 0 ? 'text-primary' : 'text-foreground'">
+                            <td
+                                class="px-4 py-2.5 text-right font-bold whitespace-nowrap"
+                                :class="
+                                    tx.amount < 0
+                                        ? 'text-primary'
+                                        : 'text-foreground'
+                                "
+                            >
                                 {{ tx.amount_formatted }}
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-muted-foreground whitespace-nowrap">
+                            <td
+                                class="px-4 py-2.5 text-right font-mono whitespace-nowrap text-muted-foreground"
+                            >
                                 {{ tx.balance_after }}
                             </td>
                         </tr>
@@ -459,29 +623,51 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
             </div>
 
             <!-- Mobile View: Native Transaction Cards -->
-            <div class="sm:hidden divide-y divide-border/60">
+            <div class="divide-y divide-border/60 sm:hidden">
                 <div
                     v-for="tx in props.transactions"
                     :key="tx.id"
-                    class="p-4 space-y-1.5 hover:bg-muted/20 transition-colors"
+                    class="space-y-1.5 p-4 transition-colors hover:bg-muted/20"
                 >
                     <div class="flex items-center justify-between text-xs">
-                        <span class="font-medium text-foreground truncate max-w-[200px]">{{ tx.outlet }}</span>
-                        <span class="font-bold text-sm" :class="tx.amount < 0 ? 'text-primary' : 'text-foreground'">
+                        <span
+                            class="max-w-[200px] truncate font-medium text-foreground"
+                            >{{ tx.outlet }}</span
+                        >
+                        <span
+                            class="text-sm font-bold"
+                            :class="
+                                tx.amount < 0
+                                    ? 'text-primary'
+                                    : 'text-foreground'
+                            "
+                        >
                             {{ tx.amount_formatted }}
                         </span>
                     </div>
 
-                    <div class="text-xs text-muted-foreground leading-snug">
+                    <div class="text-xs leading-snug text-muted-foreground">
                         {{ tx.items }}
                     </div>
 
-                    <div class="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border/40">
+                    <div
+                        class="flex items-center justify-between border-t border-border/40 pt-1 text-[11px] text-muted-foreground"
+                    >
                         <span class="flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full" :class="tx.amount < 0 ? 'bg-primary' : 'bg-emerald-500'"></span>
-                            {{ tx.category }} &bull; {{ tx.datetime.split(',')[0] }}
+                            <span
+                                class="h-1.5 w-1.5 rounded-full"
+                                :class="
+                                    tx.amount < 0
+                                        ? 'bg-primary'
+                                        : 'bg-emerald-500'
+                                "
+                            ></span>
+                            {{ tx.category }} &bull;
+                            {{ tx.datetime.split(',')[0] }}
                         </span>
-                        <span class="font-mono text-[10px]">Sisa: {{ tx.balance_after }}</span>
+                        <span class="font-mono text-[10px]"
+                            >Sisa: {{ tx.balance_after }}</span
+                        >
                     </div>
                 </div>
             </div>
@@ -493,79 +679,107 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
         <div
             v-if="isTopUpModalOpen"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            class="fixed inset-0 z-50 flex animate-in items-end justify-center overscroll-contain bg-black/60 p-0 backdrop-blur-xs duration-200 fade-in sm:items-center sm:p-4"
             @click.self="isTopUpModalOpen = false"
         >
-        <div class="bg-card border-t sm:border border-border w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-            <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
-            <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
-                <div>
-                    <h3 class="text-sm sm:text-base font-bold text-foreground">
-                        Isi Ulang Saldo Kartu Kantin
-                    </h3>
-                    <p class="text-xs text-muted-foreground mt-0.5">
-                        Saldo masuk secara instan ke kartu RFID siswa.
-                    </p>
-                </div>
-                <button
-                    class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                    @click="isTopUpModalOpen = false"
+            <div
+                class="flex max-h-[90vh] w-full max-w-md animate-in flex-col overflow-hidden rounded-t-3xl border-t border-border bg-card shadow-2xl duration-200 slide-in-from-bottom-8 sm:rounded-2xl sm:border sm:zoom-in-95"
+            >
+                <div
+                    class="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                ></div>
+                <div
+                    class="flex items-center justify-between border-b border-border bg-muted/30 p-4 py-3.5 sm:px-5"
                 >
-                    <X class="w-4 h-4" />
-                </button>
-            </div>
-
-            <form @submit.prevent="submitTopUp" class="p-4 sm:p-5 space-y-4 text-xs">
-                <div class="rounded-xl bg-muted/50 p-3 flex items-center justify-between border border-border/60">
-                    <span class="text-muted-foreground">Saldo saat ini:</span>
-                    <strong class="text-foreground text-sm">{{ props.cardInfo.balance_formatted }}</strong>
-                </div>
-
-                <div class="space-y-2">
-                    <Label class="text-xs font-semibold">Pilih Nominal Pengisian:</Label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button
-                            v-for="amt in [25000, 50000, 100000, 200000]"
-                            :key="amt"
-                            type="button"
-                            class="p-2.5 rounded-lg border text-center transition-all cursor-pointer font-bold text-xs"
-                            :class="[
-                                topUpForm.amount === amt
-                                    ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
-                                    : 'border-border/80 hover:bg-muted/40 text-foreground'
-                            ]"
-                            @click="topUpForm.amount = amt"
+                    <div>
+                        <h3
+                            class="text-sm font-bold text-foreground sm:text-base"
                         >
-                            Rp {{ amt.toLocaleString('id-ID') }}
-                        </button>
+                            Isi Ulang Saldo Kartu Kantin
+                        </h3>
+                        <p class="mt-0.5 text-xs text-muted-foreground">
+                            Saldo masuk secara instan ke kartu RFID siswa.
+                        </p>
                     </div>
-                </div>
-
-                <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-300">
-                    Simulasi: Saldo langsung bertambah tanpa biaya administrasi transfer bank.
-                </div>
-
-                <div class="pt-2 flex items-center justify-end gap-2 border-t border-border">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        class="h-8 px-3 text-xs cursor-pointer"
+                    <button
+                        class="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                         @click="isTopUpModalOpen = false"
                     >
-                        Batal
-                    </Button>
-                    <Button
-                        type="submit"
-                        size="sm"
-                        class="h-8 px-4 text-xs cursor-pointer"
-                        :disabled="topUpForm.processing"
-                    >
-                        {{ topUpForm.processing ? 'Memproses...' : 'Konfirmasi Isi Saldo' }}
-                    </Button>
+                        <X class="h-4 w-4" />
+                    </button>
                 </div>
-            </form>
-        </div>
+
+                <form
+                    @submit.prevent="submitTopUp"
+                    class="space-y-4 p-4 text-xs sm:p-5"
+                >
+                    <div
+                        class="flex items-center justify-between rounded-xl border border-border/60 bg-muted/50 p-3"
+                    >
+                        <span class="text-muted-foreground"
+                            >Saldo saat ini:</span
+                        >
+                        <strong class="text-sm text-foreground">{{
+                            props.cardInfo.balance_formatted
+                        }}</strong>
+                    </div>
+
+                    <div class="space-y-2">
+                        <Label class="text-xs font-semibold"
+                            >Pilih Nominal Pengisian:</Label
+                        >
+                        <div class="grid grid-cols-2 gap-2">
+                            <button
+                                v-for="amt in [25000, 50000, 100000, 200000]"
+                                :key="amt"
+                                type="button"
+                                class="cursor-pointer rounded-lg border p-2.5 text-center text-xs font-bold transition-all"
+                                :class="[
+                                    topUpForm.amount === amt
+                                        ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
+                                        : 'border-border/80 text-foreground hover:bg-muted/40',
+                                ]"
+                                @click="topUpForm.amount = amt"
+                            >
+                                Rp {{ amt.toLocaleString('id-ID') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div
+                        class="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-[11px] text-emerald-800 dark:text-emerald-300"
+                    >
+                        Simulasi: Saldo langsung bertambah tanpa biaya
+                        administrasi transfer bank.
+                    </div>
+
+                    <div
+                        class="flex items-center justify-end gap-2 border-t border-border pt-2"
+                    >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="h-8 cursor-pointer px-3 text-xs"
+                            @click="isTopUpModalOpen = false"
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            class="h-8 cursor-pointer px-4 text-xs"
+                            :disabled="topUpForm.processing"
+                        >
+                            {{
+                                topUpForm.processing
+                                    ? 'Memproses...'
+                                    : 'Konfirmasi Isi Saldo'
+                            }}
+                        </Button>
+                    </div>
+                </form>
+            </div>
         </div>
     </Teleport>
 
@@ -574,81 +788,103 @@ const remainingTodayFormatted = 'Rp ' + Math.max(0, remainingToday).toLocaleStri
         <div
             v-if="isSettingsModalOpen"
             data-modal-backdrop="true"
-            class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+            class="fixed inset-0 z-50 flex animate-in items-end justify-center overscroll-contain bg-black/60 p-0 backdrop-blur-xs duration-200 fade-in sm:items-center sm:p-4"
             @click.self="isSettingsModalOpen = false"
         >
-        <div class="bg-card border-t sm:border border-border w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-            <div class="sm:hidden w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mt-2.5"></div>
-            <div class="p-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/30">
-                <div>
-                    <h3 class="text-sm sm:text-base font-bold text-foreground">
-                        Pengaturan Batas & Catatan Alergi
-                    </h3>
-                    <p class="text-xs text-muted-foreground mt-0.5">
-                        Kontrol keamanan pengeluaran dan kesehatan siswa.
-                    </p>
-                </div>
-                <button
-                    class="p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                    @click="isSettingsModalOpen = false"
+            <div
+                class="flex max-h-[90vh] w-full max-w-md animate-in flex-col overflow-hidden rounded-t-3xl border-t border-border bg-card shadow-2xl duration-200 slide-in-from-bottom-8 sm:rounded-2xl sm:border sm:zoom-in-95"
+            >
+                <div
+                    class="mx-auto mt-2.5 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden"
+                ></div>
+                <div
+                    class="flex items-center justify-between border-b border-border bg-muted/30 p-4 py-3.5 sm:px-5"
                 >
-                    <X class="w-4 h-4" />
-                </button>
-            </div>
-
-            <form @submit.prevent="submitSettings" class="p-4 sm:p-5 space-y-3.5 text-xs">
-                <div class="space-y-1.5">
-                    <Label for="daily_limit" class="text-xs font-semibold">Batas Belanja Maksimal Per Hari (Rp)</Label>
-                    <Input
-                        id="daily_limit"
-                        type="number"
-                        min="5000"
-                        max="100000"
-                        step="5000"
-                        v-model="settingsForm.daily_limit"
-                        class="h-8.5 text-xs font-mono"
-                        required
-                    />
-                    <p class="text-[10px] text-muted-foreground">
-                        Jika transaksi melebihi batas ini dalam sehari, kasir kantin akan menolak transaksi secara otomatis.
-                    </p>
-                </div>
-
-                <div class="space-y-1.5">
-                    <Label for="allergies" class="text-xs font-semibold">Catatan Pantangan Alergi / Makanan</Label>
-                    <Input
-                        id="allergies"
-                        v-model="settingsForm.allergies"
-                        placeholder="Contoh: Alergi kacang tanah, seafood, cokelat pekat..."
-                        class="h-8.5 text-xs"
-                    />
-                    <p class="text-[10px] text-muted-foreground">
-                        Tercatat di monitor POS kasir setiap stan kantin saat melakukan pembayaran.
-                    </p>
-                </div>
-
-                <div class="pt-2 flex items-center justify-end gap-2 border-t border-border">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        class="h-8 px-3 text-xs cursor-pointer"
+                    <div>
+                        <h3
+                            class="text-sm font-bold text-foreground sm:text-base"
+                        >
+                            Pengaturan Batas & Catatan Alergi
+                        </h3>
+                        <p class="mt-0.5 text-xs text-muted-foreground">
+                            Kontrol keamanan pengeluaran dan kesehatan siswa.
+                        </p>
+                    </div>
+                    <button
+                        class="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                         @click="isSettingsModalOpen = false"
                     >
-                        Batal
-                    </Button>
-                    <Button
-                        type="submit"
-                        size="sm"
-                        class="h-8 px-4 text-xs cursor-pointer"
-                        :disabled="settingsForm.processing"
-                    >
-                        {{ settingsForm.processing ? 'Menyimpan...' : 'Simpan Pengaturan' }}
-                    </Button>
+                        <X class="h-4 w-4" />
+                    </button>
                 </div>
-            </form>
-        </div>
+
+                <form
+                    @submit.prevent="submitSettings"
+                    class="space-y-3.5 p-4 text-xs sm:p-5"
+                >
+                    <div class="space-y-1.5">
+                        <Label for="daily_limit" class="text-xs font-semibold"
+                            >Batas Belanja Maksimal Per Hari (Rp)</Label
+                        >
+                        <Input
+                            id="daily_limit"
+                            type="number"
+                            min="5000"
+                            max="100000"
+                            step="5000"
+                            v-model="settingsForm.daily_limit"
+                            class="h-8.5 font-mono text-xs"
+                            required
+                        />
+                        <p class="text-[10px] text-muted-foreground">
+                            Jika transaksi melebihi batas ini dalam sehari,
+                            kasir kantin akan menolak transaksi secara otomatis.
+                        </p>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <Label for="allergies" class="text-xs font-semibold"
+                            >Catatan Pantangan Alergi / Makanan</Label
+                        >
+                        <Input
+                            id="allergies"
+                            v-model="settingsForm.allergies"
+                            placeholder="Contoh: Alergi kacang tanah, seafood, cokelat pekat..."
+                            class="h-8.5 text-xs"
+                        />
+                        <p class="text-[10px] text-muted-foreground">
+                            Tercatat di monitor POS kasir setiap stan kantin
+                            saat melakukan pembayaran.
+                        </p>
+                    </div>
+
+                    <div
+                        class="flex items-center justify-end gap-2 border-t border-border pt-2"
+                    >
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="h-8 cursor-pointer px-3 text-xs"
+                            @click="isSettingsModalOpen = false"
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            class="h-8 cursor-pointer px-4 text-xs"
+                            :disabled="settingsForm.processing"
+                        >
+                            {{
+                                settingsForm.processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan Pengaturan'
+                            }}
+                        </Button>
+                    </div>
+                </form>
+            </div>
         </div>
     </Teleport>
 </template>
-

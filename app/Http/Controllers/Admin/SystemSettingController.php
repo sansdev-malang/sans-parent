@@ -7,7 +7,6 @@ use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 use Inertia\Response;
 
 class SystemSettingController extends Controller
@@ -184,10 +183,10 @@ class SystemSettingController extends Controller
             return;
         }
 
-        $nextVersion = 'sans-parent-v' . time();
+        $nextVersion = 'sans-parent-v'.time();
         $updated = preg_replace(
             "/(const\s+CACHE_NAME\s*=\s*['\"])sans-parent-v[^'\"]*(['\"])/",
-            '${1}' . $nextVersion . '${2}',
+            '${1}'.$nextVersion.'${2}',
             $contents,
             1
         );
