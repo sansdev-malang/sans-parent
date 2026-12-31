@@ -102,7 +102,7 @@ class PortalSetting extends Model
             [
                 'features' => static::defaultFeatures($slug),
                 'contact_whatsapp' => '081234567890',
-                'contact_email' => "admin-{$slug}@sekolahanaksaleh.sch.id",
+                'contact_email' => "admin-{$slug}@saans.sch.id",
                 'announcement_banner' => null,
                 'is_maintenance' => false,
             ]

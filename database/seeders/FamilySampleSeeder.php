@@ -34,8 +34,8 @@ class FamilySampleSeeder extends Seeder
                 'foundation_legal' => 'KEMENKUMHAM RI AHU-0011983.AH.01.04.Tahun 2016',
                 'foundation_address' => 'Jl. Arumba No. 31, Tunggulwulung, Kec. Lowokwaru, Kota Malang, Jawa Timur 65143',
                 'foundation_phone' => '(0341) 487088',
-                'foundation_email' => 'yayasan@sekolahanaksaleh.sch.id',
-                'foundation_website' => 'https://sekolahanaksaleh.sch.id',
+                'foundation_email' => 'yayasan@saans.sch.id',
+                'foundation_website' => 'https://saans.sch.id',
                 'helpdesk_whatsapp' => '081234567890',
                 'helpdesk_hours' => 'Senin - Jumat: 07.00 - 15.30 WIB',
             ]
@@ -53,7 +53,7 @@ class FamilySampleSeeder extends Seeder
                 'headmaster' => 'Dra. Hj. Mike Supraptiwi, S.Psi, M.Pd.',
                 'address' => 'Jl. Arumba No. 31 Malang',
                 'phone' => '(0341) 487088',
-                'email' => 'paud@sekolahanaksaleh.sch.id',
+                'email' => 'paud@saans.sch.id',
                 'is_active' => true,
                 'order' => 1,
             ]
@@ -70,7 +70,7 @@ class FamilySampleSeeder extends Seeder
                 'headmaster' => 'Andreas Setiyono, S.Pd.Gr., M.Kom.',
                 'address' => 'Jl. Arumba No. 31 Malang',
                 'phone' => '(0341) 487088',
-                'email' => 'sd@sekolahanaksaleh.sch.id',
+                'email' => 'sd@saans.sch.id',
                 'is_active' => true,
                 'order' => 2,
             ]
@@ -87,7 +87,7 @@ class FamilySampleSeeder extends Seeder
                 'headmaster' => 'Kepala SMP Anak Saleh',
                 'address' => 'Jl. Arumba No. 31 Malang',
                 'phone' => '(0341) 487088',
-                'email' => 'smp@sekolahanaksaleh.sch.id',
+                'email' => 'smp@saans.sch.id',
                 'is_active' => true,
                 'order' => 3,
             ]
@@ -161,7 +161,7 @@ class FamilySampleSeeder extends Seeder
                         'sd' => '081234567892',
                         'smp' => '081234567893',
                     },
-                    'contact_email' => "layanan-{$u}@sekolahanaksaleh.sch.id",
+                    'contact_email' => "layanan-{$u}@saans.sch.id",
                     'announcement_banner' => null,
                     'is_maintenance' => false,
                 ]

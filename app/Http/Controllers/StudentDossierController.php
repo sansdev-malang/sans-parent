@@ -403,14 +403,14 @@ class StudentDossierController extends Controller
         $email = $schoolUnit?->email
             ?: ($unitSettings['app_email'] ?? null)
             ?: match ($unit) {
-                'paud' => 'paud@sekolahanaksaleh.sch.id',
-                'smp' => 'smp@sekolahanaksaleh.sch.id',
-                default => 'sd@sekolahanaksaleh.sch.id',
+                'paud' => 'paud@saans.sch.id',
+                'smp' => 'smp@saans.sch.id',
+                default => 'sd@saans.sch.id',
             };
 
         $website = $system->foundation_website
             ? preg_replace('#^https?://#', '', (string) $system->foundation_website)
-            : 'www.sekolahanaksaleh.sch.id';
+            : 'www.saans.sch.id';
 
         $unitLogoUrl = Student::resolveMediaUrl(
             $schoolUnit?->logo_url ?: ($unitSettings['app_logo'] ?? null),

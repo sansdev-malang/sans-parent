@@ -235,11 +235,11 @@ class StudentMonitoringController extends Controller
             $parentPhone = $student->parent_phone;
             $cleanPhone = preg_replace('/\D/', '', $parentPhone ?? '');
             $email = $cleanPhone
-                ? "wali.{$cleanPhone}@sekolahanaksaleh.sch.id"
-                : "wali.{$student->nis}@sekolahanaksaleh.sch.id";
+                ? "wali.{$cleanPhone}@saans.sch.id"
+                : "wali.{$student->nis}@saans.sch.id";
 
             if (User::where('email', $email)->exists()) {
-                $email = "wali.{$student->nis}.".uniqid().'@sekolahanaksaleh.sch.id';
+                $email = "wali.{$student->nis}.".uniqid().'@saans.sch.id';
             }
 
             $parentUser = User::create([
@@ -311,11 +311,11 @@ class StudentMonitoringController extends Controller
             $parentPhone = $student->parent_phone;
             $cleanPhone = preg_replace('/\D/', '', $parentPhone ?? '');
             $email = $cleanPhone
-                ? "wali.{$cleanPhone}@sekolahanaksaleh.sch.id"
-                : "wali.{$student->nis}@sekolahanaksaleh.sch.id";
+                ? "wali.{$cleanPhone}@saans.sch.id"
+                : "wali.{$student->nis}@saans.sch.id";
 
             if (User::where('email', $email)->exists()) {
-                $email = "wali.{$student->nis}.".uniqid().'@sekolahanaksaleh.sch.id';
+                $email = "wali.{$student->nis}.".uniqid().'@saans.sch.id';
             }
 
             $parentUser = User::create([

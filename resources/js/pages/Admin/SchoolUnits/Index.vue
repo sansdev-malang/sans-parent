@@ -570,7 +570,7 @@ const deleteUnit = (unit: SchoolUnitItem) => {
                                 <input
                                     type="email"
                                     v-model="form.email"
-                                    placeholder="unit@sekolahanaksaleh.sch.id"
+                                    placeholder="unit@saans.sch.id"
                                     class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                                 />
                             </div>

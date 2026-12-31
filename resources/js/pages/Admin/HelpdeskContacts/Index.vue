@@ -333,7 +333,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
                         <input
                             v-model="primaryForm.foundation_email"
                             type="email"
-                            placeholder="cth: yayasan@sekolahanaksaleh.sch.id"
+                            placeholder="cth: yayasan@saans.sch.id"
                             class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
@@ -412,7 +412,7 @@ const deleteContact = (item: HelpdeskContactItem) => {
                         <input
                             v-model="primaryForm.contact_email"
                             type="email"
-                            placeholder="cth: layanan@sekolahanaksaleh.sch.id"
+                            placeholder="cth: layanan@saans.sch.id"
                             class="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>

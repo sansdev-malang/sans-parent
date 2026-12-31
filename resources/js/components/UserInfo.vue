@@ -23,6 +23,7 @@ const userSubtitle = computed(() => {
     if (
         props.user.email &&
         !props.user.email.startsWith('wali.') &&
+        !props.user.email.endsWith('@saans.sch.id') &&
         !props.user.email.endsWith('@sekolahanaksaleh.sch.id')
     ) {
         return props.user.email;

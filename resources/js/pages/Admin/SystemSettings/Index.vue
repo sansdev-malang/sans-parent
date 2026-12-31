@@ -1837,7 +1837,7 @@ const submitSettings = () => {
                         <input
                             type="email"
                             v-model="form.foundation_email"
-                            placeholder="yayasan@sekolahanaksaleh.sch.id"
+                            placeholder="yayasan@saans.sch.id"
                             class="h-10 w-full rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
@@ -1852,7 +1852,7 @@ const submitSettings = () => {
                         <input
                             type="url"
                             v-model="form.foundation_website"
-                            placeholder="https://sekolahanaksaleh.sch.id"
+                            placeholder="https://saans.sch.id"
                             class="h-10 w-full rounded-xl border border-border/80 bg-background px-3 text-xs font-medium focus:ring-1 focus:ring-ring focus:outline-none"
                         />
                     </div>
